@@ -64,6 +64,7 @@ module.exports = (sequelize, DataTypes) => {
                 ),
                 allowNull: true
             },
+            
 
             category_id: {
                 type: DataTypes.INTEGER,
