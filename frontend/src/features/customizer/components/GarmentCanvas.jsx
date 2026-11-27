@@ -108,7 +108,13 @@ export default function GarmentCanvas({
               }}
               onPointerDown={(e) => startDrag(e, node, "move")}
             >
-              <NodeImage src={node.image} maskImage={node.maskImage} crop={node.crop} tint={node.tint} />
+              <NodeImage
+                src={node.image}
+                maskImage={node.maskImage}
+                crop={node.crop}
+                tint={node.tint}
+                embroidery={node.embroidery}
+              />
               {active && !node.locked && !cropMode && !extendMode && (
                 <div
                   className="absolute -bottom-1.5 -right-1.5 h-3 w-3 cursor-nwse-resize rounded-sm bg-gold"

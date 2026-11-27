@@ -3,6 +3,7 @@ import { TYPE } from "../../../components/common/typography";
 
 /** Exclusive accordion. Smooth height via grid-template-rows (no measuring). Content mounts on first open. */
 export default function Accordion({ items, openId, onToggle }) {
+  const safeItems = (items || []).filter(Boolean);
   const [seen, setSeen] = useState(() => new Set(openId ? [openId] : []));
   const toggle = (id) => {
     setSeen((s) => new Set(s).add(id));
@@ -10,7 +11,7 @@ export default function Accordion({ items, openId, onToggle }) {
   };
   return (
     <div className="divide-y divide-border border-y border-border">
-      {items.map((it) => {
+      {safeItems.map((it) => {
         const open = openId === it.id;
         return (
           <section key={it.id}>

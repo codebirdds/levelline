@@ -36,8 +36,21 @@ export function groupFocusBox(t, group, selections, fabricId, pad = 0.18) {
 }
 
 export function getSections(t) {
-  return t.sections?.length ? [...t.sections] : [
+  const base = t.sections?.length ? [...t.sections] : [
     ...(t.fabrics?.length ? [{ id: "fabric", title: "Fabric", kind: "fabric" }] : []),
     ...t.groups.map((g) => ({ id: g.id, title: g.name, groupIds: [g.id] })),
   ];
+
+  // 👈 NAYA BLOCK: Node Variants ke liye automatic section banao
+  const variantSections = (t.nodes || [])
+    .filter((n) => n.useVariants && n.imageVariants?.length > 0)
+    .map((n) => ({
+      id: `var-${n.id}`,
+      title: n.variantTitle || `${n.name} Options`,
+      kind: "node-variants",
+      nodeId: n.id,
+      views: [n.view || "front"], // Sirf usi view me dikhega jisme node hai (e.g. product)
+    }));
+
+  return [...base, ...variantSections];
 }

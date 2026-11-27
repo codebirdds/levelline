@@ -16,6 +16,21 @@ export function defaultSelections(t) {
     const d = g.options.find((o) => o.id === g.defaultOptionId) ?? g.options[0];
     if (d) s[g.id] = d.id;
   }
+
+  const picked = new Set(Object.values(s));
+  for (const rule of t.rules ?? []) {
+    if (rule.type === "excludes" && picked.has(rule.optionId)) {
+      for (const target of rule.targetOptionIds) {
+        if (picked.has(target)) {
+          const targetGroup = t.groups.find((g) => g.options.some((o) => o.id === target));
+          if (targetGroup) {
+            delete s[targetGroup.id];
+            picked.delete(target);
+          }
+        }
+      }
+    }
+  }
   return s;
 }
 
@@ -49,7 +64,7 @@ function withTint(node, fabric) {
   };
 }
 
-export function resolveGarment(t, selections, { skipGroupId, fabricId } = {}) {
+export function resolveGarment(t, selections, { skipGroupId, fabricId, nodeFabricIds = {} } = {}) {
   const sel = normalizeSelections(t, selections);
   const fabric = getFabric(t, normalizeFabricId(t, fabricId));
   let priceDelta = Number(fabric?.priceDelta) || 0;
@@ -59,11 +74,27 @@ export function resolveGarment(t, selections, { skipGroupId, fabricId } = {}) {
   const conflicts = [];
   const missing = [];
 
+  const violations = getRuleViolations(t, sel);
+  const blockedOptionIds = new Set();
+  violations.forEach(v => {
+    if (v.kind === "excludes") v.conflicting.forEach(id => blockedOptionIds.add(id));
+  });
+
   for (const group of t.groups) {
+    // 👈 FIX: Agar group kisi option pe depend karta hai, aur wo option select nahi hai, toh skip karo
+    if (group.dependsOn && !Object.values(sel).includes(group.dependsOn)) {
+      continue;
+    }
+
     const option = group.options.find((o) => o.id === sel[group.id]);
     if (!option) continue;
+    
+    // Skip if option is blocked by a rule
+    if (blockedOptionIds.has(option.id)) continue;
+    
     if (group.id !== skipGroupId) priceDelta += Number(option.priceDelta) || 0;
     if (group.id === skipGroupId || !option.updates) continue;
+    
     const ids = Object.keys(option.updates).sort((a, b) => order.indexOf(a) - order.indexOf(b));
     for (const nodeId of ids) {
       const node = state.get(nodeId);
@@ -88,13 +119,19 @@ export function resolveGarment(t, selections, { skipGroupId, fabricId } = {}) {
     const variant = node.imageVariants.find((v) => v.id === variantId);
     if (!variant) continue;
     
-    // FIX: Force maskImage to be the original collar so the new image/texture is clipped to the collar shape
     state.set(nodeId, { ...node, image: variant.image, maskImage: node.image });
     overriddenNodes.add(nodeId);
   }
 
   return {
-    nodes: order.map((id) => overriddenNodes.has(id) ? state.get(id) : withTint(state.get(id), fabric)),
+    nodes: order.map((id) => {
+      const node = state.get(id);
+      if (overriddenNodes.has(id)) return node;
+
+      const specificFabricId = nodeFabricIds?.[id];
+      const nodeFabric = specificFabricId ? getFabric(t, specificFabricId) : fabric;
+      return withTint(node, nodeFabric);
+    }),
     selections: sel,
     fabric,
     priceDelta,

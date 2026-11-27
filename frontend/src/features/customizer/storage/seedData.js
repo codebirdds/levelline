@@ -49,41 +49,113 @@ export function shirtTemplate(productId, fabricId = "sky-twill") {
 
 // ?? Exact JSON data for real-front-shirt
 export function realFrontShirtTemplate(productId, fabricId = "white-poplin") {
-  const u = (k) => `/customizer/${k}`; 
+  const u = (k) => `/customizer/${k}`;
   const collarGeo = { x: 60, y: -23, width: 872, height: 1212 };
+  const collarProductGeo = { x: 200, y: 250, width: 600, height: 840 };
 
   return {
     productId, canvas: { width: 1000, height: 1400 }, baseImage: "",
     fabrics: SHIRT_FABRICS.map((f) => ({ ...f })), defaultFabricId: fabricId,
     sections: [
-      { id: "fabric", title: "Fabric Color", kind: "fabric" },
-      { id: "collar", title: "Collar Style", groupIds: ["collar-style"] },
-      { id: "pocket", title: "Pocket Style", groupIds: ["pocket-style"] },
+      { id: "fabric", title: "Fabric Color", kind: "fabric", views: ["front", "product"] },
+      { id: "collar-fabric", title: "Collar Fabric", kind: "collar-fabric", views: ["front", "product"] },
+      { id: "collar", title: "Collar Style", groupIds: ["collar-style"], views: ["front", "product"] },
+      { id: "pocket", title: "Pocket Style", groupIds: ["pocket-style"], views: ["front", "product"] },
+      { id: "embroidery", title: "Embroidery", kind: "embroidery", views: ["front", "product"] },
     ],
     nodes: [
       node("model-base", "Male Model", u("model-base.png"), 74, 50, 849, 1253, 0, true, null, "front", { locked: true }),
       node("body-front", "Shirt Body", u("body-front.png"), 59, -26, 872, 1218, 1, true, "main", "front", { locked: true }),
       node("collar-front", "Collar", u("collar-point.png"), 382, 228, 222, 117, 2, true, "main", "front"),
       node("pocket-front", "Pocket", u("pocket-point.png"), 340, 520, 160, 190, 3, false, "main", "front", { locked: true }),
+
+      node("body-product", "Shirt Body (Flat)", u("body-front.png"), 200, 250, 600, 840, 0, true, "main", "product", { locked: true }),
+      node("collar-product", "Collar (Flat)", u("collar-point.png"), 422, 425, 153, 81, 1, true, "main", "product"),
+      node("pocket-product", "Pocket (Flat)", u("pocket-point.png"), 393, 627, 110, 131, 2, false, "main", "product", { locked: true }),
     ],
     groups: [
       group("collar-style", "Collar Style", "collar-point", [
-        opt("collar-style", "collar-point", "Point Collar", 0, { "collar-front": { type: "both", image: u("collar-point.png"), geometry: collarGeo } }),
-        opt("collar-style", "collar-spread", "Spread Collar", 0, { "collar-front": { type: "both", image: u("collar-spread.png"), geometry: collarGeo } }),
-        opt("collar-style", "collar-cutaway", "Cutaway Collar", 0, { "collar-front": { type: "both", image: u("collar-cutaway.png"), geometry: collarGeo } }),
-        opt("collar-style", "collar-buttondown", "Button Down", 0, { "collar-front": { type: "both", image: u("collar-buttondown.png"), geometry: collarGeo } }),
-        opt("collar-style", "collar-band", "Band Collar", 0, { "collar-front": { type: "both", image: u("collar-band.png"), geometry: collarGeo } }),
-        opt("collar-style", "collar-club", "Club Collar", 0, { "collar-front": { type: "both", image: u("collar-club.png"), geometry: collarGeo } }),
-        opt("collar-style", "collar-wing", "Wing Collar", 0, { "collar-front": { type: "both", image: u("collar-wing.png"), geometry: collarGeo } }),
+        opt("collar-style", "collar-point", "Point Collar", 0, {
+          "collar-front": { type: "both", image: u("collar-point.png"), geometry: collarGeo },
+          "collar-product": { type: "both", image: u("collar-point.png"), geometry: collarProductGeo },
+        }),
+        opt("collar-style", "collar-spread", "Spread Collar", 0, {
+          "collar-front": { type: "both", image: u("collar-spread.png"), geometry: collarGeo },
+          "collar-product": { type: "both", image: u("collar-spread.png"), geometry: collarProductGeo },
+        }),
+        opt("collar-style", "collar-cutaway", "Cutaway Collar", 0, {
+          "collar-front": { type: "both", image: u("collar-cutaway.png"), geometry: collarGeo },
+          "collar-product": { type: "both", image: u("collar-cutaway.png"), geometry: collarProductGeo },
+        }),
+        opt("collar-style", "collar-buttondown", "Button Down", 0, {
+          "collar-front": { type: "both", image: u("collar-buttondown.png"), geometry: collarGeo },
+          "collar-product": { type: "both", image: u("collar-buttondown.png"), geometry: collarProductGeo },
+        }),
+        opt("collar-style", "collar-band", "Band Collar", 0, {
+          "collar-front": { type: "both", image: u("collar-band.png"), geometry: collarGeo },
+          "collar-product": { type: "both", image: u("collar-band.png"), geometry: collarProductGeo },
+        }),
+        opt("collar-style", "collar-club", "Club Collar", 0, {
+          "collar-front": { type: "both", image: u("collar-club.png"), geometry: collarGeo },
+          "collar-product": { type: "both", image: u("collar-club.png"), geometry: collarProductGeo },
+        }),
+        opt("collar-style", "collar-wing", "Wing Collar", 0, {
+          "collar-front": { type: "both", image: u("collar-wing.png"), geometry: collarGeo },
+          "collar-product": { type: "both", image: u("collar-wing.png"), geometry: collarProductGeo },
+        }),
       ]),
       group("pocket-style", "Pocket Style", "no-pocket", [
-        opt("pocket-style", "no-pocket", "No Pocket", 0, { "pocket-front": { type: "position", visible: false } }),
-        opt("pocket-style", "pocket-point", "Point Pocket", 100, { "pocket-front": { type: "both", image: u("pocket-point.png"), visible: true } }),
-        opt("pocket-style", "pocket-rounded", "Rounded Pocket", 150, { "pocket-front": { type: "both", image: u("pocket-rounded.png"), visible: true } }),
-        opt("pocket-style", "pocket-square", "Square Pocket", 100, { "pocket-front": { type: "both", image: u("pocket-square.png"), visible: true } }),
+        opt("pocket-style", "no-pocket", "No Pocket", 0, {
+          "pocket-front": { type: "position", visible: false },
+          "pocket-product": { type: "position", visible: false },
+        }),
+        opt("pocket-style", "pocket-point", "Point Pocket", 100, {
+          "pocket-front": { type: "both", image: u("pocket-point.png"), visible: true },
+          "pocket-product": { type: "both", image: u("pocket-point.png"), visible: true },
+        }),
+        opt("pocket-style", "pocket-rounded", "Rounded Pocket", 150, {
+          "pocket-front": { type: "both", image: u("pocket-rounded.png"), visible: true },
+          "pocket-product": { type: "both", image: u("pocket-rounded.png"), visible: true },
+        }),
+        opt("pocket-style", "pocket-square", "Square Pocket", 100, {
+          "pocket-front": { type: "both", image: u("pocket-square.png"), visible: true },
+          "pocket-product": { type: "both", image: u("pocket-square.png"), visible: true },
+        }),
       ]),
     ],
     rules: [],
+
+    // ?? EMBROIDERY  gated on pocket-style, rendered inside the pocket PNG alpha
+    embroidery: {
+      price: 5,
+      maxLength: 15,
+      requiresGroup: "pocket-style",
+      hideForOptionIds: ["no-pocket"],
+      targetNodeIds: ["pocket-front", "pocket-product"],
+      fonts: [
+        { id: "script",       name: "Script",      family: "'Brush Script MT','Lucida Handwriting',cursive", style: "italic", weight: 700 },
+        { id: "serif-italic", name: "Serif",       family: "'Georgia','Times New Roman',serif",          style: "italic", weight: 400 },
+        { id: "serif-bold",   name: "Block",       family: "'Georgia','Times New Roman',serif",          style: "normal", weight: 700 },
+        { id: "sans-bold",    name: "Modern",      family: "'Helvetica',Arial,sans-serif",               style: "normal", weight: 700 },
+      ],
+      threadColors: [
+        { id: "ivory",    name: "Ivory",    color: "#f5efe1" },
+        { id: "sand",     name: "Sand",     color: "#d9c9a3" },
+        { id: "gold",     name: "Gold",     color: "#c8a34a" },
+        { id: "rust",     name: "Rust",     color: "#a55c3d" },
+        { id: "brick",    name: "Brick",    color: "#a03a3a" },
+        { id: "rose",     name: "Rose",     color: "#c8879b" },
+        { id: "plum",     name: "Plum",     color: "#6b3d6b" },
+        { id: "espresso", name: "Espresso", color: "#4a2e20" },
+        { id: "charcoal", name: "Charcoal", color: "#3a3a3a" },
+        { id: "sage",     name: "Sage",     color: "#96a689" },
+        { id: "stone",    name: "Stone",    color: "#b5b0a2" },
+        { id: "steel",    name: "Steel",    color: "#7a8794" },
+        { id: "navy",     name: "Navy",     color: "#2b3a52" },
+        { id: "black",    name: "Black",    color: "#161616" },
+        { id: "silver",   name: "Silver",   color: "#c8c8c8" },
+      ],
+    },
   };
 }
 
@@ -152,7 +224,127 @@ export const blankTemplate = (productId) => ({
   productId, canvas: { ...DEFAULT_CANVAS }, baseImage: "", nodes: [], groups: [], rules: [], fabrics: [], defaultFabricId: null, sections: [],
 });
 
+export function suitTemplate(productId, fabricId = "navy-twill") {
+  const u = (k) => `/customizer/${k}`;
+  return {
+    "productId": productId,
+    "canvas": { "width": 1000, "height": 1400 },
+    "baseImage": "",
+    "fabrics": [
+      { "id": "white-poplin", "name": "White Poplin", "color": "#ffffff", "priceDelta": 0, "tile": null },
+      { "id": "pink-oxford", "name": "Pink Oxford", "color": "#f2c4cf", "texture": "seed:tex-oxford", "tile": 0.7, "priceDelta": 200 },
+      { "id": "sky-twill", "name": "Sky Blue Twill", "color": "#b9d3ec", "texture": "seed:tex-twill", "tile": 0.8, "priceDelta": 150 },
+      { "id": "mint-linen", "name": "Mint Linen", "color": "#cfe6d8", "texture": "seed:tex-linen", "tile": 0.9, "priceDelta": 300 },
+      { "id": "navy-twill", "name": "Navy Twill", "color": "#3b4a6b", "texture": "seed:tex-twill", "tile": 0.8, "priceDelta": 250 }
+    ],
+    "defaultFabricId": "navy-twill",
+    "sections": [
+      { "id": "fabric", "title": "Suit Fabric", "kind": "fabric", "views": ["product", "front", "back"] },
+      { "id": "coat-customization", "title": "Coat Customization", "groupIds": ["coat-style", "lapel-shawl", "lapel-notch"], "views": ["front", "product"] },
+      { "id": "paint-fabric", "title": "Paint Fabric", "kind": "fabric", "views": ["paint"] },
+      { "id": "paint-customization", "title": "Paint Design", "groupIds": ["paint-style"], "views": ["paint"] }
+    ],
+    "nodes": [
+      { "id": "model-base", "name": "Male Model", "image": "/customizer/model-base.png", "x": 23, "y": 8, "width": 965, "height": 1431, "rotation": 0, "visible": true, "zIndex": 0, "locked": false, "fabric": null, "view": "front", "useVariants": false, "imageVariants": [] },
+      { "id": "shirt-base", "name": "Inner Shirt", "image": "/customizer/shirt-base.png", "x": 388, "y": 215, "width": 229, "height": 316, "rotation": 0, "visible": true, "zIndex": 1, "locked": true, "fabric": null, "view": "front", "useVariants": false, "imageVariants": [], "variantTitle": "" },
+      { "id": "coat-front", "name": "Suit Coat", "image": "/customizer/coat-shawl.png", "x": 265, "y": 209, "width": 481, "height": 576, "rotation": 0, "visible": true, "zIndex": 2, "locked": false, "fabric": "main", "view": "front", "useVariants": false, "imageVariants": [] },
+      { "id": "model-back", "name": "Male Model Back", "image": u("model-back.png"), "x": 23, "y": 8, "width": 965, "height": 1431, "rotation": 0, "visible": true, "zIndex": 0, "locked": false, "fabric": null, "view": "back", "useVariants": false, "imageVariants": [] },
+      { "id": "coat-back", "name": "Suit Coat Back", "image": u("suit-coat-back.png"), "x": 265, "y": 209, "width": 481, "height": 576, "rotation": 0, "visible": true, "zIndex": 1, "locked": false, "fabric": "main", "view": "back", "useVariants": false, "imageVariants": [] },
+      { "id": "coat-product", "name": "Suit Coat Flat", "image": u("coat-notch.png"), "x": 200, "y": 150, "width": 600, "height": 900, "rotation": 0, "visible": true, "zIndex": 0, "locked": false, "fabric": "main", "view": "product", "useVariants": false, "imageVariants": [] },
+      { "id": "coat-product-middle", "name": "Middle Coat Layer", "image": u("coat-middle.png"), "x": 200, "y": 150, "width": 600, "height": 900, "rotation": 0, "visible": true, "zIndex": 1, "locked": false, "fabric": "main", "view": "product", "useVariants": false, "imageVariants": [] },
+      { "id": "coat-paint", "name": "Suit Coat Paint", "image": u("coat-shawl-paint.png"), "x": 200, "y": 150, "width": 600, "height": 900, "rotation": 0, "visible": true, "zIndex": 0, "locked": false, "fabric": "main", "view": "paint", "useVariants": false, "imageVariants": [] }
+    ],
+    "groups": [
+      {
+        "id": "coat-style", "name": "Coat Style", "defaultOptionId": "shawl",
+        "options": [
+          { "id": "shawl", "groupId": "coat-style", "name": "Shawl Style", "priceDelta": 0, "updates": {
+            "coat-front": { "type": "both", "image": "/customizer/coat-shawl.png", "geometry": { "x": 262, "width": 478, "height": 599 } },
+            "coat-product": { "type": "image", "image": u("coat-shawl.png") }
+          }},
+          { "id": "notch", "groupId": "coat-style", "name": "Notch Style", "priceDelta": 0, "updates": {
+            "coat-front": { "type": "both", "image": "/customizer/coat-notch.png", "geometry": { "x": 263, "y": 221, "width": 473, "height": 567 } },
+            "coat-product": { "type": "image", "image": u("coat-notch.png") }
+          }},
+          { "id": "mandarin", "groupId": "coat-style", "name": "Mandarin Style", "priceDelta": 0, "updates": {
+            "coat-front": { "type": "both", "image": "/customizer/coat-mandarin.png", "geometry": { "x": 273, "y": 212, "width": 467, "height": 545 } },
+            "coat-product": { "type": "image", "image": u("coat-mandarin.png") }
+          }}
+        ]
+      },
+      {
+        "id": "lapel-shawl", "name": "Shawl Lapels", "defaultOptionId": "shawl-1", "dependsOn": "shawl",
+        "options": [
+          { "id": "shawl-1", "groupId": "lapel-shawl", "name": "Shawl Lapel 1", "priceDelta": 0, "updates": {
+            "coat-front": { "type": "image", "image": "/customizer/shawl-1.png" },
+            "coat-product": { "type": "image", "image": u("shawl-1.png") }
+          }},
+          { "id": "shawl-2", "groupId": "lapel-shawl", "name": "Shawl Lapel 2", "priceDelta": 0, "updates": {
+            "coat-front": { "type": "both", "image": "/customizer/shawl-2.png", "geometry": { "x": 263, "y": 207 } },
+            "coat-product": { "type": "image", "image": u("shawl-2.png") }
+          }},
+          { "id": "shawl-3", "groupId": "lapel-shawl", "name": "Shawl Lapel 3", "priceDelta": 0, "updates": {
+            "coat-front": { "type": "both", "image": "/customizer/shawl-3.png", "geometry": { "x": 271, "y": 221, "width": 466, "height": 557 } },
+            "coat-product": { "type": "image", "image": u("shawl-3.png") }
+          }},
+          { "id": "shawl-4", "groupId": "lapel-shawl", "name": "Shawl Lapel 4", "priceDelta": 0, "updates": {
+            "coat-front": { "type": "both", "image": "/customizer/shawl-4.png", "geometry": { "x": 263, "y": 214, "width": 482, "height": 563 } },
+            "coat-product": { "type": "image", "image": u("shawl-4.png") },
+            "model-base": { "type": "position", "geometry": { "x": 24, "y": 12 } }
+          }},
+          { "id": "shawl-5", "groupId": "lapel-shawl", "name": "Shawl Lapel 5", "priceDelta": 0, "updates": {
+            "coat-front": { "type": "both", "image": "/customizer/shawl-5.png", "geometry": { "x": 263, "y": 207, "width": 478, "height": 583 } },
+            "coat-product": { "type": "image", "image": u("shawl-5.png") }
+          }},
+          { "id": "shawl-6", "groupId": "lapel-shawl", "name": "Shawl Lapel 6", "priceDelta": 0, "updates": {
+            "coat-front": { "type": "both", "image": "/customizer/shawl-6.png", "geometry": { "x": 262 } },
+            "coat-product": { "type": "image", "image": u("shawl-6.png") }
+          }},
+          { "id": "shawl-7", "groupId": "lapel-shawl", "name": "Shawl Lapel 7", "priceDelta": 0, "updates": {
+            "coat-front": { "type": "both", "image": "/customizer/shawl-7.png", "geometry": { "x": 269, "y": 211, "width": 469, "height": 557 } },
+            "coat-product": { "type": "image", "image": u("shawl-7.png") }
+          }}
+        ]
+      },
+      {
+        "id": "lapel-notch", "name": "Notch Lapels", "defaultOptionId": "notch-1", "dependsOn": "notch",
+        "options": [
+          { "id": "notch-1", "groupId": "lapel-notch", "name": "Notch Lapel 1", "priceDelta": 0, "updates": {
+            "coat-front": { "type": "both", "image": "/customizer/notch-1.png", "geometry": { "x": 264, "y": 210 } },
+            "coat-product": { "type": "image", "image": u("notch-1.png") }
+          }},
+          { "id": "notch-2", "groupId": "lapel-notch", "name": "Notch Lapel 2", "priceDelta": 0, "updates": {
+            "coat-front": { "type": "both", "image": "/customizer/notch-2.png", "geometry": { "x": 268, "y": 212, "width": 470, "height": 588 } },
+            "coat-product": { "type": "image", "image": u("notch-2.png") }
+          }},
+          { "id": "notch-3", "groupId": "lapel-notch", "name": "Notch Lapel 3", "priceDelta": 0, "updates": {
+            "coat-front": { "type": "both", "image": "/customizer/notch-3.png", "geometry": { "x": 264, "width": 477, "height": 577 } },
+            "coat-product": { "type": "image", "image": u("notch-3.png") }
+          }},
+          { "id": "notch-4", "groupId": "lapel-notch", "name": "Notch Lapel 4", "priceDelta": 0, "updates": {
+            "coat-front": { "type": "both", "image": "/customizer/notch-4.png", "geometry": { "x": 268, "y": 214, "width": 473, "height": 563 } },
+            "coat-product": { "type": "image", "image": u("notch-4.png") }
+          }},
+          { "id": "notch-5", "groupId": "lapel-notch", "name": "Notch Lapel 5", "priceDelta": 0, "updates": {
+            "coat-front": { "type": "both", "image": "/customizer/notch-5.png", "geometry": { "x": 268, "y": 206, "width": 472, "height": 568 } },
+            "coat-product": { "type": "image", "image": u("notch-5.png") }
+          }}
+        ]
+      },
+      {
+        "id": "paint-style", "name": "Paint Options", "defaultOptionId": "paint-1",
+        "options": [
+          { "id": "paint-1", "groupId": "paint-style", "name": "Standard Paint", "priceDelta": 0, "updates": { "coat-paint": { "type": "image", "image": u("coat-shawl-paint.png") } } },
+          { "id": "paint-2", "groupId": "paint-style", "name": "Custom Pattern", "priceDelta": 500, "updates": { "coat-paint": { "type": "image", "image": u("coat-paint-pattern.png") } } }
+        ]
+      }
+    ],
+    "rules": []
+  };
+}
+
 export const PRESETS = {
+  suit: { label: "Suit / Coat layout", build: suitTemplate },
   frontViewShirt: { label: "Real Front View Shirt (Images)", build: realFrontShirtTemplate },
   shirt: { label: "Shirt layout (Model)", build: shirtTemplate },
   trousers: { label: "Trousers layout", build: trouserTemplate },
@@ -161,6 +353,7 @@ export const PRESETS = {
 };
 
 const DEMO = [
+  { id: "custom-suit", name: "Custom Tailored Suit", category: "Suits", basePrice: 15000, preset: "suit", fabric: "navy-twill", description: "Premium tailored suit with multiple lapel styles.", hasFlatView: true },
   { id: "real-front-shirt", name: "Real Front Shirt", category: "Shirts", basePrice: 4500, preset: "frontViewShirt", fabric: "white-poplin", description: "Real front view with multiple collars and pockets.", hasFlatView: false },
   { id: "classic-formal-shirt", name: "Classic Formal Shirt", category: "Shirts", basePrice: 4200, preset: "shirt", fabric: "sky-twill", description: "A timeless formal shirt in fine two-ply cotton.", hasFlatView: false },
   { id: "jacket-overlay-test", name: "Jacket Overlay Test", category: "Jackets", basePrice: 0, preset: "jacketImageTest", description: "Fixed model with aligned transparent jacket overlay.", hasFlatView: false },

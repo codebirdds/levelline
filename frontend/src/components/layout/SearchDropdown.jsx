@@ -44,7 +44,7 @@ export default function SearchDropdown({ open, onClose }) {
     return () => document.removeEventListener("keydown", onEsc);
   }, [open, onClose]);
 
-  // Submit → go to /search page
+  // Submit  go to /search page
   const onSubmit = (e) => {
     e.preventDefault();
     const q = query.trim();
@@ -57,13 +57,13 @@ export default function SearchDropdown({ open, onClose }) {
 
   return (
     <>
-      {/* Backdrop — dims page behind, click closes */}
+      {/* Backdrop  dims page behind, click closes */}
       <div
         className="fixed inset-0 top-[var(--header-h)] bg-ink/60 z-40"
         onClick={onClose}
       />
 
-      {/* Panel — sits directly below header, full width */}
+      {/* Panel  sits directly below header, full width */}
       <div
         className="fixed left-0 right-0 z-50 bg-cream border-b border-border shadow-xl"
         style={{ top: "var(--header-h)" }}
@@ -84,7 +84,7 @@ export default function SearchDropdown({ open, onClose }) {
                 ref={inputRef}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search for products, categories, styles…"
+                placeholder="Search for products, categories, styles"
                 className="flex-1 bg-transparent outline-none text-sm text-ink placeholder:text-subtle"
               />
 
@@ -94,7 +94,7 @@ export default function SearchDropdown({ open, onClose }) {
                   onClick={() => { setQuery(""); dispatch(searchClear()); }}
                   className="text-subtle hover:text-ink text-xs transition"
                 >
-                  ✕
+                  
                 </button>
               )}
             </div>
@@ -103,7 +103,7 @@ export default function SearchDropdown({ open, onClose }) {
           {/* Results */}
           <div className="max-w-6xl mx-auto mt-8">
 
-            {/* Empty state — nothing typed */}
+            {/* Empty state  nothing typed */}
             {!query.trim() && (
               <div className="text-center py-10">
                 <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-muted">
@@ -117,7 +117,7 @@ export default function SearchDropdown({ open, onClose }) {
 
             {/* Loading */}
             {loading && (
-              <p className="text-center text-sm text-muted py-10">Searching…</p>
+              <p className="text-center text-sm text-muted py-10">Searching</p>
             )}
 
             {/* No results */}
@@ -139,7 +139,7 @@ export default function SearchDropdown({ open, onClose }) {
                     onClick={onSubmit}
                     className="text-[10px] font-semibold uppercase tracking-[0.24em] text-gold hover:underline"
                   >
-                    View all →
+                    View all 
                   </button>
                 </div>
 

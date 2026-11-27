@@ -66,7 +66,7 @@ export default function MobileMenu({ open, onClose }) {
 
   if (!mounted) return null;
 
-  // build nav list — nav items + optional track order
+  // build nav list  nav items + optional track order
   const navItems = [
     ...[...NAV_LEFT, ...NAV_RIGHT].map((l) => ({
       label: l.label,
@@ -98,7 +98,7 @@ export default function MobileMenu({ open, onClose }) {
           }}
         />
 
-        {/* Panel — LEFT side drawer with Glassmorphism effect */}
+        {/* Panel  LEFT side drawer with Glassmorphism effect */}
         <aside
           className="mm-panel absolute left-0 top-0 flex h-full w-[75%] max-w-sm flex-col bg-black/40 p-6 text-white shadow-2xl backdrop-blur-xl border-r border-white/10"
           style={{
@@ -124,19 +124,19 @@ export default function MobileMenu({ open, onClose }) {
             </svg>
           </button>
 
-          {/* Nav items — Right aligned INSIDE the left drawer */}
-          <nav className="flex h-full flex-col items-end justify-center gap-7 pr-4">
+          {/* Nav items  Right aligned INSIDE the left drawer */}
+          <nav className="flex h-full flex-col items-end justify-center gap-7 text-right">
             {navItems.map((l, i) =>
               l.external ? (
                 <div
                   key={l.label}
-                  className="mm-item"
+                  className="mm-item text-right w-full"
                   style={{ animationDelay: `${360 + i * 100}ms` }}
                 >
                   <SmartLink
                     href={l.href}
                     onClick={onClose}
-                    className="font-sans text-lg font-light uppercase tracking-[0.18em] text-gray-300 transition-colors hover:text-white"
+                    className="inline-block font-sans text-lg font-light uppercase tracking-[0.18em] text-gray-300 transition-colors hover:text-white"
                   >
                     {l.label}
                   </SmartLink>
@@ -144,13 +144,13 @@ export default function MobileMenu({ open, onClose }) {
               ) : (
                 <div
                   key={l.label}
-                  className="mm-item"
+                  className="mm-item text-right w-full"
                   style={{ animationDelay: `${360 + i * 100}ms` }}
                 >
                   <Link
                     to={l.href}
                     onClick={onClose}
-                    className="font-sans text-lg font-light uppercase tracking-[0.18em] text-gray-300 transition-colors hover:text-white"
+                    className="inline-block font-sans text-lg font-light uppercase tracking-[0.18em] text-gray-300 transition-colors hover:text-white"
                   >
                     {l.label}
                   </Link>
@@ -163,7 +163,7 @@ export default function MobileMenu({ open, onClose }) {
           <button
             type="button"
             onClick={() => setBookingOpen(true)}
-            className="mm-item absolute bottom-10 right-6 self-end border border-gray-500/50 px-6 py-3 text-center font-sans text-xs font-light uppercase tracking-widest text-gray-300 transition hover:bg-white hover:text-black"
+            className="mm-item absolute bottom-10 right-1 border border-gray-500/50 px-6 py-3 text-right font-sans text-xs font-light uppercase tracking-widest text-gray-300 transition hover:bg-white hover:text-black"
             style={{ animationDelay: `${CTA_DELAY}ms` }}
           >
             {BOOK_CTA.label}

@@ -10,7 +10,7 @@ import logo from "../../assets/images/LandingPage/header/levelin.png";
 
 const PHONE = "+91 9717367918";
 
-// ✅ Updated Image Logic (Prioritizes Variant Images)
+//  Updated Image Logic (Prioritizes Variant Images)
 const itemImage = (i) => {
   if (Array.isArray(i.variant?.images) && i.variant.images.length > 0) {
     const primary = i.variant.images.find((x) => x.is_primary) || i.variant.images[0];
@@ -23,10 +23,10 @@ const itemImage = (i) => {
   return i.image || "";
 };
 
-// ✅ Updated Name Logic (Prioritizes Variant Name)
+//  Updated Name Logic (Prioritizes Variant Name)
 const itemName = (i) => i.variant?.name || i.product?.name || i.product?.title || i.title || "";
 
-// ✅ Updated Price Logic (Calculates price - discount_price)
+//  Updated Price Logic (Calculates price - discount_price)
 const itemPrice = (i) => {
   const product = i.product || {};
   const variant = i.variant || {};
@@ -123,8 +123,8 @@ export default function SimpleHeader() {
                                 {formatCurrency(itemPrice(i))}
                               </p>
                               <p className="mt-0.5 font-sans text-xs text-[#808080]">
-                                {i.variant?.color ? `${i.variant.color} · ` : ""}
-                                Size: {i.size} · Qty: {itemQty(i)}
+                                {i.variant?.color ? `${i.variant.color}  ` : ""}
+                                Size: {i.size}  Qty: {itemQty(i)}
                               </p>
                             </div>
                           </div>

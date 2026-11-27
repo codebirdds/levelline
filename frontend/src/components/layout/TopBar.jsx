@@ -21,7 +21,7 @@ export default function TopBar() {
           <span className="opacity-80 hidden md:inline">info@shopcart.com</span>
         </div>
         <div className="flex items-center gap-5">
-          <span className="hidden md:inline">USD · EN</span>
+          <span className="hidden md:inline">USD  EN</span>
           <Link to="/track" className="hover:opacity-80">Order Tracking</Link>
         </div>
       </div>

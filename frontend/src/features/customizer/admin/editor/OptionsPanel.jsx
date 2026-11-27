@@ -25,7 +25,16 @@ export default function OptionsPanel({ draft, target, onTarget, edit, askDelete 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {draft.groups.length === 0 && <p className="px-4 py-8 text-center font-sans text-sm text-subtle">No configuration groups yet.</p>}
         {draft.groups.map((g) => (
-          <section key={g.id} className="border-b border-ink-4 px-3 py-3">
+          <section key={g.id} className={`border-b border-ink-4 py-3 ${
+      g.dependsOn 
+        ? "ml-4 border-l-2 border-l-gold pl-2"   // Nested group — indented + gold border
+        : "px-3"                                  // Parent group — normal
+    }`}>
+          {g.dependsOn && (
+      <p className="mb-1 font-sans text-[10px] uppercase text-gold">
+        ↳ Nested under: {g.dependsOn}
+      </p>
+    )}
             <div className="flex items-center gap-1">
               <input className="min-w-0 flex-1 rounded-sm border border-transparent bg-transparent px-1.5 py-1 font-sans text-sm font-semibold text-cream hover:border-ink-4 focus:border-gold focus:outline-none" value={g.name} onChange={(e) => edit((d) => renameGroup(d, g.id, e.target.value))} aria-label="Group name" />
               <button className={iconBtn} title="Move up" onClick={() => edit((d) => moveGroup(d, g.id, -1))}><Icon name="up" /></button>

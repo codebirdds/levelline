@@ -55,14 +55,14 @@ export default function GlobalSearch() {
             onClick={() => { setQuery(""); dispatch(searchClear()); }}
             className="text-cream/50 hover:text-cream text-xs transition"
           >
-            ✕
+            
           </button>
         )}
       </div>
 
       {showDropdown && (
         <div className="absolute left-0 right-0 top-full mt-2 bg-cream rounded-sm shadow-lg border border-border max-h-[70vh] overflow-y-auto z-50">
-          {loading && <p className="p-4 text-sm text-muted">Searching…</p>}
+          {loading && <p className="p-4 text-sm text-muted">Searching</p>}
           {!loading && results.length === 0 && (
             <p className="p-4 text-sm text-muted">No results for "{query}"</p>
           )}
