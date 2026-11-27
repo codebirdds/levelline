@@ -12,7 +12,7 @@ const TITLES = {
   [ROUTES.ADMIN_ORDERS]:     "Orders",
 };
 
-// ✅ Added onMenuClick prop here
+//  Added onMenuClick prop here
 export default function AdminHeader({ onMenuClick }) {
   const dispatch = useDispatch();
   const user     = useSelector(selectUser);
@@ -25,7 +25,7 @@ export default function AdminHeader({ onMenuClick }) {
       {/* LEFT SIDE: Hamburger Button & Title */}
       <div className="flex items-center gap-3">
         
-        {/* 🔥 Open Menu Button (Only visible on Mobile/Tablet) */}
+        {/*  Open Menu Button (Only visible on Mobile/Tablet) */}
         <button
           onClick={onMenuClick}
           className="lg:hidden p-1.5 -ml-1.5 rounded-md hover:bg-border/50 text-ink transition-colors"

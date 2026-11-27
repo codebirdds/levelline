@@ -4,23 +4,39 @@ import { resolveGarment, normalizeSelections, normalizeFabricId, getGroup } from
 export const getCart = () => read("cart", []);
 export const cartCount = () => getCart().reduce((n, i) => n + i.quantity, 0);
 
-export function buildCartItem(product, version, selections, fabricId) {
+export function buildCartItem(product, version, selections, fabricId, embroidery = null, collarFabricId = null) {
   const t = version.template;
   const fid = normalizeFabricId(t, fabricId);
-  const r = resolveGarment(t, selections, { fabricId: fid });
+  const collarNodeFabricIds = collarFabricId
+    ? Object.fromEntries(
+        t.nodes
+          .filter((node) => node.id === "collar-front" || node.id === "collar-product")
+          .map((node) => [node.id, collarFabricId])
+      )
+    : {};
+  const r = resolveGarment(t, selections, { fabricId: fid, nodeFabricIds: collarNodeFabricIds });
   const sel = normalizeSelections(t, selections);
+  const emb = embroidery && embroidery.text ? embroidery : null;
+  const embPrice = emb ? (Number(t.embroidery?.price) || 0) : 0;
+  const embSig = emb ? `|emb:${emb.text}:${emb.fontId || ""}:${emb.threadColorId || ""}` : "";
   return {
     productId: product.id,
     productName: product.name,
     versionId: version.id,
     selections: sel,
     fabricId: fid,
-    summary: [...(r.fabric ? [{ group: "Fabric", option: r.fabric.name }] : []), ...t.groups.map((g) => ({ group: g.name, option: getGroup(t, g.id).options.find((o) => o.id === sel[g.id])?.name ?? "" }))],
+    collarFabricId,
+    embroidery: emb,
+    summary: [
+      ...(r.fabric ? [{ group: "Fabric", option: r.fabric.name }] : []),
+      ...t.groups.map((g) => ({ group: g.name, option: getGroup(t, g.id).options.find((o) => o.id === sel[g.id])?.name ?? "" })),
+      ...(emb ? [{ group: "Embroidery", option: emb.text }] : []),
+    ],
     resolvedNodes: r.nodes,
     canvas: t.canvas,
-    price: product.basePrice + r.priceDelta,
+    price: product.basePrice + r.priceDelta + embPrice,
     quantity: 1,
-    signature: `${product.id}|${version.id}|${fid}|${stableStringify(sel)}`,
+    signature: `${product.id}|${version.id}|${fid}|collar:${collarFabricId ?? "shirt"}|${stableStringify(sel)}${embSig}`,
   };
 }
 export function addToCart(item) {

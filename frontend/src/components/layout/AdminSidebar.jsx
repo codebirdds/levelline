@@ -8,7 +8,7 @@ const LINKS = [
   // { to: ROUTES.ADMIN_VARIANTS,   label: "Variants",   icon: "M7 7h10v10H7V7Zm0-4h10v2H7V3ZM3 3h2v2H3V3Zm0 16h2v2H3v-2Zm16 0h2v2h-2v-2Zm0-16h2v2h-2V3Z" },
   { to: ROUTES.ADMIN_ORDERS,     label: "Orders",     icon: "M3 4h18v2H3V4Zm0 5h18v2H3V9Zm0 5h12v2H3v-2Zm0 5h12v2H3v-2Z" },
   
-  // ✅ ADDED CONTACTS HERE
+  //  ADDED CONTACTS HERE
   { to: ROUTES.ADMIN_CONTACTS,   label: "Contacts",   icon: "M3 5h18v14H3V5Zm2 2v10h14V7l-7 5-7-5Zm0 0 7 5 7-5Z" },
     { to: ROUTES.ADMIN_SITE_MEDIA, label: "Site Media", icon: "M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" }, 
 ];
@@ -65,7 +65,7 @@ export default function AdminSidebar({ isOpen, onClose }) {
       </nav>
 
       <div className="p-4 text-[10px] text-white/40 border-t border-white/10">
-        v1.0.0 · Admin
+        v1.0.0  Admin
       </div>
     </aside>
   );

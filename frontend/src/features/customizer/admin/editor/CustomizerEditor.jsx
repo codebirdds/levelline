@@ -119,10 +119,18 @@ export default function CustomizerEditor() {
     catch (e) { toast.error(e.message); return false; }
   }, [productId]);
 
+
+  // 👈 Ye naya function add karo
+  const logJson = () => {
+    console.log("=== COPY THIS JSON ===");
+    console.log(JSON.stringify(draft, null, 2));
+    toast.success("JSON printed to console (F12)");
+  };
   const doPublish = () => {
     if (!save()) return;
     try {
       const r = publish(productId);
+      debugger
       if (!r.ok) { setModal("validate"); toast.error(`Can't publish: ${r.validation.errors.length} error(s) to fix.`); return; }
       toast.success("Published. Customers now see this version; existing cart items keep theirs.");
     } catch (e) { toast.error(e.message); }
@@ -223,6 +231,7 @@ export default function CustomizerEditor() {
           Validate  {validation.errors.length}? {validation.warnings.length}?
         </button>
         <button className={btnCls} onClick={() => setModal("preview")}>Preview draft</button>
+        <button className={btnCls} onClick={logJson}>Log JSON</button>
         <button className={btnCls} onClick={save} disabled={!dirty}>Save draft</button>
         <button className={btnGold} onClick={doPublish}>Publish</button>
       </header>

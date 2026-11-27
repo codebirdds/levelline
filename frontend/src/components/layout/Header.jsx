@@ -128,7 +128,7 @@ export default function Header({ scroll }) {
 
             <div className="flex items-center gap-4">
               
-              {/* ── Cart Icon (Only shows when logged in) ── */}
+              {/*  Cart Icon (Only shows when logged in)  */}
               {isLoggedIn && (
                 <Link
                   to={ROUTES.CHECKOUT}
@@ -146,7 +146,7 @@ export default function Header({ scroll }) {
                 </Link>
               )}
 
-              {/* ── Profile Dropdown ── */}
+              {/*  Profile Dropdown  */}
               <div
                 className="relative"
                 onMouseEnter={() => setProfileOpen(true)}
@@ -199,7 +199,7 @@ export default function Header({ scroll }) {
                 )}
               </div>
 
-              {/* ── Book Appointment Button ── */}
+              {/*  Book Appointment Button  */}
               <button
                 type="button"
                 onClick={() => setBookingOpen(true)}
@@ -230,7 +230,7 @@ export default function Header({ scroll }) {
   );
 }
 
-// ── Icons ──
+//  Icons 
 const UserIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
     <circle cx="12" cy="8" r="4" />

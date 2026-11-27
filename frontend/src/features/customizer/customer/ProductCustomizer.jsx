@@ -25,9 +25,9 @@ export default function ProductCustomizer() {
         key={version.id}
         product={product}
         template={version.template}
-        onAddToCart={({ selections, fabricId }) => {
+        onAddToCart={({ selections, fabricId, collarFabricId }) => {
           try {
-            addToCart(buildCartItem(product, version, selections, fabricId));
+            addToCart(buildCartItem(product, version, selections, fabricId, null, collarFabricId));
             toast.success("Added to cart  your exact design is saved.");
           } catch (e) { toast.error(e.message); }
         }}
