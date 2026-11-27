@@ -1,0 +1,247 @@
+
+const db = require('../models');
+
+const CustomFabric = db.CustomFabric;
+const CustomProductCategory = db.CustomFabricCategory;
+
+const { Op } = require('sequelize');
+
+class CustomFabricService {
+
+    // VALIDATE MULTIPLE CATEGORIES
+    async validateCategories(categoryIds) {
+        if (!Array.isArray(categoryIds) || categoryIds.length === 0) {
+            throw new Error('category_id must be a non-empty array');
+        }
+
+        const ids = [...new Set(categoryIds.map(Number))];
+
+        if (ids.some(id => !Number.isInteger(id) || id <= 0)) {
+            throw new Error('Invalid category IDs');
+        }
+
+        const categories = await CustomProductCategory.findAll({
+            where: {
+                id: {
+                    [Op.in]: ids
+                }
+            }
+        });
+
+        if (categories.length !== ids.length) {
+            throw new Error('One or more custom product categories not found');
+        }
+
+        return categories;
+    }
+
+    // VALIDATE FABRIC DATA
+    validateFabricData(data) {
+        const { name, price } = data;
+
+        if (name !== undefined && (
+            typeof name !== 'string' || !name.trim()
+        )) {
+            throw new Error('Fabric name cannot be empty');
+        }
+
+        if (price !== undefined) {
+            const parsedPrice = Number(price);
+
+            if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+                throw new Error('Price must be a valid non-negative number');
+            }
+        }
+    }
+
+    // CREATE CUSTOM FABRIC
+    async create(data, userId) {
+        const {
+            name,
+            image,
+            price,
+            category_id,
+            is_available_for_coller
+        } = data;
+
+        if (!name || !name.trim()) {
+            throw new Error('Fabric name is required');
+        }
+
+        if (price === undefined || price === null || price === '') {
+            throw new Error('Price is required');
+        }
+
+        this.validateFabricData(data);
+
+        const categories = await this.validateCategories(category_id);
+
+        return await CustomFabric.create({
+            name: name.trim(),
+            image: image || null,
+            price,
+            category_id: categories.map(category => category.id),
+            is_available_for_coller: is_available_for_coller ?? false
+        });
+    }
+
+    // GET ALL CUSTOM FABRICS
+    async findAll(query) {
+        const {
+            page = 1,
+            limit = 20,
+            category_id,
+            name
+        } = query;
+
+        const currentPage = Math.max(1, parseInt(page, 10) || 1);
+
+        const pageSize = Math.min(
+            100,
+            Math.max(1, parseInt(limit, 10) || 20)
+        );
+
+        const where = {};
+
+        // FILTER BY CATEGORY ID INSIDE JSON ARRAY
+        if (category_id !== undefined && category_id !== '') {
+            const categoryId = Number(category_id);
+
+            if (!Number.isInteger(categoryId) || categoryId <= 0) {
+                throw new Error('Invalid category_id');
+            }
+
+            where.category_id = {
+                [Op.contains]: [categoryId]
+            };
+        }
+
+        if (name) {
+            where.name = {
+                [Op.like]: `%${name}%`
+            };
+        }
+
+        const { rows, count } = await CustomFabric.findAndCountAll({
+            where,
+            limit: pageSize,
+            offset: (currentPage - 1) * pageSize,
+            order: [['createdAt', 'DESC']]
+        });
+
+        // FETCH ASSOCIATED CATEGORIES
+        const data = await Promise.all(
+            rows.map(async fabric => {
+                const fabricData = fabric.toJSON();
+
+                const categories = await CustomProductCategory.findAll({
+                    where: {
+                        id: {
+                            [Op.in]: fabricData.category_id || []
+                        }
+                    },
+                    attributes: [
+                        'id',
+                        'name',
+                        'description',
+                        'price'
+                    ]
+                });
+
+                fabricData.categories = categories;
+
+                return fabricData;
+            })
+        );
+
+        return {
+            data,
+            pagination: {
+                total: count,
+                page: currentPage,
+                pages: Math.ceil(count / pageSize),
+                limit: pageSize
+            }
+        };
+    }
+
+    // GET CUSTOM FABRIC BY ID
+    async findById(id) {
+        const fabric = await CustomFabric.findByPk(id);
+
+        if (!fabric) {
+            throw new Error('Custom fabric not found');
+        }
+
+        const fabricData = fabric.toJSON();
+
+        fabricData.categories = await CustomProductCategory.findAll({
+            where: {
+                id: {
+                    [Op.in]: fabricData.category_id || []
+                }
+            },
+            attributes: [
+                'id',
+                'name',
+                'description',
+                'price'
+            ]
+        });
+
+        return fabricData;
+    }
+
+    // UPDATE CUSTOM FABRIC
+    async update(id, data, userId) {
+        const fabric = await CustomFabric.findByPk(id);
+
+        if (!fabric) {
+            throw new Error('Custom fabric not found');
+        }
+
+        const {
+            name,
+            image,
+            price,
+            category_id,
+            is_available_for_coller
+        } = data;
+
+        this.validateFabricData(data);
+
+        let categoryIds;
+
+        if (category_id !== undefined) {
+            const categories = await this.validateCategories(category_id);
+            categoryIds = categories.map(category => category.id);
+        }
+
+        await fabric.update({
+            ...(name !== undefined && { name: name.trim() }),
+            ...(image !== undefined && { image }),
+            ...(price !== undefined && { price }),
+            ...(categoryIds !== undefined && { category_id: categoryIds }),
+            ...(is_available_for_coller !== undefined && {
+                is_available_for_coller
+            })
+        });
+
+        return await this.findById(id);
+    }
+
+    // DELETE CUSTOM FABRIC
+    async delete(id) {
+        const fabric = await CustomFabric.findByPk(id);
+
+        if (!fabric) {
+            throw new Error('Custom fabric not found');
+        }
+
+        await fabric.destroy();
+
+        return true;
+    }
+}
+
+module.exports = new CustomFabricService();
