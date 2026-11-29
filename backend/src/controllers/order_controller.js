@@ -19,6 +19,23 @@ exports.create = async (req, res) => {
   }
 };
 
+exports.createFabricOrder = async (req, res) => {
+  try {
+    const order = await orderService.createFabricOrder(req.body, req.user.id);
+
+    return res.status(201).json({
+      success: true,
+      message: 'Fabric Order created successfully',
+      data: order
+    });
+  } catch (error) {
+    return res.status(error.statusCode || 400).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
 // GET LOGGED-IN USER'S ORDERS
 exports.getAll = async (req, res) => {
   try {

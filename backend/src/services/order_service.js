@@ -31,7 +31,7 @@ const VALID_PAYMENT_STATUSES = [
 ];
 
 const VALID_PAYMENT_METHODS = ['razorpay', 'cod'];
-const AVAILABLE_PAYMENT_METHODS = ['cod','razorpay'];
+const AVAILABLE_PAYMENT_METHODS = ['cod', 'razorpay'];
 
 const toCents = (value) => {
     const number = Number(value);
@@ -259,7 +259,7 @@ class OrderService {
                 throw createHttpError('Order total must be greater than zero');
             }
 
-            console.log("payment:::::::::::",paymentMethod)
+            console.log("payment:::::::::::", paymentMethod)
 
             const order = await Order.create(
                 {
@@ -307,6 +307,84 @@ class OrderService {
             await transaction.commit();
 
             return order;
+        } catch (error) {
+            await transaction.rollback();
+            throw error;
+        }
+    }
+
+    async createFabricOrder(data, userId) {
+        const transaction = await db.sequelize.transaction();
+
+        try {
+            const addressId = Number(data.address_id);
+            const totalAmount = Number(data.total_amount);
+
+            if (!Number.isInteger(addressId) || addressId <= 0) {
+                throw createHttpError('Valid address_id is required');
+            }
+
+            if (!Array.isArray(data.items) || data.items.length === 0) {
+                throw createHttpError('Order items are required');
+            }
+
+            if (!Number.isFinite(totalAmount) || totalAmount <= 0) {
+                throw createHttpError('Valid total_amount is required');
+            }
+
+            // Verify address belongs to user
+            const address = await Address.findOne({
+                where: {
+                    id: addressId,
+                    user_id: userId
+                },
+                transaction
+            });
+
+            if (!address) {
+                throw createHttpError('Address not found', 404);
+            }
+
+            const order = await Order.create({
+                order_number: makeOrderNumber(),
+                user_id: userId,
+                address_id: addressId,
+
+                items: data.items,
+
+                subtotal: totalAmount,
+                discount_amount: 0,
+                shipping_fee: 0,
+                tax_amount: 0,
+                total_amount: totalAmount,
+
+                currency: 'INR',
+                payment_method: 'cod',
+                order_status: 'pending',
+                payment_status: 'pending',
+                notes: null
+            }, { transaction });
+
+            // Create payment record
+            await Payment.create({
+                order_id: order.id,
+                user_id: userId,
+                gateway: 'cod',
+                gateway_order_id: null,
+                transaction_id: null,
+                amount: totalAmount,
+                currency: 'INR',
+                payment_method: 'cod',
+                payment_status: 'pending',
+                failure_reason: null,
+                gateway_response: null,
+                paid_at: null
+            }, { transaction });
+
+            await transaction.commit();
+
+            return order;
+
         } catch (error) {
             await transaction.rollback();
             throw error;
@@ -383,137 +461,137 @@ class OrderService {
     }
 
     // CUSTOMER: CANCEL THEIR ORDER
-async cancel(id, userId) {
-    const transaction = await db.sequelize.transaction();
+    async cancel(id, userId) {
+        const transaction = await db.sequelize.transaction();
 
-    try {
-        const order = await Order.findOne({
-            where: {
-                id,
-                user_id: userId
-            },
-            transaction,
-            lock: transaction.LOCK.UPDATE
-        });
-
-        if (!order) {
-            throw createHttpError('Order not found', 404);
-        }
-
-        if (order.order_status === 'cancelled') {
-            throw createHttpError('Order is already cancelled');
-        }
-
-        if (!['pending', 'confirmed'].includes(order.order_status)) {
-            throw createHttpError(
-                'This order can no longer be cancelled'
-            );
-        }
-
-        if (order.payment_status === 'paid') {
-            throw createHttpError(
-                'This order has been paid. Use the refund workflow before cancelling.'
-            );
-        }
-
-        const items = order.items;
-
-        if (!Array.isArray(items) || items.length === 0) {
-            throw createHttpError(
-                'Order items are missing; stock cannot be restored'
-            );
-        }
-
-        // Restore stock for each ordered variant and size.
-        for (const item of items) {
-            const quantity = Number(item.quantity);
-
-            if (
-                !Number.isInteger(quantity) ||
-                quantity < 1 ||
-                !item.product_variant_id ||
-                item.size == null
-            ) {
-                throw createHttpError(
-                    'Invalid order item; stock cannot be restored'
-                );
-            }
-
-            const variant = await ProductVariant.findOne({
+        try {
+            const order = await Order.findOne({
                 where: {
-                    id: item.product_variant_id
+                    id,
+                    user_id: userId
                 },
                 transaction,
                 lock: transaction.LOCK.UPDATE
             });
 
-            if (!variant) {
+            if (!order) {
+                throw createHttpError('Order not found', 404);
+            }
+
+            if (order.order_status === 'cancelled') {
+                throw createHttpError('Order is already cancelled');
+            }
+
+            if (!['pending', 'confirmed'].includes(order.order_status)) {
                 throw createHttpError(
-                    `Product variant ${item.product_variant_id} not found`
+                    'This order can no longer be cancelled'
                 );
             }
 
-            const sizes = Array.isArray(variant.sizes)
-                ? variant.sizes
-                : [];
-
-            const sizeIndex = sizes.findIndex(
-                (sizeItem) =>
-                    String(sizeItem.size).toLowerCase() ===
-                    String(item.size).toLowerCase()
-            );
-
-            if (sizeIndex === -1) {
+            if (order.payment_status === 'paid') {
                 throw createHttpError(
-                    `Size ${item.size} not found for variant ${variant.id}`
+                    'This order has been paid. Use the refund workflow before cancelling.'
                 );
             }
 
-            const currentStock = Number(sizes[sizeIndex].stock);
+            const items = order.items;
 
-            if (!Number.isFinite(currentStock) || currentStock < 0) {
+            if (!Array.isArray(items) || items.length === 0) {
                 throw createHttpError(
-                    `Invalid stock for variant ${variant.id}, size ${item.size}`
+                    'Order items are missing; stock cannot be restored'
                 );
             }
 
-            // Add the cancelled quantity back to this size.
-            const updatedSizes = sizes.map((sizeItem, index) => {
-                if (index !== sizeIndex) {
-                    return sizeItem;
+            // Restore stock for each ordered variant and size.
+            for (const item of items) {
+                const quantity = Number(item.quantity);
+
+                if (
+                    !Number.isInteger(quantity) ||
+                    quantity < 1 ||
+                    !item.product_variant_id ||
+                    item.size == null
+                ) {
+                    throw createHttpError(
+                        'Invalid order item; stock cannot be restored'
+                    );
                 }
 
-                return {
-                    ...sizeItem,
-                    stock: currentStock + quantity
-                };
-            });
+                const variant = await ProductVariant.findOne({
+                    where: {
+                        id: item.product_variant_id
+                    },
+                    transaction,
+                    lock: transaction.LOCK.UPDATE
+                });
 
-            await variant.update(
+                if (!variant) {
+                    throw createHttpError(
+                        `Product variant ${item.product_variant_id} not found`
+                    );
+                }
+
+                const sizes = Array.isArray(variant.sizes)
+                    ? variant.sizes
+                    : [];
+
+                const sizeIndex = sizes.findIndex(
+                    (sizeItem) =>
+                        String(sizeItem.size).toLowerCase() ===
+                        String(item.size).toLowerCase()
+                );
+
+                if (sizeIndex === -1) {
+                    throw createHttpError(
+                        `Size ${item.size} not found for variant ${variant.id}`
+                    );
+                }
+
+                const currentStock = Number(sizes[sizeIndex].stock);
+
+                if (!Number.isFinite(currentStock) || currentStock < 0) {
+                    throw createHttpError(
+                        `Invalid stock for variant ${variant.id}, size ${item.size}`
+                    );
+                }
+
+                // Add the cancelled quantity back to this size.
+                const updatedSizes = sizes.map((sizeItem, index) => {
+                    if (index !== sizeIndex) {
+                        return sizeItem;
+                    }
+
+                    return {
+                        ...sizeItem,
+                        stock: currentStock + quantity
+                    };
+                });
+
+                await variant.update(
+                    {
+                        sizes: updatedSizes
+                    },
+                    { transaction }
+                );
+            }
+
+            // Update order status only after stock restoration succeeds.
+            await order.update(
                 {
-                    sizes: updatedSizes
+                    order_status: 'cancelled',
+                    cancelled_at: new Date()
                 },
                 { transaction }
             );
+
+            await transaction.commit();
+
+            return order;
+        } catch (error) {
+            await transaction.rollback();
+            throw error;
         }
-
-        // Update order status only after stock restoration succeeds.
-        await order.update(
-            {
-                order_status: 'cancelled',
-                cancelled_at: new Date()
-            },
-            { transaction }
-        );
-
-        await transaction.commit();
-
-        return order;
-    } catch (error) {
-        await transaction.rollback();
-        throw error;
     }
-}
 
     // ADMIN: LIST ALL ORDERS WITH FILTERS
     async adminFindAll(query = {}) {
