@@ -16,11 +16,11 @@ const parseFabricBody = (body) => {
         }
 
         if (!Array.isArray(data.category_id)) {
-            throw new Error('category_id must be an array');
+            throw new Error('category_id must be an array'); 
         }
     }
 
-    // Parse boolean from multipart/form-data
+    // Parse boolean from multipart/form-data 
     if (data.is_available_for_coller !== undefined) {
         data.is_available_for_coller =
             data.is_available_for_coller === true ||
