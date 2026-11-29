@@ -32,6 +32,9 @@ import ProductCustomizer from "../features/customizer/customer/ProductCustomizer
 import CartPage from "../features/customizer/customer/CartPage"; // ✅ Import
 import CustomizerProducts from "../features/customizer/admin/CustomizerProducts";
 import CustomizerEditor from "../features/customizer/admin/editor/CustomizerEditor"; // ✅ Import
+import CustomProductCategoriesPage from "../features/admin/customProducts/CustomProductCategoriesPage";
+import CustomFabricsPage from "../features/admin/customFabrics/CustomFabricsPage";
+
 export default function AppRouter() {
   return (
     <BrowserRouter>
@@ -65,6 +68,8 @@ export default function AppRouter() {
             <Route path={ROUTES.ADMIN}            element={<Navigate to={ROUTES.ADMIN_PRODUCTS} replace />} />
             {/* <Route path={ROUTES.ADMIN_DASH}       element={<Dashboard />} /> */}
             <Route path={ROUTES.ADMIN_PRODUCTS}   element={<ProductsPage />} />
+            <Route path={ROUTES.ADMIN_CUSTOM_PRODUCT_CATEGORIES} element={<CustomProductCategoriesPage />} />
+            <Route path={ROUTES.ADMIN_CUSTOM_FABRICS} element={<CustomFabricsPage />} />
             <Route path={ROUTES.ADMIN_CATEGORIES} element={<CategoriesPage />} />
             {/* <Route path={ROUTES.ADMIN_VARIANTS}   element={<VariantsPage />} /> */}
             <Route path={ROUTES.ADMIN_ORDERS}     element={<OrdersPage />} />

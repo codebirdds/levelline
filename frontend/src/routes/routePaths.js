@@ -11,6 +11,8 @@ export const ROUTES = {
   FORGOT_PASSWORD: "/forgot-password",
 
   ADMIN:           "/admin",
+  ADMIN_CUSTOM_PRODUCT_CATEGORIES: "/admin/custom-product-categories",
+  ADMIN_CUSTOM_FABRICS: "/admin/custom-fabrics",
   ADMIN_DASH:      "/admin/dashboard",
   ADMIN_PRODUCTS:  "/admin/products",
   ADMIN_CATEGORIES:"/admin/categories",

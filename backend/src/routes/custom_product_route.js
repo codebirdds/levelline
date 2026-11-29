@@ -12,7 +12,7 @@ const upload = require('../middlewares/uploadMiddleware');
 // =====================================
 
 // GET ALL CATEGORIES
-router.get('/category', authenticate, controller.getAll);
+router.get('/category', controller.getAll);
 
 // UPDATE CATEGORY PRICE
 router.put('/category/:id', authenticate, requireAdmin, controller.updatePrice);
@@ -49,9 +49,9 @@ router.delete(
 );
 
 // GET ALL FABRICS
-router.get('/fabric', authenticate, fabricController.getAll);
+router.get('/fabric', fabricController.getAll);
 
 // GET FABRIC BY ID
-router.get('/fabric/:id', authenticate, fabricController.getById);
+router.get('/fabric/:id', fabricController.getById);
 
 module.exports = router;
