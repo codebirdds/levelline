@@ -27,7 +27,7 @@ const embroideryInitial = (template) => {
 };
 
 function FabricSwatch({ fabric, active, onPick }) {
-  const tex = fabric.texture ? resolveImageSrc(fabric.texture) : "";
+  const tex = fabric.image || (fabric.texture ? resolveImageSrc(fabric.texture) : "");
   return (
     <button type="button" onClick={onPick} aria-pressed={active} className="group text-left">
       <span className={`relative block aspect-square overflow-hidden rounded-sm border transition ${active ? "border-ink ring-1 ring-ink" : "border-border group-hover:border-[#808080]"}`}

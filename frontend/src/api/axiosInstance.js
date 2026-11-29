@@ -62,6 +62,7 @@ api.interceptors.response.use(
 
       // 3. Redirect to login page
       if (window.location.pathname !== "/login") {
+        debugger
         window.location.href = "/login";
       }
     }

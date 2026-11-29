@@ -72,6 +72,10 @@ class CustomFabricService {
             throw new Error('Price is required');
         }
 
+        if (!image) {
+            throw new Error('Fabric image is required');
+        }
+
         this.validateFabricData(data);
 
         const categories = await this.validateCategories(category_id);
