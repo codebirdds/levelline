@@ -36,6 +36,7 @@ export default function CustomizerEditor() {
   const [draft, setDraft] = useState(() => getDraft(productId));
   const [dirty, setDirty] = useState(false);
   const [activeView, setActiveView] = useState("product");
+  const [paintSide, setPaintSide] = useState("front");
   const [selectedId, setSelectedId] = useState(null);
   const [target, setTarget] = useState(null);
   const [preview, setPreview] = useState({});
@@ -63,7 +64,23 @@ export default function CustomizerEditor() {
   const baseline = useMemo(() => (selections ? resolveGarment(draft, selections, { skipGroupId: target.groupId }) : null), [draft, selections, target]);
   
   const allNodes = resolved ? resolved.nodes : draft.nodes;
-  const nodes = useMemo(() => allNodes.filter(n => (n.view || "front") === activeView), [allNodes, activeView]);
+  const buttonPreview = useMemo(() => {
+    const selected = resolved?.selections ?? defaultSelections(draft);
+    const style = target?.groupId === "lapel-notch" || target?.groupId === "single-button-count"
+      ? "notch"
+      : target?.groupId === "lapel-shawl" || target?.groupId === "double-button-count"
+        ? "shawl"
+        : selected["coat-style"];
+    const groupId = style === "notch" ? "single-button-count" : "double-button-count";
+    const optionId = target?.groupId === groupId ? target.optionId : selected[groupId];
+    const count = optionId?.includes("6") ? 6 : optionId?.includes("4") ? 4 : optionId?.includes("2") ? 2 : 1;
+    return { style: style === "notch" ? "single" : "double", count, visible: style === "notch" || style === "shawl" };
+  }, [draft, resolved, target]);
+  const nodes = useMemo(() => allNodes
+    .filter(n => (n.view || "front") === activeView && (activeView !== "paint" || !n.paintSide || n.paintSide === paintSide))
+    .map((node) => node.svgButton
+      ? { ...node, visible: node.visible && buttonPreview.visible && node.buttonStyle === buttonPreview.style && node.buttonSlot <= buttonPreview.count }
+      : node), [allNodes, activeView, paintSide, buttonPreview]);
 
   const validation = useMemo(() => validateTemplate(draft, { assetExists, assetMeta }), [draft]);
   const patchTypes = useMemo(() => {
@@ -220,7 +237,6 @@ export default function CustomizerEditor() {
             <button key={v} onClick={() => { setActiveView(v); setSelectedId(null); }} className={`rounded-sm px-3 py-1 text-xs font-semibold capitalize transition ${activeView === v ? "bg-gold text-ink" : "text-subtle hover:text-cream"}`}>{v} View</button>
           ))}
         </div>
-
         <div className="flex items-center gap-1">
           <button className={btnCls} onClick={() => setZoom((z) => Math.max(0.4, +(z - 0.2).toFixed(1)))}><Icon name="minus" /></button>
           <button className={`${btnCls} w-14`} onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button>
@@ -254,6 +270,12 @@ export default function CustomizerEditor() {
         <main className={PANE(pane, "canvas", "min-w-0 flex-1 flex-col bg-ink")}>
           <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-ink-4 px-4 py-2 text-xs">
             <span className="rounded-sm bg-gold px-2 py-1 font-semibold text-ink uppercase">{activeView} VIEW</span>
+            {activeView === "paint" && (
+              <div className="flex items-center gap-1 rounded-sm border border-ink-4 bg-ink px-1 py-1">
+                <span className="px-2 text-subtle">SIDE</span>
+                {["front", "back"].map((side) => <button key={side} type="button" onClick={() => { setPaintSide(side); setSelectedId(null); }} aria-pressed={paintSide === side} className={`rounded-sm px-3 py-1 font-semibold capitalize transition ${paintSide === side ? "bg-gold text-ink" : "text-subtle hover:text-cream"}`}>{side}</button>)}
+              </div>
+            )}
             {target ? (
               <>
                 <span className="text-subtle">PATCH  {targetGroup?.name} ? {targetOption?.name}</span>

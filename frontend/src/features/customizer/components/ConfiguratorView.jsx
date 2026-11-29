@@ -28,10 +28,11 @@ const embroideryInitial = (template) => {
 
 function FabricSwatch({ fabric, active, onPick }) {
   const tex = fabric.image || (fabric.texture ? resolveImageSrc(fabric.texture) : "");
+  const tile = Math.max(0.05, Math.min(1, Number(fabric.tile) || 1));
   return (
     <button type="button" onClick={onPick} aria-pressed={active} className="group text-left">
       <span className={`relative block aspect-square overflow-hidden rounded-sm border transition ${active ? "border-ink ring-1 ring-ink" : "border-border group-hover:border-[#808080]"}`}
-        style={{ backgroundColor: fabric.color, backgroundImage: tex ? `url("${tex}")` : "none", backgroundSize: tex ? "cover" : "none", backgroundBlendMode: "multiply" }}>
+        style={{ backgroundColor: fabric.color, backgroundImage: tex ? `url("${tex}")` : "none", backgroundSize: tex ? `${tile * 100}% ${tile * 100}%` : "none", backgroundRepeat: tex ? "repeat" : "no-repeat", backgroundBlendMode: "multiply" }}>
         {active && <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-ink text-cream"><Check /></span>}
       </span>
       <span className="mt-1.5 block font-sans text-sm leading-tight text-[#6b6b6b]">{fabric.name}</span>
@@ -45,6 +46,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, embed
   const [selections, setSelections] = useState(() => defaultSelections(template));
   const [fabricId, setFabricId] = useState(() => defaultFabricId(template));
   const [collarFabricId, setCollarFabricId] = useState(null);
+  const [buttonColor, setButtonColor] = useState("#292929");
   const [openId, setOpenId] = useState(() => sections[0]?.id ?? null);
   const [notices, setNotices] = useState([]);
   const [blocked, setBlocked] = useState("");
@@ -53,6 +55,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, embed
 
   const views = ["product", "front", "back", ...(product.hasFlatView ? ["paint"] : []), ...(template.nodes.some((node) => node.view === "waistcoat") ? ["waistcoat"] : [])];
   const [viewIndex, setViewIndex] = useState(0);
+  const [paintSide, setPaintSide] = useState("front");
 
   useEffect(() => {
     template.groups.forEach((g) => g.options.forEach((o) => Object.values(o.updates || {}).forEach((u) => {
@@ -92,7 +95,20 @@ export default function ConfiguratorView({ product, template, onAddToCart, embed
   const embroideryPrice = embroideryActive ? (Number(template.embroidery?.price) || 0) : 0;
 
   const displayNodes = useMemo(() => {
-    const filtered = resolved.nodes.filter(n => (n.view || "front") === activeView);
+    const coatStyle = resolved.selections["coat-style"];
+    const buttonStyle = coatStyle === "notch" ? "single" : "double";
+    const selectedButtonOption = resolved.selections[coatStyle === "notch" ? "single-button-count" : "double-button-count"];
+    const buttonCount = selectedButtonOption?.includes("6") ? 6
+      : selectedButtonOption?.includes("4") ? 4
+        : selectedButtonOption?.includes("2") ? 2 : 1;
+    const buttonOptionsVisible = coatStyle === "notch" || coatStyle === "shawl";
+    const filtered = resolved.nodes
+      .filter(n => !n.svgButton || (buttonOptionsVisible && n.buttonStyle === buttonStyle && n.buttonSlot <= buttonCount))
+      .map(n => n.svgButton ? { ...n, buttonColor } : n)
+      .filter(n =>
+      (n.view || "front") === activeView &&
+      (activeView !== "paint" || !n.paintSide || n.paintSide === paintSide)
+      );
     if (!embroideryActive) return filtered;
     const cfg = template.embroidery;
     const font = cfg.fonts.find(f => f.id === embroidery.fontId) ?? cfg.fonts[0];
@@ -109,11 +125,15 @@ export default function ConfiguratorView({ product, template, onAddToCart, embed
         anchorY: 60,
       },
     } : n);
-  }, [resolved.nodes, activeView, embroideryActive, embroidery, template.embroidery]);
+  }, [resolved.nodes, resolved.selections, activeView, paintSide, buttonColor, embroideryActive, embroidery, template.embroidery]);
 
   const visibleSections = useMemo(() => {
-    return sections.filter(s => !s.views || s.views.includes(activeView));
-  }, [sections, activeView]);
+    const coatStyle = resolved.selections["coat-style"];
+    return sections.filter(s =>
+      (!s.views || s.views.includes(activeView)) &&
+      (!(s.id === "button-count" || s.id === "button-color") || coatStyle === "notch" || coatStyle === "shawl")
+    );
+  }, [sections, activeView, resolved.selections]);
 
   const price = product.basePrice + resolved.priceDelta + embroideryPrice;
   const focus = useMemo(() => {
@@ -132,6 +152,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, embed
     setSelections(defaultSelections(template));
     setFabricId(defaultFabricId(template));
     setCollarFabricId(null);
+    setButtonColor("#292929");
     setNotices([]);
     setBlocked("");
     setZoom(1.2);
@@ -277,7 +298,40 @@ export default function ConfiguratorView({ product, template, onAddToCart, embed
     }
 
     const groups = (s.groupIds ?? []).map((id) => template.groups.find((g) => g.id === id)).filter(Boolean);
-    return { id: s.id, title: s.title, value: groups.map(selectedName).join(" · "), content: groups.map((g) => renderGroup(g, groups.length > 1)) };
+    const hasButtonOptions = s.id === "coat-customization" && ["notch", "shawl"].includes(resolved.selections["coat-style"]);
+    const colors = ["#292929", "#b8944b", "#c7c7c7", "#f1eee7", "#7b2532", "#243a62"];
+    return {
+      id: s.id,
+      title: s.title,
+      value: groups.map(selectedName).join(" · "),
+      content: (
+        <>
+          {groups.map((g) => renderGroup(g, groups.length > 1))}
+          {hasButtonOptions && (
+            <div className="mt-5 border-t border-border pt-4">
+              <p className={`mb-2 ${TYPE.label}`}>Button Color</p>
+              <div className="flex flex-wrap items-center gap-3">
+                {colors.map((color) => (
+                  <button
+                    key={color}
+                    type="button"
+                    aria-label={`Button color ${color}`}
+                    aria-pressed={buttonColor.toLowerCase() === color}
+                    onClick={() => setButtonColor(color)}
+                    className={`size-8 rounded-full border ${buttonColor.toLowerCase() === color ? "border-ink ring-2 ring-ink ring-offset-2" : "border-border"}`}
+                    style={{ backgroundColor: color }}
+                  />
+                ))}
+                <label className="flex items-center gap-2 font-sans text-xs text-[#6b6b6b]">
+                  Custom
+                  <input type="color" value={buttonColor} onChange={(event) => setButtonColor(event.target.value)} className="h-9 w-10 cursor-pointer rounded border border-border bg-white p-0.5" />
+                </label>
+              </div>
+            </div>
+          )}
+        </>
+      ),
+    };
   }).filter(Boolean);
 
   return (
@@ -288,6 +342,16 @@ export default function ConfiguratorView({ product, template, onAddToCart, embed
           <button className="min-w-12 text-center font-sans text-xs font-semibold text-[#6b6b6b] transition hover:text-ink" onClick={() => setZoom(1.2)}>{Math.round(zoom * 100)}%</button>
           <button className="p-1.5 text-[#6b6b6b] transition hover:scale-110 hover:text-ink active:scale-95" onClick={() => setZoom(z => Math.min(2.5, +(z + 0.2).toFixed(1)))}><Icon name="plus" /></button>
         </div>
+
+        {activeView === "paint" && (
+          <div className="absolute left-4 top-4 z-20 flex items-center gap-1 rounded-full border border-border bg-white/90 p-1 shadow-md backdrop-blur-sm lg:left-8 lg:top-8" aria-label="Paint side">
+            {["front", "back"].map((side) => (
+              <button key={side} type="button" onClick={() => setPaintSide(side)} aria-pressed={paintSide === side} className={`rounded-full px-3 py-1.5 font-sans text-xs font-semibold capitalize transition ${paintSide === side ? "bg-ink text-cream" : "text-[#6b6b6b] hover:text-ink"}`}>
+                {side}
+              </button>
+            ))}
+          </div>
+        )}
 
         {views.length > 1 && (
           <>
@@ -355,6 +419,8 @@ export default function ConfiguratorView({ product, template, onAddToCart, embed
                   collarFabricId,
                   resolved,
                   view: activeView,
+                  paintSide,
+                  buttonColor,
                   price,
                   embroidery: embroideryActive ? { ...embroidery, price: Number(template.embroidery.price) || 0 } : null,
                 })}

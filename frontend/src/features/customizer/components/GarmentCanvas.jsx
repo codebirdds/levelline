@@ -114,6 +114,8 @@ export default function GarmentCanvas({
                 crop={node.crop}
                 tint={node.tint}
                 embroidery={node.embroidery}
+                svgButton={node.svgButton}
+                buttonColor={node.buttonColor}
               />
               {active && !node.locked && !cropMode && !extendMode && (
                 <div

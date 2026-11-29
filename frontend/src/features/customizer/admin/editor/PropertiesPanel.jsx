@@ -40,6 +40,7 @@ export default function PropertiesPanel({ node, edit, applyLayout, onDelete, onE
         <input className={inputCls} value={node.name} onChange={(e) => set({ name: e.target.value })} />
       </label>
       <p className="font-sans text-xs text-subtle">ID: <code className="text-cream/80">{node.id}</code></p>
+      {node.svgButton && <p className="rounded-sm border border-ink-4 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-subtle">This is one editable SVG button. Drag or resize it independently. To reveal a different count, preview that button-count option first.</p>}
       <ImageField label="Default Image" value={node.image} onChange={(ref) => set({ image: ref })} />
 
       {/* ?? FLAG + CRUD SECTION */}

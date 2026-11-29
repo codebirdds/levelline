@@ -13,6 +13,8 @@ export default function NodeImage({
   crop,
   tint,
   embroidery,
+  svgButton = false,
+  buttonColor = "#292929",
   className = "",
   style,
 }) {
@@ -25,6 +27,7 @@ export default function NodeImage({
   const resolved = resolveImageSrc(src);
   const resolvedMask = resolveImageSrc(maskImage || src);
   const tex = tint?.texture ? resolveImageSrc(tint.texture) : "";
+  const textureTile = Math.max(0.05, Math.min(1, Number(tint?.tile) || 1));
 
   const [pocketBounds, setPocketBounds] = useState(null);
 
@@ -122,6 +125,19 @@ export default function NodeImage({
       cancelled = true;
     };
   }, [resolvedMask, embroidery?.text]);
+
+  if (svgButton) {
+    return (
+      <svg viewBox="0 0 100 100" className={`h-full w-full ${className}`} style={{ pointerEvents: "none", ...style }} aria-hidden="true">
+        <circle cx="50" cy="50" r="46" fill={buttonColor} stroke="#151515" strokeWidth="5" />
+        <circle cx="50" cy="50" r="39" fill="none" stroke="#ffffff" strokeOpacity=".32" strokeWidth="3" />
+        <circle cx="38" cy="38" r="4.2" fill="#e6e1d6" />
+        <circle cx="62" cy="38" r="4.2" fill="#e6e1d6" />
+        <circle cx="38" cy="62" r="4.2" fill="#e6e1d6" />
+        <circle cx="62" cy="62" r="4.2" fill="#e6e1d6" />
+      </svg>
+    );
+  }
 
   const c = normalizeCrop(crop);
   const isFull = isFullRect(c);
@@ -281,15 +297,15 @@ export default function NodeImage({
             <pattern
               id={patternId}
               patternUnits="userSpaceOnUse"
-              width="100"
-              height="100"
+              width={100 * textureTile}
+              height={100 * textureTile}
             >
               <image
                 href={tex}
                 x="0"
                 y="0"
-                width="100"
-                height="100"
+                width={100 * textureTile}
+                height={100 * textureTile}
                 preserveAspectRatio="xMidYMid slice"
               />
             </pattern>

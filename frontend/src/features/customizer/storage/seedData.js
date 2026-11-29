@@ -236,8 +236,8 @@ export const blankTemplate = (productId) => ({
 const SUIT_WAISTCOAT_NODES = [
   { id: "waistcoat-model-base", name: "Waistcoat Model", image: "/customizer/model-base.png", x: 23, y: 8, width: 965, height: 1431, rotation: 0, visible: true, zIndex: 0, locked: true, fabric: null, view: "waistcoat", useVariants: false, imageVariants: [] },
   { id: "waistcoat-shirt-base", name: "Waistcoat Shirt Base", image: "/customizer/shirt-base.png", x: 388, y: 215, width: 229, height: 316, rotation: 0, visible: true, zIndex: 1, locked: true, fabric: null, view: "waistcoat", useVariants: false, imageVariants: [] },
-  { id: "waistcoat-single", name: "Single Breasted Waistcoat", image: "/customizer/waist-coat-single-bursted.png", x: 320, y: 225, width: 360, height: 620, crop: { type: "rect", x: 35.1, y: 12.6, w: 28.2, h: 34.3, feather: 0 }, rotation: 0, visible: true, zIndex: 2, locked: true, fabric: "main", view: "waistcoat", useVariants: false, imageVariants: [] },
-  { id: "waistcoat-double", name: "Double Breasted Waistcoat", image: "/customizer/waist-coat-doouble-brusted.png", x: 320, y: 225, width: 360, height: 620, crop: { type: "rect", x: 35.1, y: 13.1, w: 28.9, h: 34.4, feather: 0 }, rotation: 0, visible: false, zIndex: 2, locked: true, fabric: "main", view: "waistcoat", useVariants: false, imageVariants: [] },
+  { id: "waistcoat-single", name: "Single Breasted Waistcoat", image: "/customizer/waist-coat-single-bursted.png", x: 320, y: 225, width: 360, height: 620, crop: { type: "rect", x: 35.1, y: 12.6, w: 28.2, h: 34.3, feather: 0 }, rotation: 0, visible: false, zIndex: 2, locked: false, fabric: null, view: "waistcoat", useVariants: false, imageVariants: [] },
+  { id: "waistcoat-double", name: "Double Breasted Waistcoat", image: "/customizer/waist-coat-doouble-brusted.png", x: 320, y: 225, width: 360, height: 620, crop: { type: "rect", x: 35.1, y: 13.1, w: 28.9, h: 34.4, feather: 0 }, rotation: 0, visible: false, zIndex: 2, locked: false, fabric: null, view: "waistcoat", useVariants: false, imageVariants: [] },
 ];
 
 const SUIT_WAISTCOAT_SECTION = {
@@ -250,8 +250,12 @@ const SUIT_WAISTCOAT_SECTION = {
 const SUIT_WAISTCOAT_GROUP = {
   id: "waistcoat-style",
   name: "Waistcoat Style",
-  defaultOptionId: "single-breasted",
+  defaultOptionId: "no-waistcoat",
   options: [
+    { id: "no-waistcoat", groupId: "waistcoat-style", name: "No Waistcoat", priceDelta: 0, updates: {
+      "waistcoat-single": { type: "position", visible: false },
+      "waistcoat-double": { type: "position", visible: false },
+    } },
     { id: "single-breasted", groupId: "waistcoat-style", name: "Single Breasted", priceDelta: 0, updates: {
       "waistcoat-single": { type: "position", visible: true },
       "waistcoat-double": { type: "position", visible: false },
@@ -263,13 +267,197 @@ const SUIT_WAISTCOAT_GROUP = {
   ],
 };
 
+const SUIT_BUTTON_COUNT_GROUPS = [
+  {
+    id: "single-button-count",
+    name: "Single Breasted Buttons",
+    defaultOptionId: "single-1-button",
+    dependsOn: "notch",
+    options: [
+      { id: "single-1-button", groupId: "single-button-count", name: "Single Breasted - 1 Button", priceDelta: 0, updates: {} },
+      { id: "single-2-buttons", groupId: "single-button-count", name: "Single Breasted - 2 Buttons", priceDelta: 0, updates: {} },
+    ],
+  },
+  {
+    id: "double-button-count",
+    name: "Double Breasted Buttons",
+    defaultOptionId: "double-2-buttons",
+    dependsOn: "shawl",
+    options: [
+      { id: "double-2-buttons", groupId: "double-button-count", name: "Double Breasted - 2 Buttons", priceDelta: 0, updates: {} },
+      { id: "double-4-buttons", groupId: "double-button-count", name: "Double Breasted - 4 Buttons", priceDelta: 0, updates: {} },
+      { id: "double-6-buttons", groupId: "double-button-count", name: "Double Breasted - 6 Buttons", priceDelta: 0, updates: {} },
+    ],
+  },
+];
+
+const SUIT_BUTTON_LAYOUTS = {
+  single: [[51, 53], [51, 64]],
+  // First 2 are the existing middle row, 3-4 add the lower row, 5-6 add the upper row.
+  double: [[42, 60], [58, 60], [42, 68], [58, 68], [42, 52], [58, 52]],
+};
+const createSuitButtonNodes = (view, coat, zIndex) => Object.entries(SUIT_BUTTON_LAYOUTS).flatMap(([style, points]) =>
+  points.map(([xPercent, yPercent], index) => {
+    const width = 36;
+    const height = 36;
+    const centerX = coat.x + (coat.width * xPercent) / 100;
+    const centerY = coat.y + (coat.height * yPercent) / 100;
+    const slot = index + 1;
+    const title = style === "single" ? "Single Breasted" : "Double Breasted";
+    return {
+      id: `button-${view}-${style}-${slot}`,
+      name: `${title} Button ${slot} - ${view === "front" ? "Front" : "Product"} View`,
+      image: "/customizer/suit-button.svg",
+      x: Math.round(centerX - width / 2),
+      y: Math.round(centerY - height / 2),
+      width,
+      height,
+      rotation: 0,
+      visible: true,
+      zIndex,
+      locked: false,
+      fabric: null,
+      view,
+      svgButton: true,
+      buttonStyle: style,
+      buttonSlot: slot,
+      useVariants: false,
+      imageVariants: [],
+    };
+  })
+);
+const SUIT_BUTTON_NODES = [
+  ...createSuitButtonNodes("front", { x: 265, y: 209, width: 481, height: 576 }, 3),
+  ...createSuitButtonNodes("product", { x: 200, y: 150, width: 600, height: 900 }, 2),
+];
+
+const SUIT_PAINT_BASE_NODES = [
+  { id: "paint-base-front", name: "Paint Front Model Base", image: "/customizer/model-base.png", x: 23, y: 8, width: 965, height: 1431, rotation: 0, visible: true, zIndex: 0, locked: true, fabric: null, view: "paint", paintSide: "front", useVariants: false, imageVariants: [] },
+  { id: "paint-base-back", name: "Paint Back Model Base", image: "/customizer/model-back.png", x: 23, y: 8, width: 965, height: 1431, rotation: 0, visible: true, zIndex: 0, locked: true, fabric: null, view: "paint", paintSide: "back", useVariants: false, imageVariants: [] },
+];
+const SUIT_PAINT_OVERLAY_NODES = [
+  { id: "paint-model-front", name: "Front Paint Image", image: "/customizer/loosefit-front.png", x: 23, y: 8, width: 965, height: 1431, rotation: 0, visible: true, zIndex: 1, locked: false, fabric: "main", view: "paint", paintSide: "front", useVariants: false, imageVariants: [] },
+  { id: "paint-model-back", name: "Back Paint Image", image: "/customizer/loosefit-back.png", x: 23, y: 8, width: 965, height: 1431, rotation: 0, visible: true, zIndex: 1, locked: false, fabric: "main", view: "paint", paintSide: "back", useVariants: false, imageVariants: [] },
+];
+
 export function ensureSuitWaistcoatView(template) {
-  if (!template || template.productId !== "custom-suit" || template.nodes?.some((item) => item.view === "waistcoat")) return template;
+  if (!template || template.productId !== "custom-suit") return template;
+  const hasWaistcoatView = template.nodes?.some((item) => item.view === "waistcoat");
+  let nodes = hasWaistcoatView
+    ? template.nodes
+    : [...(template.nodes || []), ...JSON.parse(JSON.stringify(SUIT_WAISTCOAT_NODES))];
+  nodes = nodes.filter((item) => item.id !== "buttons-front" && item.id !== "buttons-product");
+  const existingButtonNodeIds = new Set(nodes.map((item) => item.id));
+  nodes = [
+    ...nodes,
+    ...SUIT_BUTTON_NODES.filter((item) => !existingButtonNodeIds.has(item.id)).map((item) => JSON.parse(JSON.stringify(item))),
+  ];
+  const canonicalButtons = new Map(SUIT_BUTTON_NODES.map((node) => [node.id, node]));
+  nodes = nodes.map((node) => {
+    if (!node.svgButton) return node;
+    const canonical = canonicalButtons.get(node.id);
+    if (!canonical) return node;
+    const outsideCanvas = node.x < 0 || node.y < 0 || node.x >= template.canvas.width || node.y >= template.canvas.height;
+    return outsideCanvas
+      ? { ...node, x: canonical.x, y: canonical.y, width: canonical.width, height: canonical.height }
+      : node;
+  });
+  const currentPaintNodes = nodes.filter((item) => item.view === "paint");
+  const paintNodeIds = new Set(currentPaintNodes.map((item) => item.id));
+  const requiredPaintNodes = [...SUIT_PAINT_BASE_NODES, ...SUIT_PAINT_OVERLAY_NODES];
+  const missingPaintNodes = requiredPaintNodes.filter((item) => !paintNodeIds.has(item.id));
+  nodes = [
+    ...nodes.map((item) => {
+      if (item.view === "waistcoat" && (item.id === "waistcoat-single" || item.id === "waistcoat-double")) {
+        const originalWaistcoat = SUIT_WAISTCOAT_NODES.find((node) => node.id === item.id);
+        return { ...item, image: originalWaistcoat.image, imageVariants: [], fabric: null, fabricBlend: undefined, useFabricTexture: false, locked: false };
+      }
+      if (item.view !== "paint") return item;
+      if (item.id.startsWith("paint-base-")) return { ...item, zIndex: 0 };
+      const paintSide = item.paintSide || (item.id.includes("back") ? "back" : item.id.includes("front") ? "front" : undefined);
+      return {
+        ...item,
+        ...(paintSide && { paintSide }),
+        ...(item.id === "paint-model-front" && { name: "Front Paint Image" }),
+        ...(item.id === "paint-model-back" && { name: "Back Paint Image" }),
+        zIndex: Math.max(1, Number(item.zIndex) || 0),
+      };
+    }),
+    ...missingPaintNodes.map((item) => JSON.parse(JSON.stringify(item))),
+  ];
+  const sections = (template.sections || [])
+    .filter((section) => !["button-count", "button-color"].includes(section.id))
+    .filter((section) => !(section.kind === "fabric" && section.views?.length && section.views.every((view) => view === "paint" || view === "waistcoat")))
+    .map((section) => section.kind === "fabric" && section.views
+      ? { ...section, views: section.views.filter((view) => view !== "paint" && view !== "waistcoat") }
+      : section);
+  const groups = template.groups || [];
+  const normalizedGroups = groups.map((group) => group.id === "paint-style"
+    ? {
+        ...group,
+        options: (group.options || []).map((option) => ({
+          ...option,
+          updates: Object.fromEntries(Object.entries(option.updates || {}).map(([nodeId, update]) => {
+            if (update?.type !== "image" || update.visible === undefined) return [nodeId, update];
+            const { visible: _visible, ...validUpdate } = update;
+            return [nodeId, validUpdate];
+          })),
+        })),
+      }
+    : group);
+  const existingGroup = groups.find((group) => group.id === "waistcoat-style");
+  const hasNoWaistcoatOption = existingGroup?.options?.some((option) => option.id === "no-waistcoat");
+  const nextGroup = existingGroup && !hasNoWaistcoatOption
+    ? {
+        ...existingGroup,
+        defaultOptionId: "no-waistcoat",
+        options: [JSON.parse(JSON.stringify(SUIT_WAISTCOAT_GROUP.options[0])), ...existingGroup.options],
+      }
+    : existingGroup;
+  const groupsWithButtonCounts = normalizedGroups.map((group) => {
+    if (group.id === "coat-style") {
+      return {
+        ...group,
+        options: group.options.map((option) => {
+          const updates = { ...(option.updates || {}) };
+          delete updates["buttons-front"];
+          return { ...option, updates };
+        }),
+      };
+    }
+    return group;
+  });
+  const groupsWithWaistcoat = existingGroup
+    ? groupsWithButtonCounts.map((group) => group.id === existingGroup.id ? nextGroup : group)
+    : [...groupsWithButtonCounts, JSON.parse(JSON.stringify(SUIT_WAISTCOAT_GROUP))];
+  const groupsWithCounts = SUIT_BUTTON_COUNT_GROUPS.reduce((result, buttonGroup) => {
+    const existing = result.find((group) => group.id === buttonGroup.id);
+    if (!existing) return [...result, JSON.parse(JSON.stringify(buttonGroup))];
+    const requiredIds = new Set(buttonGroup.options.map((option) => option.id));
+    const options = buttonGroup.options.map((option) => {
+      const saved = existing.options.find((item) => item.id === option.id);
+      return saved ? { ...saved, name: option.name } : JSON.parse(JSON.stringify(option));
+    });
+    return result.map((group) => group.id === buttonGroup.id
+      ? {
+          ...group,
+          name: buttonGroup.name,
+          dependsOn: buttonGroup.dependsOn,
+          defaultOptionId: buttonGroup.defaultOptionId,
+          options: [...options, ...existing.options.filter((option) => !requiredIds.has(option.id))],
+        }
+      : group);
+  }, groupsWithWaistcoat);
+  const sectionsWithButtons = sections.map((section) => section.id === "coat-customization"
+    ? { ...section, groupIds: [...new Set([...(section.groupIds || []), "single-button-count", "double-button-count"])] }
+    : section);
   return {
     ...template,
-    nodes: [...(template.nodes || []), ...JSON.parse(JSON.stringify(SUIT_WAISTCOAT_NODES))],
-    sections: [...(template.sections || []), JSON.parse(JSON.stringify(SUIT_WAISTCOAT_SECTION))],
-    groups: [...(template.groups || []), JSON.parse(JSON.stringify(SUIT_WAISTCOAT_GROUP))],
+    nodes,
+    sections: sectionsWithButtons.some((section) => section.id === SUIT_WAISTCOAT_SECTION.id)
+      ? sectionsWithButtons
+      : [...sectionsWithButtons, JSON.parse(JSON.stringify(SUIT_WAISTCOAT_SECTION))],
+    groups: groupsWithCounts,
   };
 }
 
@@ -332,7 +520,7 @@ export function suitTemplate(productId, fabricId = "navy-twill") {
         id: "fabric",
         title: "Suit Fabric",
         kind: "fabric",
-        views: ["product", "front", "back", "waistcoat", "paint"]
+        views: ["product", "front", "back"]
       },
       {
         id: "coat-customization",
@@ -476,47 +664,11 @@ export function suitTemplate(productId, fabricId = "navy-twill") {
         imageVariants: []
       },
 
-      // PAINT VIEW - FRONT
-      {
-        id: "paint-model-front",
-        name: "Paint Model Front",
-        image: u("loosefit-front.png"),
-        x: 23,
-        y: 8,
-        width: 965,
-        height: 1431,
-        rotation: 0,
-        visible: true,
-        zIndex: 0,
-        locked: false,
-        fabric: "main",
-        view: "paint",
-        useVariants: false,
-        imageVariants: [],
-        paintSide: "front"
-      },
-
-      // PAINT VIEW - BACK
-      {
-        id: "paint-model-back",
-        name: "Paint Model Back",
-        image: u("loosefit-back.png"),
-        x: 23,
-        y: 8,
-        width: 965,
-        height: 1431,
-        rotation: 0,
-        visible: true,
-        zIndex: 0,
-        locked: false,
-        fabric: "main",
-        view: "paint",
-        useVariants: false,
-        imageVariants: [],
-        paintSide: "back"
-      },
+      // PAINT VIEW - FRONT/BACK MODEL BASES AND OVERLAYS
+      ...SUIT_PAINT_OVERLAY_NODES,
 
       // WAISTCOAT NODES
+      ...SUIT_PAINT_BASE_NODES,
       ...SUIT_WAISTCOAT_NODES
     ],
 
@@ -875,13 +1027,11 @@ export function suitTemplate(productId, fabricId = "navy-twill") {
             updates: {
               "paint-model-front": {
                 type: "image",
-                image: u("loosefit-front.png"),
-                visible: true
+                image: u("loosefit-front.png")
               },
               "paint-model-back": {
                 type: "image",
-                image: u("loosefit-back.png"),
-                visible: true
+                image: u("loosefit-back.png")
               }
             }
           }

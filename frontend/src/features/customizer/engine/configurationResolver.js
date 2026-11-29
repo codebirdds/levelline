@@ -56,9 +56,9 @@ function withTint(node, fabric) {
     ...node,
     tint: {
       color: fabric.color,
-      texture: fabric.texture ?? null,
+      texture: node.useFabricTexture === false ? null : (fabric.texture ?? null),
       tile: fabric.tile ?? 0.9,
-      blend: fabric.blend ?? "multiply",
+      blend: node.fabricBlend ?? fabric.blend ?? "multiply",
       mask: node.fabricMask ?? null,
     },
   };
@@ -108,6 +108,30 @@ export function resolveGarment(t, selections, { skipGroupId, fabricId, nodeFabri
         owner.set(key, option.id);
       }
       state.set(nodeId, next);
+    }
+  }
+
+  // Keep each front-view button aligned to the selected coat image while
+  // preserving its independently editable offset from the base coat.
+  const baseCoat = t.nodes.find((node) => node.id === "coat-front");
+  const resolvedCoat = state.get("coat-front");
+  if (baseCoat && resolvedCoat) {
+    for (const button of t.nodes.filter((node) => node.svgButton && node.view === "front")) {
+      const changedByOption = ["x", "y", "width", "height"].some((prop) => owner.has(`${button.id}.${prop}`));
+      if (changedByOption) continue;
+      const scaleX = resolvedCoat.width / baseCoat.width;
+      const scaleY = resolvedCoat.height / baseCoat.height;
+      const centerX = resolvedCoat.x + ((button.x + button.width / 2 - baseCoat.x) / baseCoat.width) * resolvedCoat.width;
+      const centerY = resolvedCoat.y + ((button.y + button.height / 2 - baseCoat.y) / baseCoat.height) * resolvedCoat.height;
+      const width = button.width * scaleX;
+      const height = button.height * scaleY;
+      state.set(button.id, {
+        ...state.get(button.id),
+        x: Math.round(centerX - width / 2),
+        y: Math.round(centerY - height / 2),
+        width: Math.round(width),
+        height: Math.round(height),
+      });
     }
   }
 
