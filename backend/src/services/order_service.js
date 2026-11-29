@@ -314,6 +314,8 @@ class OrderService {
     }
 
     async createFabricOrder(data, userId) {
+                const paymentMethod = data.payment_method || 'cod';
+
         const transaction = await db.sequelize.transaction();
 
         try {
@@ -359,7 +361,7 @@ class OrderService {
                 total_amount: totalAmount,
 
                 currency: 'INR',
-                payment_method: 'cod',
+                payment_method: paymentMethod,
                 order_status: 'pending',
                 payment_status: 'pending',
                 notes: null
@@ -374,7 +376,7 @@ class OrderService {
                 transaction_id: null,
                 amount: totalAmount,
                 currency: 'INR',
-                payment_method: 'cod',
+                payment_method: paymentMethod,
                 payment_status: 'pending',
                 failure_reason: null,
                 gateway_response: null,
