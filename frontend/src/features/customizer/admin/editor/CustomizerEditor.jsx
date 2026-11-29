@@ -51,7 +51,7 @@ export default function CustomizerEditor() {
   const [eraseFor, setEraseFor] = useState(null);
   const areaRef = useRef(null);
 
-  const views = ["product", "front", "back", ...(product?.hasFlatView ? ["paint"] : [])];
+  const views = ["product", "front", "back", ...(product?.hasFlatView ? ["paint"] : []), ...(draft?.nodes.some((node) => node.view === "waistcoat") ? ["waistcoat"] : [])];
 
   const live = useRef({});
   live.current = { target, preview, draft, selectedId, activeView };

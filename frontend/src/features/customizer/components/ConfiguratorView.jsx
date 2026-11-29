@@ -51,7 +51,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, embed
   const [zoom, setZoom] = useState(1.2);
   const [embroidery, setEmbroidery] = useState(() => embroideryInitial(template));
 
-  const views = ["product", "front", "back", ...(product.hasFlatView ? ["paint"] : [])];
+  const views = ["product", "front", "back", ...(product.hasFlatView ? ["paint"] : []), ...(template.nodes.some((node) => node.view === "waistcoat") ? ["waistcoat"] : [])];
   const [viewIndex, setViewIndex] = useState(0);
 
   useEffect(() => {
@@ -354,6 +354,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, embed
                   fabricId: resolved.fabric?.id ?? null,
                   collarFabricId,
                   resolved,
+                  view: activeView,
                   price,
                   embroidery: embroideryActive ? { ...embroidery, price: Number(template.embroidery.price) || 0 } : null,
                 })}

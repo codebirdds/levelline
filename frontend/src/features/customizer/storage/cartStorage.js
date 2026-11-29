@@ -4,7 +4,7 @@ import { resolveGarment, normalizeSelections, normalizeFabricId, getGroup } from
 export const getCart = () => read("cart", []);
 export const cartCount = () => getCart().reduce((n, i) => n + i.quantity, 0);
 
-export function buildCartItem(product, version, selections, fabricId, embroidery = null, collarFabricId = null) {
+export function buildCartItem(product, version, selections, fabricId, embroidery = null, collarFabricId = null, view = "front") {
   const t = version.template;
   const fid = normalizeFabricId(t, fabricId);
   const collarNodeFabricIds = collarFabricId
@@ -32,7 +32,8 @@ export function buildCartItem(product, version, selections, fabricId, embroidery
       ...t.groups.map((g) => ({ group: g.name, option: getGroup(t, g.id).options.find((o) => o.id === sel[g.id])?.name ?? "" })),
       ...(emb ? [{ group: "Embroidery", option: emb.text }] : []),
     ],
-    resolvedNodes: r.nodes,
+    resolvedNodes: r.nodes.filter((node) => (node.view || "front") === view),
+    view,
     canvas: t.canvas,
     price: product.basePrice + r.priceDelta + embPrice,
     quantity: 1,

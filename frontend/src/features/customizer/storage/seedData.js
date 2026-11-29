@@ -233,124 +233,668 @@ export const blankTemplate = (productId) => ({
   productId, canvas: { ...DEFAULT_CANVAS }, baseImage: "", nodes: [], groups: [], rules: [], fabrics: [], defaultFabricId: null, sections: [],
 });
 
+const SUIT_WAISTCOAT_NODES = [
+  { id: "waistcoat-model-base", name: "Waistcoat Model", image: "/customizer/model-base.png", x: 23, y: 8, width: 965, height: 1431, rotation: 0, visible: true, zIndex: 0, locked: true, fabric: null, view: "waistcoat", useVariants: false, imageVariants: [] },
+  { id: "waistcoat-shirt-base", name: "Waistcoat Shirt Base", image: "/customizer/shirt-base.png", x: 388, y: 215, width: 229, height: 316, rotation: 0, visible: true, zIndex: 1, locked: true, fabric: null, view: "waistcoat", useVariants: false, imageVariants: [] },
+  { id: "waistcoat-single", name: "Single Breasted Waistcoat", image: "/customizer/waist-coat-single-bursted.png", x: 320, y: 225, width: 360, height: 620, crop: { type: "rect", x: 35.1, y: 12.6, w: 28.2, h: 34.3, feather: 0 }, rotation: 0, visible: true, zIndex: 2, locked: true, fabric: "main", view: "waistcoat", useVariants: false, imageVariants: [] },
+  { id: "waistcoat-double", name: "Double Breasted Waistcoat", image: "/customizer/waist-coat-doouble-brusted.png", x: 320, y: 225, width: 360, height: 620, crop: { type: "rect", x: 35.1, y: 13.1, w: 28.9, h: 34.4, feather: 0 }, rotation: 0, visible: false, zIndex: 2, locked: true, fabric: "main", view: "waistcoat", useVariants: false, imageVariants: [] },
+];
+
+const SUIT_WAISTCOAT_SECTION = {
+  id: "waistcoat-customization",
+  title: "Waistcoat Style",
+  groupIds: ["waistcoat-style"],
+  views: ["waistcoat"],
+};
+
+const SUIT_WAISTCOAT_GROUP = {
+  id: "waistcoat-style",
+  name: "Waistcoat Style",
+  defaultOptionId: "single-breasted",
+  options: [
+    { id: "single-breasted", groupId: "waistcoat-style", name: "Single Breasted", priceDelta: 0, updates: {
+      "waistcoat-single": { type: "position", visible: true },
+      "waistcoat-double": { type: "position", visible: false },
+    } },
+    { id: "double-breasted", groupId: "waistcoat-style", name: "Double Breasted", priceDelta: 0, updates: {
+      "waistcoat-single": { type: "position", visible: false },
+      "waistcoat-double": { type: "position", visible: true },
+    } },
+  ],
+};
+
+export function ensureSuitWaistcoatView(template) {
+  if (!template || template.productId !== "custom-suit" || template.nodes?.some((item) => item.view === "waistcoat")) return template;
+  return {
+    ...template,
+    nodes: [...(template.nodes || []), ...JSON.parse(JSON.stringify(SUIT_WAISTCOAT_NODES))],
+    sections: [...(template.sections || []), JSON.parse(JSON.stringify(SUIT_WAISTCOAT_SECTION))],
+    groups: [...(template.groups || []), JSON.parse(JSON.stringify(SUIT_WAISTCOAT_GROUP))],
+  };
+}
+
+
 export function suitTemplate(productId, fabricId = "navy-twill") {
   const u = (k) => `/customizer/${k}`;
+
   return {
-    productId: productId,
+    productId,
+
     canvas: { width: 1000, height: 1400 },
     baseImage: "",
+
     fabrics: [
-      { id: "white-poplin", name: "White Poplin", color: "#ffffff", priceDelta: 0, tile: null },
-      { id: "pink-oxford", name: "Pink Oxford", color: "#f2c4cf", texture: "seed:tex-oxford", tile: 0.7, priceDelta: 200 },
-      { id: "sky-twill", name: "Sky Blue Twill", color: "#b9d3ec", texture: "seed:tex-twill", tile: 0.8, priceDelta: 150 },
-      { id: "mint-linen", name: "Mint Linen", color: "#cfe6d8", texture: "seed:tex-linen", tile: 0.9, priceDelta: 300 },
-      { id: "navy-twill", name: "Navy Twill", color: "#3b4a6b", texture: "seed:tex-twill", tile: 0.8, priceDelta: 250 }
-    ],
-    defaultFabricId: "navy-twill",
-    sections: [
-      { id: "fabric", title: "Suit Fabric", kind: "fabric", views: ["product", "front", "back"] },
-      { id: "coat-customization", title: "Coat Customization", groupIds: ["coat-style", "lapel-shawl", "lapel-notch"], views: ["front", "product"] },
-      { id: "paint-fabric", title: "Paint Fabric", kind: "fabric", views: ["paint"] },
-      { id: "paint-customization", title: "Paint Design", groupIds: ["paint-style"], views: ["paint"] }
-    ],
-    nodes: [
-      { id: "model-base", name: "Male Model", image: "/customizer/model-base.png", x: 23, y: 8, width: 965, height: 1431, rotation: 0, visible: true, zIndex: 0, locked: false, fabric: null, view: "front", useVariants: false, imageVariants: [] },
-      { id: "shirt-base", name: "Inner Shirt", image: "/customizer/shirt-base.png", x: 388, y: 215, width: 229, height: 316, rotation: 0, visible: true, zIndex: 1, locked: true, fabric: null, view: "front", useVariants: false, imageVariants: [], variantTitle: "" },
-      { id: "coat-front", name: "Suit Coat", image: "/customizer/coat-shawl.png", x: 265, y: 209, width: 481, height: 576, rotation: 0, visible: true, zIndex: 2, locked: false, fabric: "main", view: "front", useVariants: false, imageVariants: [] },
-      { id: "model-back", name: "Male Model Back", image: u("model-back.png"), x: 23, y: 8, width: 965, height: 1431, rotation: 0, visible: true, zIndex: 0, locked: false, fabric: null, view: "back", useVariants: false, imageVariants: [] },
-      { id: "coat-back", name: "Suit Coat Back", image: u("suit-coat-back.png"), x: 265, y: 209, width: 481, height: 576, rotation: 0, visible: true, zIndex: 1, locked: false, fabric: "main", view: "back", useVariants: false, imageVariants: [] },
-      { id: "coat-product", name: "Suit Coat Flat", image: u("coat-notch.png"), x: 200, y: 150, width: 600, height: 900, rotation: 0, visible: true, zIndex: 0, locked: false, fabric: "main", view: "product", useVariants: false, imageVariants: [] },
-      { id: "coat-product-middle", name: "Middle Coat Layer", image: u("coat-middle.png"), x: 200, y: 150, width: 600, height: 900, rotation: 0, visible: true, zIndex: 1, locked: false, fabric: "main", view: "product", useVariants: false, imageVariants: [] },
-      { id: "coat-paint", name: "Suit Coat Paint", image: u("coat-shawl-paint.png"), x: 200, y: 150, width: 600, height: 900, rotation: 0, visible: true, zIndex: 0, locked: false, fabric: "main", view: "paint", useVariants: false, imageVariants: [] }
-    ],
-    groups: [
       {
-        id: "coat-style", name: "Coat Style", defaultOptionId: "shawl",
-        options: [
-          { id: "shawl", groupId: "coat-style", name: "Shawl Style", priceDelta: 0, updates: {
-            "coat-front": { type: "both", image: "/customizer/coat-shawl.png", geometry: { x: 262, width: 478, height: 599 } },
-            "coat-product": { type: "image", image: u("coat-shawl.png") }
-          }},
-          { id: "notch", groupId: "coat-style", name: "Notch Style", priceDelta: 0, updates: {
-            "coat-front": { type: "both", image: "/customizer/coat-notch.png", geometry: { x: 263, y: 221, width: 473, height: 567 } },
-            "coat-product": { type: "image", image: u("coat-notch.png") }
-          }},
-          { id: "mandarin", groupId: "coat-style", name: "Mandarin Style", priceDelta: 0, updates: {
-            "coat-front": { type: "both", image: "/customizer/coat-mandarin.png", geometry: { x: 273, y: 212, width: 467, height: 545 } },
-            "coat-product": { type: "image", image: u("coat-mandarin.png") }
-          }}
-        ]
+        id: "white-poplin",
+        name: "White Poplin",
+        color: "#ffffff",
+        priceDelta: 0,
+        tile: null
       },
       {
-        id: "lapel-shawl", name: "Shawl Lapels", defaultOptionId: "shawl-1", dependsOn: "shawl",
-        options: [
-          { id: "shawl-1", groupId: "lapel-shawl", name: "Shawl Lapel 1", priceDelta: 0, updates: {
-            "coat-front": { type: "image", image: "/customizer/shawl-1.png" },
-            "coat-product": { type: "image", image: u("shawl-1.png") }
-          }},
-          { id: "shawl-2", groupId: "lapel-shawl", name: "Shawl Lapel 2", priceDelta: 0, updates: {
-            "coat-front": { type: "both", image: "/customizer/shawl-2.png", geometry: { x: 263, y: 207 } },
-            "coat-product": { type: "image", image: u("shawl-2.png") }
-          }},
-          { id: "shawl-3", groupId: "lapel-shawl", name: "Shawl Lapel 3", priceDelta: 0, updates: {
-            "coat-front": { type: "both", image: "/customizer/shawl-3.png", geometry: { x: 271, y: 221, width: 466, height: 557 } },
-            "coat-product": { type: "image", image: u("shawl-3.png") }
-          }},
-          { id: "shawl-4", groupId: "lapel-shawl", name: "Shawl Lapel 4", priceDelta: 0, updates: {
-            "coat-front": { type: "both", image: "/customizer/shawl-4.png", geometry: { x: 263, y: 214, width: 482, height: 563 } },
-            "coat-product": { type: "image", image: u("shawl-4.png") },
-            "model-base": { type: "position", geometry: { x: 24, y: 12 } }
-          }},
-          { id: "shawl-5", groupId: "lapel-shawl", name: "Shawl Lapel 5", priceDelta: 0, updates: {
-            "coat-front": { type: "both", image: "/customizer/shawl-5.png", geometry: { x: 263, y: 207, width: 478, height: 583 } },
-            "coat-product": { type: "image", image: u("shawl-5.png") }
-          }},
-          { id: "shawl-6", groupId: "lapel-shawl", name: "Shawl Lapel 6", priceDelta: 0, updates: {
-            "coat-front": { type: "both", image: "/customizer/shawl-6.png", geometry: { x: 262 } },
-            "coat-product": { type: "image", image: u("shawl-6.png") }
-          }},
-          { id: "shawl-7", groupId: "lapel-shawl", name: "Shawl Lapel 7", priceDelta: 0, updates: {
-            "coat-front": { type: "both", image: "/customizer/shawl-7.png", geometry: { x: 269, y: 211, width: 469, height: 557 } },
-            "coat-product": { type: "image", image: u("shawl-7.png") }
-          }}
-        ]
+        id: "pink-oxford",
+        name: "Pink Oxford",
+        color: "#f2c4cf",
+        texture: "seed:tex-oxford",
+        tile: 0.7,
+        priceDelta: 200
       },
       {
-        id: "lapel-notch", name: "Notch Lapels", defaultOptionId: "notch-1", dependsOn: "notch",
-        options: [
-          { id: "notch-1", groupId: "lapel-notch", name: "Notch Lapel 1", priceDelta: 0, updates: {
-            "coat-front": { type: "both", image: "/customizer/notch-1.png", geometry: { x: 264, y: 210 } },
-            "coat-product": { type: "image", image: u("notch-1.png") }
-          }},
-          { id: "notch-2", groupId: "lapel-notch", name: "Notch Lapel 2", priceDelta: 0, updates: {
-            "coat-front": { type: "both", image: "/customizer/notch-2.png", geometry: { x: 268, y: 212, width: 470, height: 588 } },
-            "coat-product": { type: "image", image: u("notch-2.png") }
-          }},
-          { id: "notch-3", groupId: "lapel-notch", name: "Notch Lapel 3", priceDelta: 0, updates: {
-            "coat-front": { type: "both", image: "/customizer/notch-3.png", geometry: { x: 264, width: 477, height: 577 } },
-            "coat-product": { type: "image", image: u("notch-3.png") }
-          }},
-          { id: "notch-4", groupId: "lapel-notch", name: "Notch Lapel 4", priceDelta: 0, updates: {
-            "coat-front": { type: "both", image: "/customizer/notch-4.png", geometry: { x: 268, y: 214, width: 473, height: 563 } },
-            "coat-product": { type: "image", image: u("notch-4.png") }
-          }},
-          { id: "notch-5", groupId: "lapel-notch", name: "Notch Lapel 5", priceDelta: 0, updates: {
-            "coat-front": { type: "both", image: "/customizer/notch-5.png", geometry: { x: 268, y: 206, width: 472, height: 568 } },
-            "coat-product": { type: "image", image: u("notch-5.png") }
-          }}
-        ]
+        id: "sky-twill",
+        name: "Sky Blue Twill",
+        color: "#b9d3ec",
+        texture: "seed:tex-twill",
+        tile: 0.8,
+        priceDelta: 150
       },
       {
-        id: "paint-style", name: "Paint Options", defaultOptionId: "paint-1",
-        options: [
-          { id: "paint-1", groupId: "paint-style", name: "Standard Paint", priceDelta: 0, updates: { "coat-paint": { type: "image", image: u("coat-shawl-paint.png") } } },
-          { id: "paint-2", groupId: "paint-style", name: "Custom Pattern", priceDelta: 500, updates: { "coat-paint": { type: "image", image: u("coat-paint-pattern.png") } } }
-        ]
+        id: "mint-linen",
+        name: "Mint Linen",
+        color: "#cfe6d8",
+        texture: "seed:tex-linen",
+        tile: 0.9,
+        priceDelta: 300
+      },
+      {
+        id: "navy-twill",
+        name: "Navy Twill",
+        color: "#3b4a6b",
+        texture: "seed:tex-twill",
+        tile: 0.8,
+        priceDelta: 250
       }
     ],
+
+    defaultFabricId: fabricId,
+
+    sections: [
+      {
+        id: "fabric",
+        title: "Suit Fabric",
+        kind: "fabric",
+        views: ["product", "front", "back", "waistcoat", "paint"]
+      },
+      {
+        id: "coat-customization",
+        title: "Coat Customization",
+        groupIds: ["coat-style", "lapel-shawl", "lapel-notch"],
+        views: ["front", "product"]
+      },
+      {
+        id: "paint-customization",
+        title: "Paint Design",
+        groupIds: ["paint-style"],
+        views: ["paint"]
+      },
+      SUIT_WAISTCOAT_SECTION
+    ],
+
+    nodes: [
+      // FRONT VIEW
+      {
+        id: "model-base",
+        name: "Male Model",
+        image: u("model-base.png"),
+        x: 23,
+        y: 8,
+        width: 965,
+        height: 1431,
+        rotation: 0,
+        visible: true,
+        zIndex: 0,
+        locked: false,
+        fabric: null,
+        view: "front",
+        useVariants: false,
+        imageVariants: []
+      },
+      {
+        id: "shirt-base",
+        name: "Inner Shirt",
+        image: u("shirt-base.png"),
+        x: 388,
+        y: 215,
+        width: 229,
+        height: 316,
+        rotation: 0,
+        visible: true,
+        zIndex: 1,
+        locked: true,
+        fabric: null,
+        view: "front",
+        useVariants: false,
+        imageVariants: [],
+        variantTitle: ""
+      },
+      {
+        id: "coat-front",
+        name: "Suit Coat",
+        image: u("coat-shawl.png"),
+        x: 265,
+        y: 209,
+        width: 481,
+        height: 576,
+        rotation: 0,
+        visible: true,
+        zIndex: 2,
+        locked: false,
+        fabric: "main",
+        view: "front",
+        useVariants: false,
+        imageVariants: []
+      },
+
+      // BACK VIEW
+      {
+        id: "model-back",
+        name: "Male Model Back",
+        image: u("model-back.png"),
+        x: 23,
+        y: 8,
+        width: 965,
+        height: 1431,
+        rotation: 0,
+        visible: true,
+        zIndex: 0,
+        locked: false,
+        fabric: null,
+        view: "back",
+        useVariants: false,
+        imageVariants: []
+      },
+      {
+        id: "coat-back",
+        name: "Suit Coat Back",
+        image: u("suit-coat-back.png"),
+        x: 265,
+        y: 209,
+        width: 481,
+        height: 576,
+        rotation: 0,
+        visible: true,
+        zIndex: 1,
+        locked: false,
+        fabric: "main",
+        view: "back",
+        useVariants: false,
+        imageVariants: []
+      },
+
+      // PRODUCT VIEW
+      {
+        id: "coat-product",
+        name: "Suit Coat Flat",
+        image: u("coat-notch.png"),
+        x: 200,
+        y: 150,
+        width: 600,
+        height: 900,
+        rotation: 0,
+        visible: true,
+        zIndex: 0,
+        locked: false,
+        fabric: "main",
+        view: "product",
+        useVariants: false,
+        imageVariants: []
+      },
+      {
+        id: "coat-product-middle",
+        name: "Middle Coat Layer",
+        image: u("coat-middle.png"),
+        x: 200,
+        y: 150,
+        width: 600,
+        height: 900,
+        rotation: 0,
+        visible: true,
+        zIndex: 1,
+        locked: false,
+        fabric: "main",
+        view: "product",
+        useVariants: false,
+        imageVariants: []
+      },
+
+      // PAINT VIEW - FRONT
+      {
+        id: "paint-model-front",
+        name: "Paint Model Front",
+        image: u("loosefit-front.png"),
+        x: 23,
+        y: 8,
+        width: 965,
+        height: 1431,
+        rotation: 0,
+        visible: true,
+        zIndex: 0,
+        locked: false,
+        fabric: "main",
+        view: "paint",
+        useVariants: false,
+        imageVariants: [],
+        paintSide: "front"
+      },
+
+      // PAINT VIEW - BACK
+      {
+        id: "paint-model-back",
+        name: "Paint Model Back",
+        image: u("loosefit-back.png"),
+        x: 23,
+        y: 8,
+        width: 965,
+        height: 1431,
+        rotation: 0,
+        visible: true,
+        zIndex: 0,
+        locked: false,
+        fabric: "main",
+        view: "paint",
+        useVariants: false,
+        imageVariants: [],
+        paintSide: "back"
+      },
+
+      // WAISTCOAT NODES
+      ...SUIT_WAISTCOAT_NODES
+    ],
+
+    groups: [
+      // COAT STYLE
+      {
+        id: "coat-style",
+        name: "Coat Style",
+        defaultOptionId: "shawl",
+        options: [
+          {
+            id: "shawl",
+            groupId: "coat-style",
+            name: "Shawl Style",
+            priceDelta: 0,
+            updates: {
+              "coat-front": {
+                type: "both",
+                image: u("coat-shawl.png"),
+                geometry: {
+                  x: 262,
+                  width: 478,
+                  height: 599
+                }
+              },
+              "coat-product": {
+                type: "image",
+                image: u("coat-shawl.png")
+              }
+            }
+          },
+          {
+            id: "notch",
+            groupId: "coat-style",
+            name: "Notch Style",
+            priceDelta: 0,
+            updates: {
+              "coat-front": {
+                type: "both",
+                image: u("coat-notch.png"),
+                geometry: {
+                  x: 263,
+                  y: 221,
+                  width: 473,
+                  height: 567
+                }
+              },
+              "coat-product": {
+                type: "image",
+                image: u("coat-notch.png")
+              }
+            }
+          },
+          {
+            id: "mandarin",
+            groupId: "coat-style",
+            name: "Mandarin Style",
+            priceDelta: 0,
+            updates: {
+              "coat-front": {
+                type: "both",
+                image: u("coat-mandarin.png"),
+                geometry: {
+                  x: 273,
+                  y: 212,
+                  width: 467,
+                  height: 545
+                }
+              },
+              "coat-product": {
+                type: "image",
+                image: u("coat-mandarin.png")
+              }
+            }
+          }
+        ]
+      },
+
+      // SHAWL LAPELS
+      {
+        id: "lapel-shawl",
+        name: "Shawl Lapels",
+        defaultOptionId: "shawl-1",
+        dependsOn: "shawl",
+        options: [
+          {
+            id: "shawl-1",
+            groupId: "lapel-shawl",
+            name: "Shawl Lapel 1",
+            priceDelta: 0,
+            updates: {
+              "coat-front": {
+                type: "image",
+                image: u("shawl-1.png")
+              },
+              "coat-product": {
+                type: "image",
+                image: u("shawl-1.png")
+              }
+            }
+          },
+          {
+            id: "shawl-2",
+            groupId: "lapel-shawl",
+            name: "Shawl Lapel 2",
+            priceDelta: 0,
+            updates: {
+              "coat-front": {
+                type: "both",
+                image: u("shawl-2.png"),
+                geometry: { x: 263, y: 207 }
+              },
+              "coat-product": {
+                type: "image",
+                image: u("shawl-2.png")
+              }
+            }
+          },
+          {
+            id: "shawl-3",
+            groupId: "lapel-shawl",
+            name: "Shawl Lapel 3",
+            priceDelta: 0,
+            updates: {
+              "coat-front": {
+                type: "both",
+                image: u("shawl-3.png"),
+                geometry: {
+                  x: 271,
+                  y: 221,
+                  width: 466,
+                  height: 557
+                }
+              },
+              "coat-product": {
+                type: "image",
+                image: u("shawl-3.png")
+              }
+            }
+          },
+          {
+            id: "shawl-4",
+            groupId: "lapel-shawl",
+            name: "Shawl Lapel 4",
+            priceDelta: 0,
+            updates: {
+              "coat-front": {
+                type: "both",
+                image: u("shawl-4.png"),
+                geometry: {
+                  x: 263,
+                  y: 214,
+                  width: 482,
+                  height: 563
+                }
+              },
+              "coat-product": {
+                type: "image",
+                image: u("shawl-4.png")
+              },
+              "model-base": {
+                type: "position",
+                geometry: { x: 24, y: 12 }
+              }
+            }
+          },
+          {
+            id: "shawl-5",
+            groupId: "lapel-shawl",
+            name: "Shawl Lapel 5",
+            priceDelta: 0,
+            updates: {
+              "coat-front": {
+                type: "both",
+                image: u("shawl-5.png"),
+                geometry: {
+                  x: 263,
+                  y: 207,
+                  width: 478,
+                  height: 583
+                }
+              },
+              "coat-product": {
+                type: "image",
+                image: u("shawl-5.png")
+              }
+            }
+          },
+          {
+            id: "shawl-6",
+            groupId: "lapel-shawl",
+            name: "Shawl Lapel 6",
+            priceDelta: 0,
+            updates: {
+              "coat-front": {
+                type: "both",
+                image: u("shawl-6.png"),
+                geometry: { x: 262 }
+              },
+              "coat-product": {
+                type: "image",
+                image: u("shawl-6.png")
+              }
+            }
+          },
+          {
+            id: "shawl-7",
+            groupId: "lapel-shawl",
+            name: "Shawl Lapel 7",
+            priceDelta: 0,
+            updates: {
+              "coat-front": {
+                type: "both",
+                image: u("shawl-7.png"),
+                geometry: {
+                  x: 269,
+                  y: 211,
+                  width: 469,
+                  height: 557
+                }
+              },
+              "coat-product": {
+                type: "image",
+                image: u("shawl-7.png")
+              }
+            }
+          }
+        ]
+      },
+
+      // NOTCH LAPELS
+      {
+        id: "lapel-notch",
+        name: "Notch Lapels",
+        defaultOptionId: "notch-1",
+        dependsOn: "notch",
+        options: [
+          {
+            id: "notch-1",
+            groupId: "lapel-notch",
+            name: "Notch Lapel 1",
+            priceDelta: 0,
+            updates: {
+              "coat-front": {
+                type: "both",
+                image: u("notch-1.png"),
+                geometry: { x: 264, y: 210 }
+              },
+              "coat-product": {
+                type: "image",
+                image: u("notch-1.png")
+              }
+            }
+          },
+          {
+            id: "notch-2",
+            groupId: "lapel-notch",
+            name: "Notch Lapel 2",
+            priceDelta: 0,
+            updates: {
+              "coat-front": {
+                type: "both",
+                image: u("notch-2.png"),
+                geometry: {
+                  x: 268,
+                  y: 212,
+                  width: 470,
+                  height: 588
+                }
+              },
+              "coat-product": {
+                type: "image",
+                image: u("notch-2.png")
+              }
+            }
+          },
+          {
+            id: "notch-3",
+            groupId: "lapel-notch",
+            name: "Notch Lapel 3",
+            priceDelta: 0,
+            updates: {
+              "coat-front": {
+                type: "both",
+                image: u("notch-3.png"),
+                geometry: {
+                  x: 264,
+                  width: 477,
+                  height: 577
+                }
+              },
+              "coat-product": {
+                type: "image",
+                image: u("notch-3.png")
+              }
+            }
+          },
+          {
+            id: "notch-4",
+            groupId: "lapel-notch",
+            name: "Notch Lapel 4",
+            priceDelta: 0,
+            updates: {
+              "coat-front": {
+                type: "both",
+                image: u("notch-4.png"),
+                geometry: {
+                  x: 268,
+                  y: 214,
+                  width: 473,
+                  height: 563
+                }
+              },
+              "coat-product": {
+                type: "image",
+                image: u("notch-4.png")
+              }
+            }
+          },
+          {
+            id: "notch-5",
+            groupId: "lapel-notch",
+            name: "Notch Lapel 5",
+            priceDelta: 0,
+            updates: {
+              "coat-front": {
+                type: "both",
+                image: u("notch-5.png"),
+                geometry: {
+                  x: 268,
+                  y: 206,
+                  width: 472,
+                  height: 568
+                }
+              },
+              "coat-product": {
+                type: "image",
+                image: u("notch-5.png")
+              }
+            }
+          }
+        ]
+      },
+
+      // PAINT OPTIONS
+      {
+        id: "paint-style",
+        name: "Paint Options",
+        defaultOptionId: "loose-fit",
+        options: [
+          {
+            id: "loose-fit",
+            groupId: "paint-style",
+            name: "Loose Fit",
+            priceDelta: 0,
+            updates: {
+              "paint-model-front": {
+                type: "image",
+                image: u("loosefit-front.png"),
+                visible: true
+              },
+              "paint-model-back": {
+                type: "image",
+                image: u("loosefit-back.png"),
+                visible: true
+              }
+            }
+          }
+        ]
+      },
+
+      SUIT_WAISTCOAT_GROUP
+    ],
+
     rules: []
   };
 }
+
 
 export const PRESETS = {
   suit: { label: "Suit / Coat layout", build: suitTemplate },

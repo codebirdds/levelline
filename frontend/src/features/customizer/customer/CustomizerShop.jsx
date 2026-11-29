@@ -62,7 +62,7 @@ export default function CustomizerShop() {
               <Reveal as="li" key={p.id} delay={(i % 4) * 90}>
                 <Link to={`/customize/${p.id}`} className="group block">
                   <div className="rounded-sm bg-tile p-4 transition-shadow group-hover:shadow-md">
-                    <GarmentCanvas canvas={v.template.canvas} nodes={resolveGarment(v.template, {}).nodes} className="w-full transition-transform duration-500 group-hover:scale-[1.03]" />
+                    <GarmentCanvas canvas={v.template.canvas} nodes={resolveGarment(v.template, {}).nodes.filter((node) => (node.view || "front") === "front")} className="w-full transition-transform duration-500 group-hover:scale-[1.03]" />
                   </div>
                   <h3 className={`mt-3 ${TYPE.h3}`}>{p.name}</h3>
                   <p className={TYPE.bold}>From {formatCurrency(price)}</p>

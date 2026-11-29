@@ -1,5 +1,5 @@
 import { read, write, remove, clearNamespace, uid, slug, clone, stableStringify, SCHEMA_VERSION, StorageError } from "./storageCore.js";
-import { buildSeed, PRESETS } from "./seedData.js";
+import { buildSeed, PRESETS, ensureSuitWaistcoatView } from "./seedData.js";
 import { validateTemplate } from "../engine/configurationValidator.js";
 import { assetExists, assetMeta } from "./assetStorage.js";
 
@@ -27,8 +27,16 @@ const versions = () => (init(), read("versions", {}));
 export const listProducts = () => products();
 export const listPublishedProducts = () => products().filter((p) => p.status === "published" && p.publishedVersionId && versions()[p.publishedVersionId]);
 export const getProduct = (id) => products().find((p) => p.id === id) ?? null;
-export const getDraft = (id) => drafts()[id] ?? null;
-export const getVersion = (versionId) => versions()[versionId] ?? null;
+export const getDraft = (id) => {
+  const template = drafts()[id] ?? null;
+  return id === "custom-suit" ? ensureSuitWaistcoatView(template) : template;
+};
+export const getVersion = (versionId) => {
+  const version = versions()[versionId] ?? null;
+  return version?.productId === "custom-suit"
+    ? { ...version, template: ensureSuitWaistcoatView(version.template) }
+    : version;
+};
 export const getPublished = (productId) => {
   const p = getProduct(productId);
   return p?.publishedVersionId ? getVersion(p.publishedVersionId) : null;
