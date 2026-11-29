@@ -1,4 +1,8 @@
+const fs = require('fs');
+const path = require('path');
 require('dotenv').config();
+
+const caPath = path.join(__dirname, '../certificates/ca.pem');
 
 module.exports = {
   development: {
@@ -9,17 +13,10 @@ module.exports = {
     port: process.env.DB_PORT || 3306,
     dialect: 'mysql',
     logging: false,
-
-    pool: {
-      max: 5,
-      min: 0,
-      acquire: 30000,
-      idle: 10000,
-    },
   },
 
   test: {
-    username: process.env.DB_NAME,
+    username: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
     host: process.env.DB_HOST || 'localhost',
@@ -29,17 +26,24 @@ module.exports = {
   },
 
   production: {
-    username: process.env.DB_NAME,
+    username: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
     host: process.env.DB_HOST,
-    port: process.env.DB_PORT || 3306,
+    port: Number(process.env.DB_PORT || 3306),
     dialect: 'mysql',
     logging: false,
 
+    dialectOptions: {
+      ssl: {
+        ca: fs.readFileSync(caPath),
+        rejectUnauthorized: true,
+      },
+    },
+
     pool: {
       max: 20,
-      min: 5,
+      min: 0,
       acquire: 60000,
       idle: 20000,
     },

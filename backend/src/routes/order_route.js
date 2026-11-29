@@ -9,6 +9,7 @@ const roleMiddleware = require('../middlewares/roleMiddleware');
 
 // Customer routes
 router.post('/', authMiddleware, orderController.create);
+router.post('/fabric-order', authMiddleware, orderController.createFabricOrder);
 router.get('/', authMiddleware, orderController.getAll);
 router.get('/:id', authMiddleware, orderController.getById);
 router.patch('/:id/cancel', authMiddleware, orderController.cancel);
