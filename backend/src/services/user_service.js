@@ -7,7 +7,12 @@ class UserService {
 
   // REGISTER USER
   async register(data) {
-    const { first_name, last_name, email, mobile, password, role } = data;
+    const { first_name, email, mobile, password, role } = data;
+    const last_name = typeof data?.last_name === 'string' ? data.last_name.trim() : '';
+
+    if (!last_name) {
+      throw new Error('Last name is required');
+    }
 
     // check existing user
     const existing = await User.findOne({ where: { email } });

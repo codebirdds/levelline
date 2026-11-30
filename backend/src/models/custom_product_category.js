@@ -15,6 +15,13 @@ module.exports = (sequelize, DataTypes) => {
 
     CustomFabricCategory.init(
         {
+            id: {
+                type: DataTypes.INTEGER,
+                primaryKey: true,
+                autoIncrement: true,
+                allowNull: false
+            },
+
             name: {
                 type: DataTypes.STRING(150),
                 allowNull: false,

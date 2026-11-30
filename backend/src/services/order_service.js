@@ -9,7 +9,9 @@ const {
     Cart,
     Address,
     Product,
-    ProductVariant
+    ProductVariant,
+    CustomFabric,
+    CustomFabricCategory
 } = db;
 
 const VALID_ORDER_STATUSES = [
@@ -314,24 +316,22 @@ class OrderService {
     }
 
     async createFabricOrder(data, userId) {
-                const paymentMethod = data.payment_method || 'cod';
+        const paymentMethod = data.payment_method || 'cod';
 
         const transaction = await db.sequelize.transaction();
 
         try {
             const addressId = Number(data.address_id);
-            const totalAmount = Number(data.total_amount);
-
             if (!Number.isInteger(addressId) || addressId <= 0) {
                 throw createHttpError('Valid address_id is required');
             }
 
-            if (!Array.isArray(data.items) || data.items.length === 0) {
-                throw createHttpError('Order items are required');
+            if (!AVAILABLE_PAYMENT_METHODS.includes(paymentMethod)) {
+                throw createHttpError('Invalid payment_method');
             }
 
-            if (!Number.isFinite(totalAmount) || totalAmount <= 0) {
-                throw createHttpError('Valid total_amount is required');
+            if (!Array.isArray(data.items) || data.items.length === 0) {
+                throw createHttpError('Order items are required');
             }
 
             // Verify address belongs to user
@@ -347,12 +347,65 @@ class OrderService {
                 throw createHttpError('Address not found', 404);
             }
 
+            let totalAmount = 0;
+            const orderItems = [];
+
+            for (const item of data.items) {
+                if (item?.custom_fabric !== true) {
+                    throw createHttpError('Every fabric order item must be a custom_fabric item');
+                }
+
+                const categoryId = Number(item.category_id);
+                const fabricId = Number(item.fabric_id);
+                const quantity = Number(item.quantity || 1);
+                if (!Number.isInteger(categoryId) || categoryId <= 0 || !Number.isInteger(fabricId) || fabricId <= 0) {
+                    throw createHttpError('Each custom fabric item needs a valid category_id and fabric_id');
+                }
+                if (!Number.isInteger(quantity) || quantity < 1) {
+                    throw createHttpError('Custom fabric item quantity must be a positive integer');
+                }
+
+                const [category, fabric] = await Promise.all([
+                    CustomFabricCategory.findByPk(categoryId, { transaction }),
+                    CustomFabric.findByPk(fabricId, { transaction }),
+                ]);
+                if (!category) throw createHttpError('Custom product category not found', 404);
+                if (!fabric) throw createHttpError('Custom fabric not found', 404);
+                const categoryIds = Array.isArray(fabric.category_id) ? fabric.category_id.map(Number) : [];
+                if (!categoryIds.includes(categoryId)) {
+                    throw createHttpError('Selected fabric is not available for this garment category');
+                }
+
+                const unitPrice = Number(category.price) + Number(fabric.price);
+                const subtotal = Number((unitPrice * quantity).toFixed(2));
+                totalAmount += subtotal;
+                orderItems.push({
+                    ...item,
+                    product_name: item.product_name || category.name,
+                    category_id: category.id,
+                    category_name: category.name,
+                    category_price: Number(category.price),
+                    fabric_id: fabric.id,
+                    fabric_name: fabric.name,
+                    fabric_image: fabric.image,
+                    fabric_price: Number(fabric.price),
+                    quantity,
+                    unit_price: unitPrice,
+                    subtotal,
+                });
+            }
+
+            totalAmount = Number(totalAmount.toFixed(2));
+            if (!Number.isFinite(totalAmount) || totalAmount <= 0) {
+                throw createHttpError('Order total must be greater than zero');
+            }
+
             const order = await Order.create({
                 order_number: makeOrderNumber(),
                 user_id: userId,
                 address_id: addressId,
 
-                items: data.items,
+                items: orderItems,
 
                 subtotal: totalAmount,
                 discount_amount: 0,
@@ -371,7 +424,7 @@ class OrderService {
             await Payment.create({
                 order_id: order.id,
                 user_id: userId,
-                gateway: 'cod',
+                gateway: paymentMethod === 'cod' ? 'cod' : 'razorpay',
                 gateway_order_id: null,
                 transaction_id: null,
                 amount: totalAmount,
