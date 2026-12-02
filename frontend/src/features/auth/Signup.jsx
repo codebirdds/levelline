@@ -16,7 +16,8 @@ export default function Signup() {
   const error = useSelector(selectAuthError);
 
   const [form, setForm] = useState({
-    name: "",
+    first_name: "",
+    last_name: "",
     email: "",
     mobile: "",
     password: "",
@@ -36,15 +37,17 @@ export default function Signup() {
       toast.error("Passwords do not match");
       return;
     }
+    if (!form.last_name.trim()) {
+      setLocalError("Last name is required");
+      toast.error("Last name is required");
+      return;
+    }
 
     setSubmitting(true);
     try {
-      const [firstName, ...lastNameParts] = form.name.trim().split(/\s+/);
-      const lastName = lastNameParts.join(" ") || "";
-
       const body = {
-        first_name: firstName,
-        last_name: lastName,
+        first_name: form.first_name.trim(),
+        last_name: form.last_name.trim(),
         email: form.email,
         mobile: form.mobile,
         password: form.password,
@@ -73,10 +76,17 @@ export default function Signup() {
       <h1 className="text-2xl font-bold">Create account</h1>
 
       <Input
-        label="Name"
+        label="First Name"
         required
-        value={form.name}
-        onChange={(e) => setForm({ ...form, name: e.target.value })}
+        value={form.first_name}
+        onChange={(e) => setForm({ ...form, first_name: e.target.value })}
+      />
+
+      <Input
+        label="Last Name"
+        required
+        value={form.last_name}
+        onChange={(e) => setForm({ ...form, last_name: e.target.value })}
       />
 
       <Input

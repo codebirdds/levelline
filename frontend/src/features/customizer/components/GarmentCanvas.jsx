@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import NodeImage from "./NodeImage.jsx";
 import CropSelector from "./CropSelector.jsx";
 import ExtendSelector from "./ExtendSelector.jsx";
@@ -18,10 +18,23 @@ export default function GarmentCanvas({
   extendMode = false,
   onExtendChange,
   onExtendCancel,
+  forceUnlockedNodeIds = [],
 }) {
   const rootRef = useRef(null);
   const dragRef = useRef(null);
+  const pointerListenersRef = useRef(null);
   const ratio = canvas.width / canvas.height;
+
+  const clearPointerListeners = () => {
+    const listeners = pointerListenersRef.current;
+    if (!listeners) return;
+    window.removeEventListener("pointermove", listeners.move);
+    window.removeEventListener("pointerup", listeners.end);
+    window.removeEventListener("pointercancel", listeners.end);
+    pointerListenersRef.current = null;
+  };
+
+  useEffect(() => () => clearPointerListeners(), []);
 
   const toUnits = (clientX, clientY) => {
     const r = rootRef.current.getBoundingClientRect();
@@ -32,41 +45,65 @@ export default function GarmentCanvas({
   };
 
   const startDrag = (e, node, mode) => {
-    if (node.locked || cropMode || extendMode) return;
     e.stopPropagation();
+    const forceUnlocked = forceUnlockedNodeIds.includes(node.id);
+    const blocked = (node.locked && !forceUnlocked) || cropMode || extendMode;
+    if (blocked) return;
     onSelect?.(node.id);
     const p = toUnits(e.clientX, e.clientY);
     dragRef.current = {
       id: node.id,
       mode,
+      pointerId: e.pointerId,
       startX: p.x,
       startY: p.y,
       startNode: { x: node.x, y: node.y, width: node.width, height: node.height },
     };
-    e.currentTarget.setPointerCapture(e.pointerId);
+    clearPointerListeners();
+    const move = (event) => moveDrag(event);
+    const end = (event) => {
+      if (event.pointerId !== dragRef.current?.pointerId) return;
+      endDrag();
+    };
+    pointerListenersRef.current = { move, end };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
   };
 
   const moveDrag = (e) => {
     const d = dragRef.current;
-    if (!d) return;
+    if (!d || e.pointerId !== d.pointerId) return;
     const p = toUnits(e.clientX, e.clientY);
     const dx = p.x - d.startX;
     const dy = p.y - d.startY;
     if (d.mode === "move") {
-      onGeometryChange?.(d.id, {
+      const geometry = {
         x: Math.round(d.startNode.x + dx),
         y: Math.round(d.startNode.y + dy),
-      });
+      };
+      onGeometryChange?.(d.id, geometry);
     } else {
-      onGeometryChange?.(d.id, {
-        width: Math.max(1, Math.round(d.startNode.width + dx)),
-        height: Math.max(1, Math.round(d.startNode.height + dy)),
-      });
+      const direction = d.mode.slice("resize-".length);
+      const west = direction.includes("w");
+      const east = direction.includes("e");
+      const north = direction.includes("n");
+      const south = direction.includes("s");
+      const width = Math.max(1, Math.round(d.startNode.width + (east ? dx : west ? -dx : 0)));
+      const height = Math.max(1, Math.round(d.startNode.height + (south ? dy : north ? -dy : 0)));
+      const geometry = {
+        ...(west && { x: Math.round(d.startNode.x + d.startNode.width - width) }),
+        ...(north && { y: Math.round(d.startNode.y + d.startNode.height - height) }),
+        ...(east || west ? { width } : {}),
+        ...(north || south ? { height } : {}),
+      };
+      onGeometryChange?.(d.id, geometry);
     }
   };
 
   const endDrag = () => {
     dragRef.current = null;
+    clearPointerListeners();
   };
 
   return (
@@ -74,9 +111,6 @@ export default function GarmentCanvas({
       ref={rootRef}
       className={`relative select-none ${className}`}
       style={{ aspectRatio: ratio, ...style }}
-      onPointerMove={moveDrag}
-      onPointerUp={endDrag}
-      onPointerLeave={endDrag}
     >
       {guideImage && (
         <img
@@ -92,6 +126,26 @@ export default function GarmentCanvas({
         .map((node) => {
           if (!node.visible) return null;
           const active = node.id === selectedId;
+          const canEditNode = !node.locked || forceUnlockedNodeIds.includes(node.id);
+          const canvasRect = rootRef.current?.getBoundingClientRect();
+          const pixelWidth = (node.width / canvas.width) * (canvasRect?.width || canvas.width);
+          const pixelHeight = (node.height / canvas.height) * (canvasRect?.height || canvas.height);
+          const smallestPixelDimension = Math.min(pixelWidth, pixelHeight);
+          const tinyNode = smallestPixelDimension < 30;
+          const handleSize = Math.round(Math.max(6, Math.min(12, smallestPixelDimension / 3)));
+          const resizeHandles = [
+            ["nw", "left-0 top-0 cursor-nwse-resize"],
+            ["n", "left-1/2 top-0 cursor-ns-resize"],
+            ["ne", "right-0 top-0 cursor-nesw-resize"],
+            ["e", "right-0 top-1/2 cursor-ew-resize"],
+            ["se", "right-0 bottom-0 cursor-nwse-resize"],
+            ["s", "left-1/2 bottom-0 cursor-ns-resize"],
+            ["sw", "left-0 bottom-0 cursor-nesw-resize"],
+            ["w", "left-0 top-1/2 cursor-ew-resize"],
+          ];
+          const visibleResizeHandles = tinyNode
+            ? resizeHandles.filter(([direction]) => ["nw", "ne", "se", "sw"].includes(direction))
+            : resizeHandles;
           return (
             <div
               key={node.id}
@@ -103,25 +157,42 @@ export default function GarmentCanvas({
                 height: `${(node.height / canvas.height) * 100}%`,
                 transform: `rotate(${node.rotation || 0}deg) scaleX(${node.flipX ? -1 : 1}) scaleY(${node.flipY ? -1 : 1})`,
                 zIndex: node.zIndex,
-                cursor: node.locked ? "not-allowed" : (cropMode || extendMode) ? "default" : "move",
+                cursor: !canEditNode ? "not-allowed" : (cropMode || extendMode) ? "default" : "move",
+                touchAction: active && canEditNode && !cropMode && !extendMode ? "none" : undefined,
                 outline: active && !cropMode && !extendMode ? "2px solid rgba(212,175,55,0.9)" : "none",
               }}
               onPointerDown={(e) => startDrag(e, node, "move")}
             >
-              <NodeImage
-                src={node.image}
-                maskImage={node.maskImage}
-                crop={node.crop}
-                tint={node.tint}
-                embroidery={node.embroidery}
-                svgButton={node.svgButton}
-                buttonColor={node.buttonColor}
-              />
-              {active && !node.locked && !cropMode && !extendMode && (
-                <div
-                  className="absolute -bottom-1.5 -right-1.5 h-3 w-3 cursor-nwse-resize rounded-sm bg-gold"
-                  onPointerDown={(e) => startDrag(e, node, "resize")}
-                />
+   <NodeImage
+  src={node.image}
+  maskImage={node.maskImage}
+  crop={node.crop}
+  tint={node.tint}
+  textureBoxRatio={node.width / node.height}
+  textureSpace={{
+    x: node.x,
+    y: node.y,
+    w: node.width,
+    h: node.height,
+    canvasW: canvas.width,
+  }}
+  embroidery={node.embroidery}
+  svgButton={node.svgButton}
+  buttonColor={node.buttonColor}
+/>
+              {active && canEditNode && !cropMode && !extendMode && (
+                <>
+                  {visibleResizeHandles.map(([direction, position]) => (
+                    <div
+                      key={direction}
+                      role="button"
+                      aria-label={`Resize ${node.name} from ${direction}`}
+                      className={`absolute z-50 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-ink bg-gold shadow ${position}`}
+                      style={{ width: handleSize, height: handleSize, touchAction: "none" }}
+                      onPointerDown={(e) => startDrag(e, node, `resize-${direction}`)}
+                    />
+                  ))}
+                </>
               )}
 
               {cropMode && active && (

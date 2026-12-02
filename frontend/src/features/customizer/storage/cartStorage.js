@@ -4,7 +4,7 @@ import { resolveGarment, normalizeSelections, normalizeFabricId, getGroup } from
 export const getCart = () => read("cart", []);
 export const cartCount = () => getCart().reduce((n, i) => n + i.quantity, 0);
 
-export function buildCartItem(product, version, selections, fabricId, embroidery = null, collarFabricId = null, view = "front", paintSide = "front", buttonColor = "#292929") {
+export function buildCartItem(product, version, selections, fabricId, embroidery = null, collarFabricId = null, view = "front", paintSide = "front", buttonColor = "#292929", nodeFabricIds = {}) {
   const t = version.template;
   const fid = normalizeFabricId(t, fabricId);
   const collarNodeFabricIds = collarFabricId
@@ -14,7 +14,8 @@ export function buildCartItem(product, version, selections, fabricId, embroidery
           .map((node) => [node.id, collarFabricId])
       )
     : {};
-  const r = resolveGarment(t, selections, { fabricId: fid, nodeFabricIds: collarNodeFabricIds });
+  const resolvedNodeFabricIds = { ...collarNodeFabricIds, ...nodeFabricIds };
+  const r = resolveGarment(t, selections, { fabricId: fid, nodeFabricIds: resolvedNodeFabricIds });
   const sel = normalizeSelections(t, selections);
   const coatStyle = sel["coat-style"];
   const buttonStyle = coatStyle === "notch" ? "single" : "double";
@@ -30,6 +31,7 @@ export function buildCartItem(product, version, selections, fabricId, embroidery
     selections: sel,
     fabricId: fid,
     collarFabricId,
+    nodeFabricIds: resolvedNodeFabricIds,
     embroidery: emb,
     summary: [
       ...(r.fabric ? [{ group: "Fabric", option: r.fabric.name }] : []),
@@ -49,7 +51,7 @@ export function buildCartItem(product, version, selections, fabricId, embroidery
     canvas: t.canvas,
     price: product.basePrice + r.priceDelta + embPrice,
     quantity: 1,
-    signature: `${product.id}|${version.id}|${fid}|collar:${collarFabricId ?? "shirt"}|${stableStringify(sel)}|buttons:${buttonColor}${embSig}`,
+    signature: `${product.id}|${version.id}|${fid}|collar:${collarFabricId ?? "shirt"}|layers:${stableStringify(resolvedNodeFabricIds)}|${stableStringify(sel)}|buttons:${buttonColor}${embSig}`,
   };
 }
 export function addToCart(item) {

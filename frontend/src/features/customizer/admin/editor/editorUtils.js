@@ -119,6 +119,39 @@ export function setNodeUpdate(d, groupId, optionId, nodeId, update) {
     }),
   }));
 }
+
+export function setButtonLayoutUpdate(d, groupId, optionId, countOptionId, nodeId, update) {
+  return mapGroup(d, groupId, (g) => ({
+    ...g,
+    options: g.options.map((o) => {
+      if (o.id !== optionId) return o;
+      const layouts = { ...(o.buttonLayouts || {}) };
+      const countLayout = { ...(layouts[countOptionId] || {}) };
+      if (update) countLayout[nodeId] = update;
+      else delete countLayout[nodeId];
+      if (Object.keys(countLayout).length) layouts[countOptionId] = countLayout;
+      else delete layouts[countOptionId];
+      return { ...o, buttonLayouts: Object.keys(layouts).length ? layouts : undefined };
+    }),
+  }));
+}
+
+export function setPocketLayoutUpdate(d, optionId, lapelKey, nodeId, update) {
+  return mapGroup(d, "coat-pocket-style", (g) => ({
+    ...g,
+    options: g.options.map((o) => {
+      if (o.id !== optionId) return o;
+      const layouts = { ...(o.pocketLayouts || {}) };
+      const lapelLayout = { ...(layouts[lapelKey] || {}) };
+      if (update) lapelLayout[nodeId] = update;
+      else delete lapelLayout[nodeId];
+      if (Object.keys(lapelLayout).length) layouts[lapelKey] = lapelLayout;
+      else delete layouts[lapelKey];
+      return { ...o, pocketLayouts: Object.keys(layouts).length ? layouts : undefined };
+    }),
+  }));
+}
+
 export const setUpdateType = (d, groupId, optionId, nodeId, type) => {
   const cur = d.groups.find((g) => g.id === groupId)?.options.find((o) => o.id === optionId)?.updates?.[nodeId];
   return setNodeUpdate(d, groupId, optionId, nodeId, type === "none" ? null : retypeUpdate(cur, type));

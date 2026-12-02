@@ -54,17 +54,18 @@ function withTint(node, fabric) {
   if (!node.fabric || !fabric) return node;
   return {
     ...node,
-    tint: {
-      color: fabric.color,
-      texture: node.useFabricTexture === false ? null : (fabric.texture ?? null),
-      tile: fabric.tile ?? 0.9,
-      blend: node.fabricBlend ?? fabric.blend ?? "multiply",
-      mask: node.fabricMask ?? null,
-    },
+tint: {
+  color: fabric.color,
+  texture: node.useFabricTexture === false ? null : (fabric.texture ?? null),
+  tile: fabric.tile ?? 0.9,
+  blend: node.fabricBlend ?? fabric.blend ?? "multiply",
+  mirror: fabric.mirror ?? false,
+  mask: node.fabricMask ?? null,
+},
   };
 }
 
-export function resolveGarment(t, selections, { skipGroupId, fabricId, nodeFabricIds = {} } = {}) {
+export function resolveGarment(t, selections, { skipGroupId, skipButtonLayout = false, skipPocketLayout = false, fabricId, nodeFabricIds = {} } = {}) {
   const sel = normalizeSelections(t, selections);
   const fabric = getFabric(t, normalizeFabricId(t, fabricId));
   let priceDelta = Number(fabric?.priceDelta) || 0;
@@ -97,6 +98,10 @@ export function resolveGarment(t, selections, { skipGroupId, fabricId, nodeFabri
     
     const ids = Object.keys(option.updates).sort((a, b) => order.indexOf(a) - order.indexOf(b));
     for (const nodeId of ids) {
+      // Older drafts may still contain coat/button geometry under count options.
+      // Those layouts now belong to the selected lapel + count combination.
+      if (["single-button-count", "double-button-count"].includes(group.id)
+        && (nodeId === "coat-front" || t.nodes.find((item) => item.id === nodeId)?.svgButton)) continue;
       const node = state.get(nodeId);
       if (!node) { missing.push({ optionId: option.id, nodeId }); continue; }
       const { node: next, touched } = applyNodeUpdate(node, option.updates[nodeId]);
@@ -106,6 +111,48 @@ export function resolveGarment(t, selections, { skipGroupId, fabricId, nodeFabri
           conflicts.push({ nodeId, prop, overriddenOptionId: owner.get(key), winnerOptionId: option.id });
         }
         owner.set(key, option.id);
+      }
+      state.set(nodeId, next);
+    }
+  }
+
+  if (!skipPocketLayout && ["notch", "shawl"].includes(sel["coat-style"])) {
+    const lapelGroupId = sel["coat-style"] === "notch" ? "lapel-notch" : "lapel-shawl";
+    const lapelOptionId = sel[lapelGroupId];
+    const pocketOption = t.groups.find((group) => group.id === "coat-pocket-style")?.options.find((option) => option.id === sel["coat-pocket-style"]);
+    const pocketUpdates = pocketOption?.pocketLayouts?.[`${lapelGroupId}:${lapelOptionId}`] || {};
+    for (const [nodeId, update] of Object.entries(pocketUpdates)) {
+      const node = state.get(nodeId);
+      if (!node) { missing.push({ optionId: pocketOption.id, nodeId }); continue; }
+      const { node: next, touched } = applyNodeUpdate(node, update);
+      for (const prop of touched) {
+        const key = `${nodeId}.${prop}`;
+        if (owner.has(key) && owner.get(key) !== pocketOption.id) {
+          conflicts.push({ nodeId, prop, overriddenOptionId: owner.get(key), winnerOptionId: pocketOption.id });
+        }
+        owner.set(key, pocketOption.id);
+      }
+      state.set(nodeId, next);
+    }
+  }
+
+  if (!skipButtonLayout && ["notch", "shawl"].includes(sel["coat-style"])) {
+    const buttonStyle = sel["coat-style"] === "notch" ? "single" : "double";
+    const lapelGroupId = buttonStyle === "single" ? "lapel-notch" : "lapel-shawl";
+    const countGroupId = buttonStyle === "single" ? "single-button-count" : "double-button-count";
+    const lapelOption = t.groups.find((group) => group.id === lapelGroupId)?.options.find((option) => option.id === sel[lapelGroupId]);
+    const countOptionId = sel[countGroupId];
+    const buttonUpdates = lapelOption?.buttonLayouts?.[countOptionId] || {};
+    for (const [nodeId, update] of Object.entries(buttonUpdates)) {
+      const node = state.get(nodeId);
+      if (!node) { missing.push({ optionId: lapelOption.id, nodeId }); continue; }
+      const { node: next, touched } = applyNodeUpdate(node, update);
+      for (const prop of touched) {
+        const key = `${nodeId}.${prop}`;
+        if (owner.has(key) && owner.get(key) !== lapelOption.id) {
+          conflicts.push({ nodeId, prop, overriddenOptionId: owner.get(key), winnerOptionId: lapelOption.id });
+        }
+        owner.set(key, lapelOption.id);
       }
       state.set(nodeId, next);
     }

@@ -1,7 +1,8 @@
 import { ImageField, NumField } from "../../ui/Fields.jsx";
-import { btnCls, inputCls, labelCls } from "../../ui/controls";
+import { btnCls, iconBtn, inputCls, labelCls } from "../../ui/controls";
 import { touchesImage, touchesLayout, UPDATE_TYPES } from "../../engine/patchMerger.js";
-import { setUpdateType, updateOption } from "./editorUtils.js";
+import { setButtonLayoutUpdate, setPocketLayoutUpdate, setUpdateType, updateOption } from "./editorUtils.js";
+import Icon from "../../ui/Icon.jsx";
 
 const HELP = {
   none: "No changes  this node stays exactly as in the base garment. Drag/resize it on the canvas, or pick a type, to start a patch.",
@@ -20,12 +21,32 @@ export default function PatchPanel({ draft, target, baseline, resolved, selected
   const type = upd?.type ?? "none";
   const eff = node && resolved.nodes.find((n) => n.id === node.id);
   const base = node && baseline.nodes.find((n) => n.id === node.id);
+  const buttonLapelGroupId = node?.buttonStyle === "single" ? "lapel-notch" : "lapel-shawl";
+  const buttonCountGroupId = node?.buttonStyle === "single" ? "single-button-count" : "double-button-count";
+  const selectedLapelOptionId = resolved.selections?.[buttonLapelGroupId];
+  const selectedCountOptionId = resolved.selections?.[buttonCountGroupId];
+  const buttonLapelGroup = draft.groups.find((item) => item.id === buttonLapelGroupId);
+  const buttonLapelOption = buttonLapelGroup?.options.find((item) => item.id === selectedLapelOptionId);
+  const buttonCountOption = draft.groups.find((item) => item.id === buttonCountGroupId)?.options.find((item) => item.id === selectedCountOptionId);
+  const buttonLayoutUpdate = node?.svgButton && buttonLapelOption?.buttonLayouts?.[selectedCountOptionId]?.[node.id];
+  const groupEditsButtonLayouts = ["coat-style", "lapel-notch", "lapel-shawl", "single-button-count", "double-button-count"].includes(group.id);
+  const buttonPositionEditing = !!node?.svgButton && groupEditsButtonLayouts;
+  const pocketLapelGroupId = resolved.selections?.["coat-style"] === "notch" ? "lapel-notch" : "lapel-shawl";
+  const pocketLapelOptionId = resolved.selections?.[pocketLapelGroupId];
+  const pocketLapelKey = `${pocketLapelGroupId}:${pocketLapelOptionId}`;
+  const pocketLayoutUpdate = node?.pocketLayer && option.pocketLayouts?.[pocketLapelKey]?.[node.id];
+  const pocketPositionEditing = !!node?.pocketLayer && group.id === "coat-pocket-style";
   const setType = (nodeId, t) => edit((d) => setUpdateType(d, group.id, option.id, nodeId, t));
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="space-y-3 border-b border-ink-4 p-3">
         <p className={`${labelCls} mb-0`}>Patch  {group.name}</p>
+        {group.id === "paint-style" && <p className="rounded-sm border border-ink-4 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-subtle">This style saves Front and Back image positions separately. Use the Front/Back switch above, then drag or resize the selected image.</p>}
+        {group.id === "waistcoat-style" && <p className="rounded-sm border border-ink-4 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-subtle">Single and Double images are edited separately. Select one waistcoat option, then drag or resize only its image.</p>}
+        <p className="rounded-sm border border-ink-4 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-subtle">Use the lock beside a node below to keep it fixed for this option only.</p>
+        {["single-button-count", "double-button-count"].includes(group.id) && <p className="rounded-sm border border-ink-4 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-subtle">Button positions are saved for the selected lapel and button count. Pick the lapel option you want first, then choose a count and adjust each visible button.</p>}
+        {["lapel-notch", "lapel-shawl"].includes(group.id) && <p className="rounded-sm border border-ink-4 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-subtle">Each lapel option keeps its own button positions. Choose a button count, then drag the visible buttons to fit this lapel.</p>}
         <div className="grid grid-cols-[1fr_6.5rem] gap-2">
           <label><span className={labelCls}>Option name</span>
             <input className={inputCls} value={option.name} onChange={(e) => edit((d) => updateOption(d, group.id, option.id, { name: e.target.value }))} /></label>
@@ -36,15 +57,28 @@ export default function PatchPanel({ draft, target, baseline, resolved, selected
       <ul className="max-h-[42%] shrink-0 overflow-y-auto border-b border-ink-4">
         {draft.nodes.map((n) => {
           const t = updates[n.id]?.type ?? "none";
+          const lockedForOption = option.lockedNodeIds?.includes(n.id) ?? false;
           return (
             <li key={n.id} className={`flex items-center gap-2 border-l-2 px-3 py-1.5 ${n.id === selectedId ? "border-gold bg-ink-4/60" : "border-transparent"}`}>
               <button className="min-w-0 flex-1 truncate text-left font-sans text-sm text-cream" onClick={() => onSelect(n.id)}>{n.name}</button>
-              <div className="flex overflow-hidden rounded-sm border border-ink-4" role="group" aria-label={`${n.name} update type`}>
-                {UPDATE_TYPES.map((u) => (
-                  <button key={u} onClick={() => { setType(n.id, u); onSelect(n.id); }}
-                    className={`px-1.5 py-1 font-sans text-xs font-semibold uppercase ${t === u ? "bg-gold text-ink" : "text-subtle hover:text-cream"}`}>{u === "position" ? "pos" : u === "image" ? "img" : u}</button>
-                ))}
-              </div>
+              <button className={iconBtn} title={lockedForOption ? "Unlock this node for this option" : "Lock this node for this option"} aria-label={lockedForOption ? `Unlock ${n.name} for this option` : `Lock ${n.name} for this option`}
+                onClick={() => edit((d) => {
+                  const current = d.groups.find((item) => item.id === group.id)?.options.find((item) => item.id === option.id);
+                  const locked = new Set(current?.lockedNodeIds || []);
+                  if (locked.has(n.id)) locked.delete(n.id);
+                  else locked.add(n.id);
+                  return updateOption(d, group.id, option.id, { lockedNodeIds: [...locked] });
+                })}>
+                <Icon name={lockedForOption ? "lock" : "unlock"} />
+              </button>
+              {(n.svgButton && groupEditsButtonLayouts) || (n.pocketLayer && group.id === "coat-pocket-style")
+                ? <span className="rounded-sm border border-ink-4 px-1.5 py-1 font-sans text-xs font-semibold uppercase text-gold">layout</span>
+                : <div className="flex overflow-hidden rounded-sm border border-ink-4" role="group" aria-label={`${n.name} update type`}>
+                    {UPDATE_TYPES.map((u) => (
+                      <button key={u} onClick={() => { setType(n.id, u); onSelect(n.id); }}
+                        className={`px-1.5 py-1 font-sans text-xs font-semibold uppercase ${t === u ? "bg-gold text-ink" : "text-subtle hover:text-cream"}`}>{u === "position" ? "pos" : u === "image" ? "img" : u}</button>
+                    ))}
+                  </div>}
             </li>
           );
         })}
@@ -55,14 +89,18 @@ export default function PatchPanel({ draft, target, baseline, resolved, selected
           <p className="font-sans text-sm text-subtle">Select a node to configure what this option changes.</p>
         ) : (
           <>
-            <p className="font-sans text-sm font-semibold text-cream">{node.name} <span className="ml-1 rounded-sm bg-ink-4 px-1.5 py-0.5 font-sans text-xs uppercase text-gold">{type}</span></p>
-            <p className="font-sans text-xs leading-relaxed text-subtle">{HELP[type]}</p>
-            {touchesImage(type) && (
+            <p className="font-sans text-sm font-semibold text-cream">{node.name} <span className="ml-1 rounded-sm bg-ink-4 px-1.5 py-0.5 font-sans text-xs uppercase text-gold">{buttonPositionEditing || pocketPositionEditing ? "position" : type}</span></p>
+            {pocketPositionEditing
+              ? <p className="rounded-sm border border-ink-4 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-subtle">This position is saved separately for {resolved.selections[pocketLapelGroupId] || "the selected lapel"}, for this pocket style and view.</p>
+              : buttonPositionEditing
+              ? <p className="rounded-sm border border-ink-4 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-subtle">Saved for {buttonLapelOption?.name || "the selected lapel"} + {buttonCountOption?.name || "the selected button count"}. Choose another lapel or count to edit its separate placement.</p>
+              : <p className="font-sans text-xs leading-relaxed text-subtle">{HELP[type]}</p>}
+            {touchesImage(type) && !pocketPositionEditing && (
               <ImageField label="Replacement image" value={upd?.image === undefined ? "" : upd.image} onChange={(ref) => applyImage(node.id, ref)}>
                 {upd && "image" in upd && upd.image !== null && <button className={btnCls} onClick={() => applyImage(node.id, null)}>Clear image</button>}
               </ImageField>
             )}
-            {touchesLayout(type) && eff && (
+            {(touchesLayout(type) || buttonPositionEditing || pocketPositionEditing) && eff && (
               <>
                 <div className="grid grid-cols-2 gap-3">
                   <NumField label="X" value={eff.x} onChange={(v) => applyLayout(node.id, { x: v })} />
@@ -70,19 +108,33 @@ export default function PatchPanel({ draft, target, baseline, resolved, selected
                   <NumField label="Width" min={1} value={eff.width} onChange={(v) => applyLayout(node.id, { width: v })} />
                   <NumField label="Height" min={1} value={eff.height} onChange={(v) => applyLayout(node.id, { height: v })} />
                   <NumField label="Rotation " value={eff.rotation || 0} onChange={(v) => applyLayout(node.id, { rotation: v })} />
-                  <NumField label="Layer (z)" value={eff.zIndex} onChange={(v) => applyLayout(node.id, { zIndex: Math.round(v) })} />
+                  {!pocketPositionEditing && <NumField label="Layer (z)" value={eff.zIndex} onChange={(v) => applyLayout(node.id, { zIndex: Math.round(v) })} />}
                 </div>
-                <label className="flex items-center gap-2 font-sans text-sm text-cream"><input type="checkbox" className="accent-gold" checked={eff.visible} onChange={(e) => applyLayout(node.id, { visible: e.target.checked })} /> Visible</label>
+                {!pocketPositionEditing && <label className="flex items-center gap-2 font-sans text-sm text-cream"><input type="checkbox" className="accent-gold" checked={eff.visible} onChange={(e) => applyLayout(node.id, { visible: e.target.checked })} /> Visible</label>}
               </>
             )}
-            {type !== "none" && (
+            {type !== "none" && !buttonPositionEditing && !pocketPositionEditing && (
               <div>
                 <span className={labelCls}>Saved patch (differences only)</span>
                 <pre className="max-h-40 overflow-auto rounded-sm bg-ink p-2 font-mono text-xs text-cream/80">{JSON.stringify(upd, null, 1).replace(/"(asset:[^"]{6})[^"]*"/g, '"$1"')}</pre>
                 <button className={`${btnCls} mt-2`} onClick={() => setType(node.id, "none")}>Reset node to baseline</button>
               </div>
             )}
-            {base && type !== "none" && <p className="font-sans text-xs text-subtle">Baseline: x {Math.round(base.x)}, y {Math.round(base.y)}, {Math.round(base.width)}{Math.round(base.height)}</p>}
+            {buttonPositionEditing && buttonLayoutUpdate && (
+              <div>
+                <span className={labelCls}>Saved button position</span>
+                <pre className="max-h-40 overflow-auto rounded-sm bg-ink p-2 font-mono text-xs text-cream/80">{JSON.stringify(buttonLayoutUpdate, null, 1)}</pre>
+                <button className={`${btnCls} mt-2`} onClick={() => edit((d) => setButtonLayoutUpdate(d, buttonLapelGroupId, selectedLapelOptionId, selectedCountOptionId, node.id, null))}>Reset this button position</button>
+              </div>
+            )}
+            {pocketPositionEditing && pocketLayoutUpdate && (
+              <div>
+                <span className={labelCls}>Saved pocket position</span>
+                <pre className="max-h-40 overflow-auto rounded-sm bg-ink p-2 font-mono text-xs text-cream/80">{JSON.stringify(pocketLayoutUpdate, null, 1)}</pre>
+                <button className={`${btnCls} mt-2`} onClick={() => edit((d) => setPocketLayoutUpdate(d, option.id, pocketLapelKey, node.id, null))}>Reset this pocket position</button>
+              </div>
+            )}
+            {base && type !== "none" && !pocketPositionEditing && <p className="font-sans text-xs text-subtle">Baseline: x {Math.round(base.x)}, y {Math.round(base.y)}, {Math.round(base.width)}{Math.round(base.height)}</p>}
           </>
         )}
       </div>

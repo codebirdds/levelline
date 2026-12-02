@@ -1,5 +1,6 @@
 import { formatCurrency } from "../../../utils/formatCurrency";
 import OrderTimeline from "./OrderTimeline";
+import CustomFabricOrderPreview, { CustomFabricOrderDetails } from "../../customizer/components/CustomFabricOrderPreview.jsx";
 
 const STATUS_LABEL = {
   pending: "Pending",
@@ -135,8 +136,12 @@ export default function OrderCard({ order, selected, onTrack, onCancel, onPay })
             {processedItems.slice(0, 3).map((item, index) => {
               return (
                 <div key={`${item.product_variant_id ?? item.product_id}-${item.size}-${index}`} className="flex gap-3">
-                  <div className="aspect-[3/4] w-12 shrink-0 overflow-hidden bg-[#F5F1E9]">
-                    <img src={getItemImage(item)} alt={item.displayName} className="size-full object-contain" />
+                  <div className="aspect-[3/4] w-16 shrink-0 overflow-hidden bg-[#F5F1E9]">
+                    {item.custom_fabric && item.customizer?.preview_nodes?.length ? (
+                      <CustomFabricOrderPreview customizer={item.customizer} className="size-full" />
+                    ) : (
+                      <img src={getItemImage(item)} alt={item.displayName} className="size-full object-contain" />
+                    )}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-sans text-xs font-medium text-[#414141]">{item.displayName}</p>
@@ -148,6 +153,7 @@ export default function OrderCard({ order, selected, onTrack, onCancel, onPay })
                     {item.displaySku && (
                       <p className="mt-0.5 text-[9px] uppercase tracking-wide text-[#a0a0a0]">SKU: {item.displaySku}</p>
                     )}
+                    {item.custom_fabric && <CustomFabricOrderDetails customizer={item.customizer} />}
                   </div>
                 </div>
               );

@@ -1,4 +1,3 @@
-
 import { useEffect, useId, useState } from "react";
 import {
   normalizeCrop,
@@ -6,6 +5,7 @@ import {
   isFullRect,
 } from "../engine/cropUtils.js";
 import { resolveImageSrc } from "../storage/assetStorage.js";
+import { renderFabricImage } from "../engine/fabricRender.js";
 
 export default function NodeImage({
   src,
@@ -17,6 +17,8 @@ export default function NodeImage({
   buttonColor = "#292929",
   className = "",
   style,
+  textureBoxRatio = 1,
+  textureSpace = null,
 }) {
   const rawId = useId().replace(/[:]/g, "");
   const maskId = `mk-${rawId}`;
@@ -28,63 +30,65 @@ export default function NodeImage({
   const resolvedMask = resolveImageSrc(maskImage || src);
   const tex = tint?.texture ? resolveImageSrc(tint.texture) : "";
   const textureTile = Math.max(0.05, Math.min(1, Number(tint?.tile) || 1));
+  const [textureRatio, setTextureRatio] = useState(1);
+
+  const c = normalizeCrop(crop);
+  const isFull = isFullRect(c);
+
+  useEffect(() => {
+    if (!tex) {
+      setTextureRatio(1);
+      return undefined;
+    }
+    let active = true;
+    const textureImage = new Image();
+    textureImage.onload = () => {
+      if (active && textureImage.naturalHeight) {
+        setTextureRatio(textureImage.naturalWidth / textureImage.naturalHeight);
+      }
+    };
+    textureImage.src = tex;
+    return () => {
+      active = false;
+    };
+  }, [tex]);
+
+  const patternWidth = 100 * textureTile;
+  const patternHeight = Math.max(1, (patternWidth * textureBoxRatio) / textureRatio);
 
   const [pocketBounds, setPocketBounds] = useState(null);
 
-  // Find actual non-transparent pixels in the pocket PNG.
   useEffect(() => {
     if (!resolvedMask || !embroidery?.text?.trim()) {
       setPocketBounds(null);
       return undefined;
     }
-
     let cancelled = false;
     const img = new Image();
-
     img.onload = () => {
       if (cancelled) return;
-
       try {
         const width = img.naturalWidth;
         const height = img.naturalHeight;
-
         if (!width || !height) {
           setPocketBounds(null);
           return;
         }
-
         const canvas = document.createElement("canvas");
         canvas.width = width;
         canvas.height = height;
-
-        const ctx = canvas.getContext("2d", {
-          willReadFrequently: true,
-        });
-
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
         if (!ctx) {
           setPocketBounds(null);
           return;
         }
-
         ctx.clearRect(0, 0, width, height);
         ctx.drawImage(img, 0, 0, width, height);
-
-        const pixels = ctx.getImageData(
-          0,
-          0,
-          width,
-          height
-        ).data;
-
-        let minX = width;
-        let minY = height;
-        let maxX = -1;
-        let maxY = -1;
-
+        const pixels = ctx.getImageData(0, 0, width, height).data;
+        let minX = width, minY = height, maxX = -1, maxY = -1;
         for (let y = 0; y < height; y++) {
           for (let x = 0; x < width; x++) {
             const alpha = pixels[(y * width + x) * 4 + 3];
-
             if (alpha > 10) {
               minX = Math.min(minX, x);
               minY = Math.min(minY, y);
@@ -93,7 +97,6 @@ export default function NodeImage({
             }
           }
         }
-
         if (maxX >= minX && maxY >= minY) {
           setPocketBounds({
             x: minX,
@@ -107,24 +110,63 @@ export default function NodeImage({
           setPocketBounds(null);
         }
       } catch (error) {
-        console.error(
-          "Embroidery pocket bounds calculation failed:",
-          error
-        );
+        console.error("Embroidery pocket bounds calculation failed:", error);
         setPocketBounds(null);
       }
     };
-
     img.onerror = () => {
       if (!cancelled) setPocketBounds(null);
     };
-
     img.src = resolvedMask;
-
     return () => {
       cancelled = true;
     };
   }, [resolvedMask, embroidery?.text]);
+
+  // ---- Realistic fabric (canvas compositing) ----
+  const canRenderFabric =
+    !!tex && !!textureSpace && isFull && !maskImage && !svgButton && !tint?.color;
+  const mirrorTex = tint?.mirror !== false;
+  const spaceKey = textureSpace
+    ? [textureSpace.x, textureSpace.y, textureSpace.w, textureSpace.h, textureSpace.canvasW].join("|")
+    : "";
+  const [fabricUrl, setFabricUrl] = useState(null);
+  const [fabricFailed, setFabricFailed] = useState(false);
+
+  useEffect(() => {
+    if (!canRenderFabric) {
+      setFabricUrl(null);
+      setFabricFailed(false);
+      return undefined;
+    }
+    let cancelled = false;
+    setFabricFailed(false);
+    renderFabricImage({
+      garmentSrc: resolved,
+      textureSrc: tex,
+      tile: textureTile,
+      mirror: mirrorTex,
+      space: textureSpace,
+    })
+      .then((url) => {
+        if (!cancelled) setFabricUrl(url);
+      })
+      .catch((error) => {
+        console.warn("Fabric render failed (CORS check karo):", error);
+        if (!cancelled) {
+          setFabricUrl(null);
+          setFabricFailed(true);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canRenderFabric, resolved, tex, textureTile, mirrorTex, spaceKey]);
+
+  const usingRenderedFabric = canRenderFabric && !fabricFailed;
+  const showLegacyTint = !!tint && !usingRenderedFabric;
+  const garmentHref = usingRenderedFabric && fabricUrl ? fabricUrl : resolved;
 
   if (svgButton) {
     return (
@@ -139,8 +181,6 @@ export default function NodeImage({
     );
   }
 
-  const c = normalizeCrop(crop);
-  const isFull = isFullRect(c);
   const bbox = getCropBBox(c);
 
   const imgX = (-bbox.x * 100) / bbox.w;
@@ -165,13 +205,7 @@ export default function NodeImage({
         fill="white"
       />
     ) : (
-      <rect
-        x="0"
-        y="0"
-        width="100"
-        height="100"
-        fill="white"
-      />
+      <rect x="0" y="0" width="100" height="100" fill="white" />
     );
 
   if (!resolved) return null;
@@ -182,36 +216,20 @@ export default function NodeImage({
         src={resolved}
         draggable={false}
         className={`h-full w-full select-none ${className}`}
-        style={{
-          objectFit: "fill",
-          pointerEvents: "none",
-          ...style,
-        }}
+        style={{ objectFit: "fill", pointerEvents: "none", ...style }}
       />
     );
   }
 
-  // Convert the actual PNG alpha bounding box into SVG coordinates.
   let embroideryPosition = null;
-
   if (pocketBounds) {
-    const visibleX =
-      imgX +
-      (pocketBounds.x / pocketBounds.imageWidth) * imgW;
-
-    const visibleY =
-      imgY +
-      (pocketBounds.y / pocketBounds.imageHeight) * imgH;
-
-    const visibleWidth =
-      (pocketBounds.width / pocketBounds.imageWidth) * imgW;
-
-    const visibleHeight =
-      (pocketBounds.height / pocketBounds.imageHeight) * imgH;
-
+    const visibleX = imgX + (pocketBounds.x / pocketBounds.imageWidth) * imgW;
+    const visibleY = imgY + (pocketBounds.y / pocketBounds.imageHeight) * imgH;
+    const visibleWidth = (pocketBounds.width / pocketBounds.imageWidth) * imgW;
+    const visibleHeight = (pocketBounds.height / pocketBounds.imageHeight) * imgH;
     embroideryPosition = {
       x: visibleX + visibleWidth / 2,
-      y: visibleY + visibleHeight * 0.40,
+      y: visibleY + visibleHeight * 0.4,
       width: visibleWidth * 0.68,
       fontSize: visibleHeight * 0.18,
     };
@@ -220,54 +238,23 @@ export default function NodeImage({
   return (
     <div
       className={`relative h-full w-full overflow-hidden ${className}`}
-      style={{
-        pointerEvents: "none",
-        ...style,
-      }}
+      style={{ pointerEvents: "none", ...style }}
     >
       <svg
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
-        style={{
-          position: "absolute",
-          inset: 0,
-          width: "100%",
-          height: "100%",
-        }}
+        style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
       >
         <defs>
           {!isFull && (
-            <mask
-              id={maskId}
-              maskUnits="userSpaceOnUse"
-              x="0"
-              y="0"
-              width="100"
-              height="100"
-            >
-              <g
-                filter={
-                  c.feather > 0
-                    ? `url(#${filterId})`
-                    : undefined
-                }
-              >
-                {shapeSvg}
-              </g>
+            <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+              <g filter={c.feather > 0 ? `url(#${filterId})` : undefined}>{shapeSvg}</g>
             </mask>
           )}
 
           {c.feather > 0 && (
-            <filter
-              id={filterId}
-              x="-50%"
-              y="-50%"
-              width="200%"
-              height="200%"
-            >
-              <feGaussianBlur
-                stdDeviation={c.feather / 10}
-              />
+            <filter id={filterId} x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation={c.feather / 10} />
             </filter>
           )}
 
@@ -276,87 +263,53 @@ export default function NodeImage({
               id={alphaMaskId}
               maskUnits="userSpaceOnUse"
               maskContentUnits="userSpaceOnUse"
-              x="0"
-              y="0"
-              width="100"
-              height="100"
+              x="0" y="0" width="100" height="100"
               style={{ maskType: "alpha" }}
             >
-              <image
-                href={resolvedMask}
-                x={imgX}
-                y={imgY}
-                width={imgW}
-                height={imgH}
-                preserveAspectRatio="none"
-              />
+              <image href={resolvedMask} x={imgX} y={imgY} width={imgW} height={imgH} preserveAspectRatio="none" />
             </mask>
           )}
 
-          {tex && (
-            <pattern
-              id={patternId}
-              patternUnits="userSpaceOnUse"
-              width={100 * textureTile}
-              height={100 * textureTile}
-            >
-              <image
-                href={tex}
-                x="0"
-                y="0"
-                width={100 * textureTile}
-                height={100 * textureTile}
-                preserveAspectRatio="xMidYMid slice"
-              />
+          {showLegacyTint && tex && (
+            <pattern id={patternId} patternUnits="userSpaceOnUse" width={patternWidth} height={patternHeight}>
+              <image href={tex} x="0" y="0" width={patternWidth} height={patternHeight} preserveAspectRatio="none" />
             </pattern>
           )}
         </defs>
 
-        {/* Original garment / pocket image */}
+        {/* Garment (ya ready-made fabric render) */}
         <image
-          href={resolved}
+          href={garmentHref}
           x={imgX}
           y={imgY}
           width={imgW}
           height={imgH}
           preserveAspectRatio="none"
-          mask={
-            maskImage
-              ? `url(#${alphaMaskId})`
-              : !isFull
-                ? `url(#${maskId})`
-                : undefined
-          }
+          mask={maskImage ? `url(#${alphaMaskId})` : !isFull ? `url(#${maskId})` : undefined}
         />
 
-        {/* Original fabric tint */}
-        {tint && (
-          <g
-            mask={
-              !isFull
-                ? `url(#${maskId})`
-                : undefined
-            }
-          >
-            <rect
-              x="0"
-              y="0"
-              width="100"
-              height="100"
-              fill={
-                tex
-                  ? `url(#${patternId})`
-                  : tint.color || "transparent"
-              }
-              style={{
-                mixBlendMode: tint.blend || "multiply",
-              }}
-              mask={`url(#${alphaMaskId})`}
-            />
+        {/* Purana tint: sirf color-only fabrics ya fallback ke liye */}
+        {showLegacyTint && (
+          <g mask={!isFull ? `url(#${maskId})` : undefined}>
+            {tint.color && (
+              <rect
+                x="0" y="0" width="100" height="100"
+                fill={tint.color}
+                style={{ mixBlendMode: "color" }}
+                mask={`url(#${alphaMaskId})`}
+              />
+            )}
+            {tex && (
+              <rect
+                x="0" y="0" width="100" height="100"
+                fill={`url(#${patternId})`}
+                style={{ mixBlendMode: tint.blend || "multiply" }}
+                mask={`url(#${alphaMaskId})`}
+              />
+            )}
           </g>
         )}
 
-        {/* Embroidery fitted to actual visible PNG area */}
         {embroidery?.text?.trim() && embroideryPosition && (
           <g mask={`url(#${alphaMaskId})`}>
             <text

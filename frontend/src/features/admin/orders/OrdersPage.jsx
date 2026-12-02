@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import api from "../../../api/axiosInstance";
 import { formatCurrency } from "../../../utils/formatCurrency";
 import Button from "../../../components/common/Button";
+import CustomFabricOrderPreview, { CustomFabricOrderDetails } from "../../customizer/components/CustomFabricOrderPreview.jsx";
 
 // Only these can be picked from the dropdown
 const SELECTABLE_STATUSES = ["pending", "confirmed", "processing", "shipped", "cancelled", "returned"];
@@ -105,7 +106,9 @@ function ItemRow({ item, index }) {
     <div className="border-b border-border/60 pb-5 last:border-0 last:pb-0">
       <div className="flex gap-4">
         <div className="aspect-[3/4] w-20 shrink-0 overflow-hidden bg-[#F5F1E9] sm:w-24">
-          {image ? (
+          {item.custom_fabric && item.customizer?.preview_nodes?.length ? (
+            <CustomFabricOrderPreview customizer={item.customizer} className="size-full" />
+          ) : image ? (
             <img
               src={image}
               alt={item.product_name}
@@ -220,6 +223,7 @@ function ItemRow({ item, index }) {
           )}
         </dl>
       </details>
+      {item.custom_fabric && <CustomFabricOrderDetails customizer={item.customizer} />}
     </div>
   );
 }

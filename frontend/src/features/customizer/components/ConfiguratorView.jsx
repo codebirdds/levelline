@@ -32,7 +32,7 @@ function FabricSwatch({ fabric, active, onPick }) {
   return (
     <button type="button" onClick={onPick} aria-pressed={active} className="group text-left">
       <span className={`relative block aspect-square overflow-hidden rounded-sm border transition ${active ? "border-ink ring-1 ring-ink" : "border-border group-hover:border-[#808080]"}`}
-        style={{ backgroundColor: fabric.color, backgroundImage: tex ? `url("${tex}")` : "none", backgroundSize: tex ? `${tile * 100}% ${tile * 100}%` : "none", backgroundRepeat: tex ? "repeat" : "no-repeat", backgroundBlendMode: "multiply" }}>
+        style={{ backgroundColor: fabric.image ? "#fff" : fabric.color, backgroundImage: tex ? `url("${tex}")` : "none", backgroundSize: tex ? (fabric.image ? "contain" : `${tile * 100}% ${tile * 100}%`) : "none", backgroundRepeat: tex && !fabric.image ? "repeat" : "no-repeat", backgroundPosition: "center", backgroundBlendMode: fabric.image ? "normal" : "multiply" }}>
         {active && <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-ink text-cream"><Check /></span>}
       </span>
       <span className="mt-1.5 block font-sans text-sm leading-tight text-[#6b6b6b]">{fabric.name}</span>
@@ -41,11 +41,12 @@ function FabricSwatch({ fabric, active, onPick }) {
   );
 }
 
-export default function ConfiguratorView({ product, template, onAddToCart, embedded = false }) {
+export default function ConfiguratorView({ product, template, onAddToCart, actionLabel = "Add to cart", embedded = false }) {
   const sections = useMemo(() => getSections(template), [template]);
   const [selections, setSelections] = useState(() => defaultSelections(template));
   const [fabricId, setFabricId] = useState(() => defaultFabricId(template));
   const [collarFabricId, setCollarFabricId] = useState(null);
+  const [nodeFabricIds, setNodeFabricIds] = useState({});
   const [buttonColor, setButtonColor] = useState("#292929");
   const [openId, setOpenId] = useState(() => sections[0]?.id ?? null);
   const [notices, setNotices] = useState([]);
@@ -73,9 +74,14 @@ export default function ConfiguratorView({ product, template, onAddToCart, embed
     );
   }, [template.nodes, collarFabricId]);
 
+  const resolvedNodeFabricIds = useMemo(
+    () => ({ ...collarNodeFabricIds, ...nodeFabricIds }),
+    [collarNodeFabricIds, nodeFabricIds]
+  );
+
   const resolved = useMemo(
-    () => resolveGarment(template, selections, { fabricId, nodeFabricIds: collarNodeFabricIds }),
-    [template, selections, fabricId, collarNodeFabricIds]
+    () => resolveGarment(template, selections, { fabricId, nodeFabricIds: resolvedNodeFabricIds }),
+    [template, selections, fabricId, resolvedNodeFabricIds]
   );
 
   const activeView = views[viewIndex] || "product";
@@ -131,6 +137,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, embed
     const coatStyle = resolved.selections["coat-style"];
     return sections.filter(s =>
       (!s.views || s.views.includes(activeView)) &&
+      (s.id !== "pocket-customization" || coatStyle === "notch" || coatStyle === "shawl") &&
       (!(s.id === "button-count" || s.id === "button-color") || coatStyle === "notch" || coatStyle === "shawl")
     );
   }, [sections, activeView, resolved.selections]);
@@ -152,6 +159,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, embed
     setSelections(defaultSelections(template));
     setFabricId(defaultFabricId(template));
     setCollarFabricId(null);
+    setNodeFabricIds({});
     setButtonColor("#292929");
     setNotices([]);
     setBlocked("");
@@ -178,7 +186,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, embed
             const tone = active ? "border-ink ring-1 ring-ink" : st.disabled ? "border-border opacity-40" : "border-border hover:border-[#808080]";
             return f ? (
               <button key={o.id} type="button" onClick={() => choose(g.id, o.id)} aria-pressed={active} title={st.disabled ? st.reason : st.hint} className={`relative rounded-sm border bg-white p-1 text-left transition ${tone}`}>
-                <OptionThumb template={template} selections={selections} groupId={g.id} optionId={o.id} fabricId={fabricId} focus={f} view={activeView}  />
+                <OptionThumb template={template} selections={selections} groupId={g.id} optionId={o.id} fabricId={fabricId} focus={f} view={activeView} paintSide={paintSide} />
                 {active && <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-ink text-cream"><Check /></span>}
                 <span className="mt-1 block truncate font-sans text-[11px] leading-tight text-[#6b6b6b]">{o.name}</span>
                 {o.priceDelta ? <span className="block font-sans text-[9px] text-[#808080]">{delta(o.priceDelta)}</span> : null}
@@ -237,6 +245,54 @@ export default function ConfiguratorView({ product, template, onAddToCart, embed
                   fabric={f}
                   active={selectedCollarFabricId === f.id}
                   onPick={() => setCollarFabricId(f.id)}
+                />
+              ))}
+            </div>
+          </div>
+        ),
+      };
+    }
+
+    if (s.kind === "node-fabric") {
+      const nodeIds = s.nodeIds ?? [s.nodeId];
+      const selectedNodeFabricId = nodeIds.map((id) => nodeFabricIds[id]).find(Boolean) ?? fabricId;
+      const selectedNodeFabric = template.fabrics?.find((f) => f.id === selectedNodeFabricId);
+      const usesSuitFabric = nodeIds.every((id) => nodeFabricIds[id] == null);
+
+      return {
+        id: s.id,
+        title: s.title,
+        value: selectedNodeFabric?.name ?? "",
+        content: (
+          <div>
+            <div className="mb-3 flex items-center justify-between">
+              <span className="font-sans text-xs text-[#808080]">
+                {usesSuitFabric ? "Using Suit Fabric" : "Independent Layer Fabric"}
+              </span>
+              {!usesSuitFabric && (
+                <button
+                  type="button"
+                  onClick={() => setNodeFabricIds((current) => {
+                    const next = { ...current };
+                    nodeIds.forEach((id) => delete next[id]);
+                    return next;
+                  })}
+                  className="font-sans text-xs underline underline-offset-4 hover:text-ink"
+                >
+                  Use Suit Fabric
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {template.fabrics?.map((f) => (
+                <FabricSwatch
+                  key={f.id}
+                  fabric={f}
+                  active={selectedNodeFabricId === f.id}
+                  onPick={() => setNodeFabricIds((current) => ({
+                    ...current,
+                    ...Object.fromEntries(nodeIds.map((id) => [id, f.id])),
+                  }))}
                 />
               ))}
             </div>
@@ -417,7 +473,9 @@ export default function ConfiguratorView({ product, template, onAddToCart, embed
                   selections: resolved.selections,
                   fabricId: resolved.fabric?.id ?? null,
                   collarFabricId,
+                  nodeFabricIds,
                   resolved,
+                  previewNodes: displayNodes,
                   view: activeView,
                   paintSide,
                   buttonColor,
@@ -426,7 +484,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, embed
                 })}
                 className="w-full max-w-[200px] rounded-sm bg-ink py-3 font-sans text-sm font-semibold uppercase tracking-wide text-cream transition hover:bg-ink-3"
               >
-                Add to cart
+                {actionLabel}
               </button>
             ) : <span className={TYPE.label}>Preview only</span>}
           </div>

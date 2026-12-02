@@ -1,12 +1,21 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useRazorpay } from "react-razorpay";
 import ConfiguratorView from "../components/ConfiguratorView.jsx";
 import SectionHeading from "../../../components/common/SectionHeading";
 import PillButton from "../../../components/common/PillButton";
-import { ToastHost, toast } from "../ui/toast.jsx";
+import Modal from "../../../components/common/Modal";
+import DeliverTo from "../../checkout/components/DeliverTo";
+import { fetchAddressesThunk } from "../../address/addressThunks";
+import { selectSelectedAddress } from "../../address/addressSlice";
+import { createRazorpayOrder, verifyRazorpayPayment } from "../../checkout/mediators";
+import { ROUTES } from "../../../routes/routePaths";
+import { selectIsAuthed } from "../../auth/authSlice";
 import { getProduct, getPublished } from "../storage/productStorage.js";
-import { addToCart, buildCartItem } from "../storage/cartStorage.js";
+import { resolveImageSrc } from "../storage/assetStorage.js";
 import api from "../../../api/axiosInstance";
+import { formatCurrency } from "../../../utils/formatCurrency";
 
 const CATEGORY_BY_PRODUCT_ID = {
   "custom-suit": "Customized Suit",
@@ -16,85 +25,45 @@ const CATEGORY_BY_PRODUCT_ID = {
 const fabricIdFor = (fabric) => `custom-fabric-${fabric.id}`;
 const belongsToCategory = (fabric, categoryId) =>
   (fabric.category_id || []).some((id) => Number(id) === Number(categoryId));
-const namedFabricColor = (name = "") => {
-  const value = name.toLowerCase();
-  const colors = [
-    ["navy", "#2f3b57"], ["black", "#242424"], ["charcoal", "#4a4e57"],
-    ["grey", "#68696b"], ["gray", "#68696b"], ["brown", "#684b38"],
-    ["beige", "#b6a783"], ["cream", "#ded6c3"], ["ivory", "#e8e1d2"],
-    ["white", "#e9e7e0"], ["red", "#853e43"], ["green", "#435744"],
-    ["pink", "#c98798"], ["blue", "#526c8c"],
-  ];
-  return colors.find(([word]) => value.includes(word))?.[1] || "#3b4a6b";
-};
-
-const prepareFabricAppearance = (fabric) => new Promise((resolve) => {
-  if (!fabric.image) return resolve({ color: fabric.color || namedFabricColor(fabric.name), texture: null });
-  const image = new Image();
-  image.crossOrigin = "anonymous";
-  image.onload = () => {
-    try {
-      const canvas = document.createElement("canvas");
-      canvas.width = 96;
-      canvas.height = 96;
-      const context = canvas.getContext("2d", { willReadFrequently: true });
-      context.drawImage(image, 0, 0, 96, 96);
-      const pixels = context.getImageData(0, 0, 96, 96).data;
-      let red = 0, green = 0, blue = 0, count = 0;
-      for (let i = 0; i < pixels.length; i += 4) {
-        const [r, g, b, alpha] = pixels.slice(i, i + 4);
-        if (alpha < 128 || (r > 238 && g > 238 && b > 238)) continue;
-        red += r; green += g; blue += b; count++;
-      }
-      const color = count
-        ? `#${[red, green, blue].map((channel) => Math.round(channel / count).toString(16).padStart(2, "0")).join("")}`
-        : namedFabricColor(fabric.name);
-      let patch = { x: 0, y: 0, score: -1 };
-      const patchSize = 16;
-      for (let y = 0; y <= 96 - patchSize; y += 4) {
-        for (let x = 0; x <= 96 - patchSize; x += 4) {
-          let score = 0;
-          for (let py = y; py < y + patchSize; py += 2) {
-            for (let px = x; px < x + patchSize; px += 2) {
-              const i = (py * 96 + px) * 4;
-              if (pixels[i + 3] > 128 && !(pixels[i] > 238 && pixels[i + 1] > 238 && pixels[i + 2] > 238)) score++;
-            }
-          }
-          if (score > patch.score) patch = { x, y, score };
-        }
-      }
-      const tile = document.createElement("canvas");
-      tile.width = 64;
-      tile.height = 64;
-      const tileContext = tile.getContext("2d");
-      if (patch.score > 0) tileContext.drawImage(canvas, patch.x, patch.y, patchSize, patchSize, 0, 0, 64, 64);
-      else tileContext.drawImage(canvas, 0, 0, 64, 64);
-      resolve({ color, texture: tile.toDataURL("image/png") });
-    } catch {
-      resolve({ color: fabric.color || namedFabricColor(fabric.name), texture: null });
-    }
-  };
-  image.onerror = () => resolve({ color: fabric.color || namedFabricColor(fabric.name), texture: null });
-  image.src = fabric.image;
+const prepareFabricAppearance = (fabric) => Promise.resolve({
+  // Keep the uploaded fabric image intact. Do not sample, crop, recolor, or re-encode it.
+  color: null,
+  texture: fabric.image || null,
 });
 const backendFabricOption = (fabric) => ({
   id: fabricIdFor(fabric),
   name: fabric.name,
   image: fabric.image,
   texture: fabric.texture,
-  tile: 0.7,
-  color: fabric.color || namedFabricColor(fabric.name),
+  tile: Number(fabric.tile) || 0.14, // ek swatch = canvas width ka 14%
+  mirror: true,                      // seamless repeat
+  blend: "multiply",
+  color: null,                       // IMPORTANT: color null hi rakho
   priceDelta: Number(fabric.price) || 0,
 });
 
 export default function ProductCustomizer() {
   const { productId } = useParams();
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { Razorpay } = useRazorpay();
+  const address = useSelector(selectSelectedAddress);
+  const isAuthed = useSelector(selectIsAuthed);
   const product = getProduct(productId);
   const version = product ? getPublished(productId) : null;
   const [categories, setCategories] = useState([]);
   const [fabrics, setFabrics] = useState([]);
   const [customDataLoaded, setCustomDataLoaded] = useState(false);
   const [customDataError, setCustomDataError] = useState("");
+  const [orderOpen, setOrderOpen] = useState(false);
+  const [pendingCustomization, setPendingCustomization] = useState(null);
+  const [paymentMethod, setPaymentMethod] = useState("cod");
+  const [confirmed, setConfirmed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [orderError, setOrderError] = useState("");
+
+  useEffect(() => { if (isAuthed) dispatch(fetchAddressesThunk()); }, [dispatch, isAuthed]);
 
   useEffect(() => {
     let active = true;
@@ -140,6 +109,167 @@ export default function ProductCustomizer() {
     basePrice: Number(category.price),
   } : product, [category, product]);
 
+  const selectedBackendFabric = (selectedId) => {
+    const match = /^custom-fabric-(\d+)$/.exec(String(selectedId || ""));
+    return match ? fabrics.find((fabric) => Number(fabric.id) === Number(match[1])) : null;
+  };
+
+  const placeCustomOrder = async () => {
+    if (!pendingCustomization || !address?.id || !confirmed || submitting || !category) return;
+    const fabric = selectedBackendFabric(pendingCustomization.fabricId);
+    if (!fabric) {
+      setOrderError("Please select an available fabric before placing your order.");
+      return;
+    }
+
+    const categoryPrice = Number(category.price) || 0;
+    const fabricPrice = Number(fabric.price) || 0;
+    const totalAmount = Number((categoryPrice + fabricPrice).toFixed(2));
+    const customization = pendingCustomization;
+    const toBackendFabricId = (id) => selectedBackendFabric(id)?.id ?? null;
+    const selectedFabrics = {
+      main: fabric.id,
+      collar: toBackendFabricId(customization.collarFabricId),
+      layers: Object.fromEntries(Object.entries(customization.nodeFabricIds || {})
+        .map(([nodeId, selectedId]) => [nodeId, toBackendFabricId(selectedId)])
+        .filter(([, selectedId]) => selectedId)),
+    };
+    const selectedFabricNames = {
+      main: fabric.name,
+      collar: selectedBackendFabric(customization.collarFabricId)?.name || null,
+      layers: Object.fromEntries(Object.entries(customization.nodeFabricIds || {})
+        .map(([nodeId, selectedId]) => [
+          effectiveVersion.template.nodes.find((node) => node.id === nodeId)?.name || nodeId,
+          selectedBackendFabric(selectedId)?.name,
+        ])
+        .filter(([, name]) => name)),
+    };
+    const selectionSummary = effectiveVersion.template.groups.flatMap((group) => {
+      if (group.dependsOn && !Object.values(customization.selections || {}).includes(group.dependsOn)) return [];
+      const optionId = customization.selections?.[group.id];
+      const option = group.options.find((candidate) => candidate.id === optionId);
+      return option ? [{ group: group.name, option: option.name }] : [];
+    });
+    const previewTextures = {};
+    const textureRefs = new Map();
+    const previewNodes = (customization.previewNodes || [])
+      .filter((node) => node.visible)
+      .map((node) => {
+        const next = {
+          ...node,
+          image: resolveImageSrc(node.image),
+          ...(node.maskImage && { maskImage: resolveImageSrc(node.maskImage) }),
+        };
+        const texture = node.tint?.texture;
+        if (texture) {
+          if (!textureRefs.has(texture)) {
+            const ref = `custom-fabric-texture-${textureRefs.size + 1}`;
+            textureRefs.set(texture, ref);
+            previewTextures[ref] = texture;
+          }
+          next.tint = { ...node.tint, texture: textureRefs.get(texture) };
+        }
+        return next;
+      });
+
+    const item = {
+      custom_fabric: true,
+      product_id: productId,
+      product_name: product.name,
+      category_id: Number(category.id),
+      category_name: category.name,
+      category_price: categoryPrice,
+      fabric_id: Number(fabric.id),
+      fabric_name: fabric.name,
+      fabric_image: fabric.image,
+      fabric_price: fabricPrice,
+      unit_price: totalAmount,
+      subtotal: totalAmount,
+      quantity: 1,
+      customizer: {
+        product_id: productId,
+        version_id: effectiveVersion.id,
+        version_number: effectiveVersion.number,
+        selections: customization.selections,
+        fabric_id: Number(fabric.id),
+        selected_fabrics: selectedFabrics,
+        selected_fabric_names: selectedFabricNames,
+        selection_summary: selectionSummary,
+        button_color: customization.buttonColor,
+        canvas: effectiveVersion.template.canvas,
+        view: customization.view || "product",
+        paint_side: customization.paintSide,
+        preview_nodes: previewNodes,
+        preview_textures: previewTextures,
+      },
+    };
+
+    setSubmitting(true);
+    setOrderError("");
+    let createdOrder = null;
+    try {
+      const response = await api.post("v1/order/fabric-order", {
+        address_id: address.id,
+        payment_method: paymentMethod,
+        total_amount: totalAmount,
+        items: [item],
+      });
+      const order = response.data?.data;
+      createdOrder = order;
+
+      if (paymentMethod === "cod") {
+        navigate(ROUTES.TRACK_ORDER);
+        return;
+      }
+
+      const razorpayResponse = await createRazorpayOrder(order.id);
+      const razorpayData = razorpayResponse.data;
+      const razorpay = new Razorpay({
+        key: razorpayData.key,
+        amount: razorpayData.amount,
+        currency: razorpayData.currency,
+        name: "Levelline",
+        description: `Order #${razorpayData.order_number}`,
+        order_id: razorpayData.razorpay_order_id,
+        prefill: { name: address.full_name, contact: address.phone || "" },
+        theme: { color: "#663f29" },
+        handler: async (payment) => {
+          try {
+            const verification = await verifyRazorpayPayment({
+              razorpay_payment_id: payment.razorpay_payment_id,
+              razorpay_order_id: payment.razorpay_order_id,
+              razorpay_signature: payment.razorpay_signature,
+              internal_order_id: razorpayData.internal_order_id,
+            });
+            if (verification.success || verification.data?.verified) {
+              setOrderOpen(false);
+              navigate(ROUTES.TRACK_ORDER);
+            } else {
+              navigate(ROUTES.TRACK_ORDER);
+            }
+          } catch {
+            navigate(ROUTES.TRACK_ORDER);
+          } finally {
+            setSubmitting(false);
+          }
+        },
+      });
+      razorpay.on("payment.failed", (payment) => {
+        console.warn(payment.error?.description || "Razorpay payment failed");
+        navigate(ROUTES.TRACK_ORDER);
+        setSubmitting(false);
+      });
+      razorpay.open();
+    } catch (error) {
+      if (createdOrder) {
+        navigate(ROUTES.TRACK_ORDER);
+      } else {
+        setOrderError(error.response?.data?.message || "Could not place your custom order. Please try again.");
+      }
+      setSubmitting(false);
+    }
+  };
+
   if (!product || !version) {
     return (
       <main className="min-h-[70vh] bg-page px-5 py-24 text-center">
@@ -160,14 +290,58 @@ export default function ProductCustomizer() {
         key={version.id}
         product={productWithCategoryPrice}
         template={effectiveVersion.template}
-        onAddToCart={({ selections, fabricId, collarFabricId, view, paintSide, buttonColor }) => {
-          try {
-            addToCart(buildCartItem(productWithCategoryPrice, effectiveVersion, selections, fabricId, null, collarFabricId, view, paintSide, buttonColor));
-            toast.success("Added to cart  your exact design is saved.");
-          } catch (e) { toast.error(e.message); }
+        actionLabel="Order Now"
+        onAddToCart={(customization) => {
+          if (!isAuthed) {
+            navigate(ROUTES.LOGIN, { state: { from: location } });
+            return;
+          }
+          setPendingCustomization(customization);
+          setConfirmed(false);
+          setOrderError("");
+          setOrderOpen(true);
         }}
       />
-      <ToastHost />
+      <Modal
+        open={orderOpen}
+        onClose={() => !submitting && setOrderOpen(false)}
+        title="Complete your custom order"
+        footer={(
+          <>
+            <button type="button" onClick={() => setOrderOpen(false)} disabled={submitting} className="h-10 border border-[#414141] px-4 font-sans text-xs font-medium uppercase tracking-wide text-[#414141] disabled:opacity-50">Cancel</button>
+            <button type="button" onClick={placeCustomOrder} disabled={!address?.id || !confirmed || submitting} className="h-10 bg-ink px-5 font-sans text-xs font-medium uppercase tracking-wide text-cream disabled:cursor-not-allowed disabled:opacity-50">
+              {submitting ? "Processing…" : `${paymentMethod === "cod" ? "Place COD order" : "Pay"} · ${formatCurrency((Number(category?.price) || 0) + (Number(selectedBackendFabric(pendingCustomization?.fabricId)?.price) || 0))}`}
+            </button>
+          </>
+        )}
+      >
+        <div className="space-y-5">
+          <div>
+            <h3 className="mb-2 font-sans text-xs font-medium uppercase tracking-wide text-[#414141]">Delivery address</h3>
+            <DeliverTo />
+          </div>
+          <div>
+            <h3 className="mb-2 font-sans text-xs font-medium uppercase tracking-wide text-[#414141]">Payment method</h3>
+            <div className="space-y-2">
+              {[["cod", "Cash on Delivery"], ["razorpay", "Online Payment (Razorpay)"]].map(([value, label]) => (
+                <label key={value} className={`flex cursor-pointer items-center gap-2 border p-3 text-sm ${paymentMethod === value ? "border-[#663f29] bg-[#F5F1E9]" : "border-gray-200"}`}>
+                  <input type="radio" name="custom-order-payment" value={value} checked={paymentMethod === value} onChange={() => setPaymentMethod(value)} />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center justify-between border-t border-border pt-3 font-sans text-sm">
+            <span>Category + selected fabric</span>
+            <strong>{formatCurrency((Number(category?.price) || 0) + (Number(selectedBackendFabric(pendingCustomization?.fabricId)?.price) || 0))}</strong>
+          </div>
+          <label className="flex cursor-pointer items-start gap-2 text-xs text-[#414141]">
+            <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="mt-0.5" />
+            <span>I confirm this custom design and delivery address.</span>
+          </label>
+          {orderError && <p role="alert" className="text-sm text-red-700">{orderError}</p>}
+        </div>
+      </Modal>
     </main>
   );
 }
