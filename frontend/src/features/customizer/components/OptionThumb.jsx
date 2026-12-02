@@ -15,7 +15,7 @@ export default function OptionThumb({ template, selections, groupId, optionId, f
   return (
     <div className="relative w-full overflow-hidden bg-[#f1f1ef]" style={{ aspectRatio: `${focus.width} / ${focus.height}` }}>
       <div className="absolute" style={{ width: `${(template.canvas.width / focus.width) * 100}%`, left: `${(-focus.x / focus.width) * 100}%`, top: `${(-focus.y / focus.height) * 100}%` }}>
-        <GarmentCanvas canvas={template.canvas} nodes={nodes} className="w-full" />
+        <GarmentCanvas canvas={template.canvas} nodes={nodes} className="w-full" renderFabric={false} />
       </div>
     </div>
   );

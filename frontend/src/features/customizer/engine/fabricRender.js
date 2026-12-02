@@ -1,5 +1,5 @@
 const MAX_SIDE = 1600;     // output max pixel size
-const SHADE_GAMMA = 1.25;  // zyada = folds/shadows gehre
+const SHADE_GAMMA = 1.15;  // preserve fabric contrast without washing out bright threads
 const imageCache = new Map();
 const resultCache = new Map();
 
@@ -54,8 +54,8 @@ function resizeHigh(img, w, h) {
  * space = { x, y, w, h, canvasW } -> node ki position/size (canvas units me)
  * tile  = ek fabric swatch canvas width ka kitna fraction cover kare (0.14 = 14%)
  */
-export async function renderFabricImage({ garmentSrc, textureSrc, tile, mirror, space }) {
-  const key = [garmentSrc, textureSrc, tile, mirror, space.x, space.y, space.w, space.h, space.canvasW].join("|");
+export async function renderFabricImage({ garmentSrc, textureSrc, tile, mirror, pocketLayer, space }) {
+  const key = [garmentSrc, textureSrc, tile, mirror, pocketLayer, space.x, space.y, space.w, space.h, space.canvasW].join("|");
   if (resultCache.has(key)) return resultCache.get(key);
 
   const [garment, texture] = await Promise.all([loadImage(garmentSrc), loadImage(textureSrc)]);
@@ -123,11 +123,17 @@ export async function renderFabricImage({ garmentSrc, textureSrc, tile, mirror, 
   }
 
   // 5) fabric x shading, garment ke alpha ke andar
+  const shadeGamma = pocketLayer ? 1.35 : SHADE_GAMMA;
   for (let i = 0; i < gd.length; i += 4) {
     const a = gd[i + 3];
     if (a === 0) continue;
     const lum = 0.2126 * gd[i] + 0.7152 * gd[i + 1] + 0.0722 * gd[i + 2];
-    const s = Math.pow(Math.min(lum / ref, 1.12), SHADE_GAMMA);
+    // Do not brighten highlights past the fabric's own pixel values; that clips pale weave details.
+    let s = Math.pow(Math.min(lum / ref, 1), shadeGamma);
+    if (pocketLayer) {
+      const seam = Math.max(0, Math.min(1, (ref * 0.58 - lum) / (ref * 0.25)));
+      s *= 1 - seam * 0.18;
+    }
     gd[i] = Math.min(255, fd[i] * s);
     gd[i + 1] = Math.min(255, fd[i + 1] * s);
     gd[i + 2] = Math.min(255, fd[i + 2] * s);

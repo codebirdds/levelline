@@ -19,6 +19,8 @@ export default function NodeImage({
   style,
   textureBoxRatio = 1,
   textureSpace = null,
+  pocketLayer = false,
+  renderFabric = true,
 }) {
   const rawId = useId().replace(/[:]/g, "");
   const maskId = `mk-${rawId}`;
@@ -36,7 +38,7 @@ export default function NodeImage({
   const isFull = isFullRect(c);
 
   useEffect(() => {
-    if (!tex) {
+    if (!tex || !renderFabric) {
       setTextureRatio(1);
       return undefined;
     }
@@ -51,7 +53,7 @@ export default function NodeImage({
     return () => {
       active = false;
     };
-  }, [tex]);
+  }, [tex, renderFabric]);
 
   const patternWidth = 100 * textureTile;
   const patternHeight = Math.max(1, (patternWidth * textureBoxRatio) / textureRatio);
@@ -125,7 +127,7 @@ export default function NodeImage({
 
   // ---- Realistic fabric (canvas compositing) ----
   const canRenderFabric =
-    !!tex && !!textureSpace && isFull && !maskImage && !svgButton && !tint?.color;
+    renderFabric && !!tex && !!textureSpace && isFull && !maskImage && !svgButton && !tint?.color;
   const mirrorTex = tint?.mirror !== false;
   const spaceKey = textureSpace
     ? [textureSpace.x, textureSpace.y, textureSpace.w, textureSpace.h, textureSpace.canvasW].join("|")
@@ -146,6 +148,7 @@ export default function NodeImage({
       textureSrc: tex,
       tile: textureTile,
       mirror: mirrorTex,
+      pocketLayer,
       space: textureSpace,
     })
       .then((url) => {
@@ -162,7 +165,7 @@ export default function NodeImage({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canRenderFabric, resolved, tex, textureTile, mirrorTex, spaceKey]);
+  }, [canRenderFabric, resolved, tex, textureTile, mirrorTex, pocketLayer, spaceKey]);
 
   const usingRenderedFabric = canRenderFabric && !fabricFailed;
   const showLegacyTint = !!tint && !usingRenderedFabric;

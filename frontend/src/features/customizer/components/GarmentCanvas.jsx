@@ -19,6 +19,7 @@ export default function GarmentCanvas({
   onExtendChange,
   onExtendCancel,
   forceUnlockedNodeIds = [],
+  renderFabric = true,
 }) {
   const rootRef = useRef(null);
   const dragRef = useRef(null);
@@ -176,6 +177,8 @@ export default function GarmentCanvas({
     h: node.height,
     canvasW: canvas.width,
   }}
+  renderFabric={renderFabric}
+  pocketLayer={node.pocketLayer || node.id.startsWith("pocket-")}
   embroidery={node.embroidery}
   svgButton={node.svgButton}
   buttonColor={node.buttonColor}
