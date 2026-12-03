@@ -127,7 +127,7 @@ export default function NodeImage({
 
   // ---- Realistic fabric (canvas compositing) ----
   const canRenderFabric =
-    renderFabric && !!tex && !!textureSpace && isFull && !maskImage && !svgButton && !tint?.color;
+    renderFabric && !!tex && !!textureSpace && !maskImage && !svgButton && !tint?.color;
   const mirrorTex = tint?.mirror !== false;
   const spaceKey = textureSpace
     ? [textureSpace.x, textureSpace.y, textureSpace.w, textureSpace.h, textureSpace.canvasW].join("|")

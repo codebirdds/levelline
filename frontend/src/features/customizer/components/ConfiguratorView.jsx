@@ -54,7 +54,9 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
   const [zoom, setZoom] = useState(1.2);
   const [embroidery, setEmbroidery] = useState(() => embroideryInitial(template));
 
-  const views = ["product", "front", "back", ...(product.hasFlatView ? ["paint"] : []), ...(template.nodes.some((node) => node.view === "waistcoat") ? ["waistcoat"] : [])];
+  const hasWaistcoatView = template.nodes.some((node) => node.view === "waistcoat");
+  const hasFinalReview = template.productId === "custom-suit" && hasWaistcoatView;
+  const views = ["product", "front", "back", ...(product.hasFlatView ? ["paint"] : []), ...(hasWaistcoatView ? ["waistcoat"] : []), ...(hasFinalReview ? ["final"] : [])];
   const [viewIndex, setViewIndex] = useState(0);
   const [paintSide, setPaintSide] = useState("front");
 
@@ -100,7 +102,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
   const embroideryActive = !!(embroideryAllowed && embroidery?.text && embroidery.text.trim().length > 0);
   const embroideryPrice = embroideryActive ? (Number(template.embroidery?.price) || 0) : 0;
 
-  const displayNodes = useMemo(() => {
+  const configuredNodes = useMemo(() => {
     const coatStyle = resolved.selections["coat-style"];
     const buttonStyle = coatStyle === "notch" ? "single" : "double";
     const selectedButtonOption = resolved.selections[coatStyle === "notch" ? "single-button-count" : "double-button-count"];
@@ -110,11 +112,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
     const buttonOptionsVisible = coatStyle === "notch" || coatStyle === "shawl";
     const filtered = resolved.nodes
       .filter(n => !n.svgButton || (buttonOptionsVisible && n.buttonStyle === buttonStyle && n.buttonSlot <= buttonCount))
-      .map(n => n.svgButton ? { ...n, buttonColor } : n)
-      .filter(n =>
-      (n.view || "front") === activeView &&
-      (activeView !== "paint" || !n.paintSide || n.paintSide === paintSide)
-      );
+      .map(n => n.svgButton ? { ...n, buttonColor } : n);
     if (!embroideryActive) return filtered;
     const cfg = template.embroidery;
     const font = cfg.fonts.find(f => f.id === embroidery.fontId) ?? cfg.fonts[0];
@@ -131,7 +129,40 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
         anchorY: 60,
       },
     } : n);
-  }, [resolved.nodes, resolved.selections, activeView, paintSide, buttonColor, embroideryActive, embroidery, template.embroidery]);
+  }, [resolved.nodes, resolved.selections, buttonColor, embroideryActive, embroidery, template.embroidery]);
+
+  const finalPreview = useMemo(() => {
+    const frontNodes = configuredNodes.filter((node) => (node.view || "front") === "front");
+    const waistcoatNodes = configuredNodes.filter((node) => node.view === "waistcoat" && node.visible);
+    const hasWaistcoat = waistcoatNodes.some((node) => node.id === "waistcoat-single" || node.id === "waistcoat-double");
+    const canvas = {
+      width: template.canvas.width * (hasWaistcoat ? 2 : 1),
+      height: template.canvas.height,
+    };
+    const frontScene = frontNodes.map((node) => ({
+      ...node,
+      view: "final",
+      fabricCanvasW: template.canvas.width,
+      fabricSpaceX: node.x,
+      fabricSpaceY: node.y,
+    }));
+    const waistcoatScene = hasWaistcoat ? waistcoatNodes.map((node) => ({
+      ...node,
+      x: node.x + template.canvas.width,
+      view: "final",
+      fabricCanvasW: template.canvas.width,
+      fabricSpaceX: node.x,
+      fabricSpaceY: node.y,
+    })) : [];
+    return { canvas, nodes: [...frontScene, ...waistcoatScene], hasWaistcoat };
+  }, [configuredNodes, template.canvas]);
+
+  const displayNodes = useMemo(() => activeView === "final"
+    ? finalPreview.nodes
+    : configuredNodes.filter((node) =>
+        (node.view || "front") === activeView &&
+        (activeView !== "paint" || !node.paintSide || node.paintSide === paintSide)
+      ), [activeView, configuredNodes, finalPreview.nodes, paintSide]);
 
   const visibleSections = useMemo(() => {
     const coatStyle = resolved.selections["coat-style"];
@@ -428,11 +459,17 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
 
         <div className="flex flex-1 items-center justify-center p-4 sm:p-8 lg:p-12 overflow-hidden">
           <div
-            className="w-full max-w-[280px] sm:max-w-[350px] lg:max-w-[420px] transition-transform duration-300 ease-in-out"
+            className={`w-full transition-transform duration-300 ease-in-out ${activeView === "final" && finalPreview.hasWaistcoat ? "max-w-[840px]" : "max-w-[280px] sm:max-w-[350px] lg:max-w-[420px]"}`}
             style={{ transform: `scale(${zoom})` }}
           >
+            {activeView === "final" && finalPreview.hasWaistcoat && (
+              <div className="mb-2 grid grid-cols-2 text-center font-sans text-[10px] font-semibold uppercase tracking-wide text-[#6b6b6b] sm:text-xs">
+                <span>Front Suit</span>
+                <span>Waistcoat</span>
+              </div>
+            )}
             <GarmentCanvas
-              canvas={template.canvas}
+              canvas={activeView === "final" ? finalPreview.canvas : template.canvas}
               nodes={displayNodes}
               className="w-full h-auto drop-shadow-xl"
             />
@@ -444,17 +481,28 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
         <div className="flex-1 overflow-y-auto px-5 pt-8 sm:px-10 lg:px-12 lg:pt-10 pb-8">
           <SectionHeading align="left" title={product.name} subtitle={product.description} />
 
-          <div className="mt-6">
-            <Accordion items={items} openId={openId} onToggle={setOpenId} />
-          </div>
+          {activeView === "final" ? (
+            <div className="mt-6 rounded-sm border border-border bg-[#faf9f6] p-4">
+              <h2 className="font-sans text-sm font-semibold uppercase tracking-wide text-ink">Final design review</h2>
+              <p className="mt-2 font-sans text-sm leading-relaxed text-[#6b6b6b]">
+                Review your selected suit fabric, coat details and trouser style before placing the order.
+                {finalPreview.hasWaistcoat ? " Your selected waistcoat is included in the preview." : " No waistcoat is selected."}
+              </p>
+              <p className="mt-3 font-sans text-xs text-[#808080]">Use the left and right arrows to return and change any selection.</p>
+            </div>
+          ) : (
+            <div className="mt-6">
+              <Accordion items={items} openId={openId} onToggle={setOpenId} />
+            </div>
+          )}
 
-          {(blocked || notices.length > 0) && (
+          {activeView !== "final" && (blocked || notices.length > 0) && (
             <div role="status" className={`mt-6 rounded-sm border px-4 py-3 font-sans text-sm leading-relaxed ${blocked ? "border-danger/50 text-danger" : "border-border text-[#808080]"}`}>
               {blocked || notices.map((n) => <p key={n}>{n}</p>)}
             </div>
           )}
 
-          <button type="button" onClick={reset} className="mt-6 font-sans text-xs uppercase tracking-wide text-[#808080] underline underline-offset-4 hover:text-ink">Reset all choices</button>
+          {activeView !== "final" && <button type="button" onClick={reset} className="mt-6 font-sans text-xs uppercase tracking-wide text-[#808080] underline underline-offset-4 hover:text-ink">Reset all choices</button>}
         </div>
 
         <div className="shrink-0 border-t border-border bg-white px-5 py-4 sm:px-10 lg:px-12 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
@@ -469,22 +517,29 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
             {onAddToCart ? (
               <button
                 type="button"
-                onClick={() => onAddToCart({
-                  selections: resolved.selections,
-                  fabricId: resolved.fabric?.id ?? null,
-                  collarFabricId,
-                  nodeFabricIds,
-                  resolved,
-                  previewNodes: displayNodes,
-                  view: activeView,
-                  paintSide,
-                  buttonColor,
-                  price,
-                  embroidery: embroideryActive ? { ...embroidery, price: Number(template.embroidery.price) || 0 } : null,
-                })}
+                onClick={() => {
+                  if (hasFinalReview && activeView !== "final") {
+                    setViewIndex(views.indexOf("final"));
+                    return;
+                  }
+                  onAddToCart({
+                    selections: resolved.selections,
+                    fabricId: resolved.fabric?.id ?? null,
+                    collarFabricId,
+                    nodeFabricIds,
+                    resolved,
+                    previewNodes: displayNodes,
+                    previewCanvas: activeView === "final" ? finalPreview.canvas : template.canvas,
+                    view: activeView,
+                    paintSide,
+                    buttonColor,
+                    price,
+                    embroidery: embroideryActive ? { ...embroidery, price: Number(template.embroidery.price) || 0 } : null,
+                  });
+                }}
                 className="w-full max-w-[200px] rounded-sm bg-ink py-3 font-sans text-sm font-semibold uppercase tracking-wide text-cream transition hover:bg-ink-3"
               >
-                {actionLabel}
+                {hasFinalReview ? (activeView === "final" ? "Place Order" : "Review Final Design") : actionLabel}
               </button>
             ) : <span className={TYPE.label}>Preview only</span>}
           </div>

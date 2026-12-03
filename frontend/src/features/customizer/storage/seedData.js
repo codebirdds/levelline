@@ -236,8 +236,8 @@ export const blankTemplate = (productId) => ({
 const SUIT_WAISTCOAT_NODES = [
   { id: "waistcoat-model-base", name: "Waistcoat Model", image: "/customizer/model-base.png", x: 23, y: 8, width: 965, height: 1431, rotation: 0, visible: true, zIndex: 0, locked: true, fabric: null, view: "waistcoat", useVariants: false, imageVariants: [] },
   { id: "waistcoat-shirt-base", name: "Waistcoat Shirt Base", image: "/customizer/shirt-base.png", x: 388, y: 215, width: 229, height: 316, rotation: 0, visible: true, zIndex: 1, locked: true, fabric: null, view: "waistcoat", useVariants: false, imageVariants: [] },
-  { id: "waistcoat-single", name: "Single Breasted Waistcoat", image: "/customizer/waist-coat-single-bursted.png", x: 320, y: 225, width: 360, height: 620, crop: { type: "rect", x: 35.1, y: 12.6, w: 28.2, h: 34.3, feather: 0 }, rotation: 0, visible: false, zIndex: 2, locked: false, fabric: null, view: "waistcoat", useVariants: false, imageVariants: [] },
-  { id: "waistcoat-double", name: "Double Breasted Waistcoat", image: "/customizer/waist-coat-doouble-brusted.png", x: 320, y: 225, width: 360, height: 620, crop: { type: "rect", x: 35.1, y: 13.1, w: 28.9, h: 34.4, feather: 0 }, rotation: 0, visible: false, zIndex: 2, locked: false, fabric: null, view: "waistcoat", useVariants: false, imageVariants: [] },
+  { id: "waistcoat-single", name: "Single Breasted Waistcoat", image: "/customizer/waist-coat-single-bursted.png", x: 320, y: 225, width: 360, height: 620, crop: { type: "rect", x: 35.1, y: 12.6, w: 28.2, h: 34.3, feather: 0 }, rotation: 0, visible: false, zIndex: 2, locked: false, fabric: "main", view: "waistcoat", useVariants: false, imageVariants: [] },
+  { id: "waistcoat-double", name: "Double Breasted Waistcoat", image: "/customizer/waist-coat-doouble-brusted.png", x: 320, y: 225, width: 360, height: 620, crop: { type: "rect", x: 35.1, y: 13.1, w: 28.9, h: 34.4, feather: 0 }, rotation: 0, visible: false, zIndex: 2, locked: false, fabric: "main", view: "waistcoat", useVariants: false, imageVariants: [] },
 ];
 
 const SUIT_WAISTCOAT_SECTION = {
@@ -489,6 +489,9 @@ const SUIT_PAINT_STYLE_GROUP = {
     updates: {
       "paint-model-front": { type: "image", image: `/customizer/pant-front${number}.png` },
       "paint-model-back": { type: "image", image: `/customizer/pant-back${number}.png` },
+      "pants-front": { type: "both", image: `/customizer/pant-front${number}.png`, visible: true },
+      "pants-back": { type: "both", image: `/customizer/pant-back${number}.png`, visible: true },
+      "pants-waistcoat": { type: "both", image: `/customizer/pant-front${number}.png`, visible: true },
     },
   })),
 };
@@ -540,7 +543,7 @@ export function ensureSuitWaistcoatView(template) {
     ...nodes.map((item) => {
       if (item.view === "waistcoat" && (item.id === "waistcoat-single" || item.id === "waistcoat-double")) {
         const originalWaistcoat = SUIT_WAISTCOAT_NODES.find((node) => node.id === item.id);
-        return { ...item, image: originalWaistcoat.image, imageVariants: [], fabric: null, fabricBlend: undefined, useFabricTexture: false, visible: false, locked: false };
+        return { ...item, image: originalWaistcoat.image, imageVariants: [], fabric: "main", fabricBlend: undefined, useFabricTexture: true, visible: false, locked: false };
       }
       if (item.view !== "paint") return item;
       if (item.id.startsWith("paint-base-")) return { ...item, zIndex: 0 };
@@ -562,11 +565,57 @@ export function ensureSuitWaistcoatView(template) {
         ...(paintSide && { paintSide }),
         ...(item.id === "paint-model-front" && { name: "Front Paint Image" }),
         ...(item.id === "paint-model-back" && { name: "Back Paint Image" }),
+        ...(["paint-model-front", "paint-model-back"].includes(item.id) && { locked: false }),
         zIndex: Math.max(1, Number(item.zIndex) || 0),
       };
     }),
     ...missingPaintNodes.map((item) => JSON.parse(JSON.stringify(item))),
   ];
+  const paintFront = nodes.find((item) => item.id === "paint-model-front");
+  const paintBack = nodes.find((item) => item.id === "paint-model-back");
+  if (paintFront && paintBack) {
+    const frontPaintBase = nodes.find((item) => item.id === "paint-base-front") || SUIT_PAINT_BASE_NODES[0];
+    const backPaintBase = nodes.find((item) => item.id === "paint-base-back") || SUIT_PAINT_BASE_NODES[1];
+    const frontBase = nodes.find((item) => item.id === "model-base" && item.view === "front");
+    const backBase = nodes.find((item) => item.view === "back" && Number(item.zIndex) === 0) || nodes.find((item) => item.id === "paint-base-back");
+    const waistcoatBase = nodes.find((item) => item.id === "waistcoat-model-base");
+    const geometryFor = (paintNode, paintBase, base) => {
+      if (!base || !paintBase?.width || !paintBase?.height) {
+        return { x: paintNode.x, y: paintNode.y, width: paintNode.width, height: paintNode.height };
+      }
+      return {
+        x: Math.round(base.x + ((paintNode.x - paintBase.x) / paintBase.width) * base.width),
+        y: Math.round(base.y + ((paintNode.y - paintBase.y) / paintBase.height) * base.height),
+        width: Math.round((paintNode.width / paintBase.width) * base.width),
+        height: Math.round((paintNode.height / paintBase.height) * base.height),
+      };
+    };
+    const pantNode = (id, name, view, paintNode, paintBase, base) => ({
+      ...paintNode,
+      id,
+      name,
+      view,
+      paintSide: undefined,
+      ...geometryFor(paintNode, paintBase, base),
+      visible: true,
+      zIndex: 1.5,
+      locked: false,
+      fabric: "main",
+      useFabricTexture: true,
+    });
+    const paintViewNodes = [
+      pantNode("pants-front", "Front View Pants", "front", paintFront, frontPaintBase, frontBase),
+      pantNode("pants-back", "Back View Pants", "back", paintBack, backPaintBase, backBase),
+      pantNode("pants-waistcoat", "Waistcoat View Pants", "waistcoat", paintFront, frontPaintBase, waistcoatBase),
+    ];
+    const paintViewNodeIds = new Set(nodes.map((item) => item.id));
+    nodes = [
+      ...nodes.map((item) => paintViewNodes.some((paintNode) => paintNode.id === item.id)
+        ? { ...item, visible: true, locked: false, fabric: "main", useFabricTexture: true }
+        : item),
+      ...paintViewNodes.filter((item) => !paintViewNodeIds.has(item.id)),
+    ];
+  }
   const sections = (template.sections || [])
     .filter((section) => !["button-count", "button-color"].includes(section.id))
     .filter((section) => !["coat-middle-fabric", "coat-bottom-fabric"].includes(section.id))

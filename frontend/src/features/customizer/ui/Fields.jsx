@@ -6,7 +6,7 @@ import { toast } from "./toast.jsx";
 const fmt = (v) => String(Math.round((Number(v) || 0) * 10) / 10);
 
 /** Number input that stays editable while typing and re-syncs when the canvas changes the value. */
-export function NumField({ label, value, onChange, step = 1, min }) {
+export function NumField({ label, value, onChange, step = 1, min, disabled = false }) {
   const [text, setText] = useState(fmt(value));
   const focused = useRef(false);
   useEffect(() => { if (!focused.current) setText(fmt(value)); }, [value]);
@@ -17,8 +17,9 @@ export function NumField({ label, value, onChange, step = 1, min }) {
         type="number"
         step={step}
         min={min}
+        disabled={disabled}
         value={text}
-        className={inputCls}
+        className={`${inputCls} disabled:cursor-not-allowed disabled:opacity-50`}
         onFocus={() => { focused.current = true; }}
         onBlur={() => { focused.current = false; setText(fmt(value)); }}
         onChange={(e) => {

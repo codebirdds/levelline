@@ -157,7 +157,7 @@ export default function GarmentCanvas({
                 width: `${(node.width / canvas.width) * 100}%`,
                 height: `${(node.height / canvas.height) * 100}%`,
                 transform: `rotate(${node.rotation || 0}deg) scaleX(${node.flipX ? -1 : 1}) scaleY(${node.flipY ? -1 : 1})`,
-                zIndex: node.zIndex,
+                zIndex: active && canEditNode ? Math.max(Number(node.zIndex) || 0, 100) : node.zIndex,
                 cursor: !canEditNode ? "not-allowed" : (cropMode || extendMode) ? "default" : "move",
                 touchAction: active && canEditNode && !cropMode && !extendMode ? "none" : undefined,
                 outline: active && !cropMode && !extendMode ? "2px solid rgba(212,175,55,0.9)" : "none",
@@ -171,11 +171,11 @@ export default function GarmentCanvas({
   tint={node.tint}
   textureBoxRatio={node.width / node.height}
   textureSpace={{
-    x: node.x,
-    y: node.y,
+    x: node.fabricSpaceX ?? node.x,
+    y: node.fabricSpaceY ?? node.y,
     w: node.width,
     h: node.height,
-    canvasW: canvas.width,
+    canvasW: node.fabricCanvasW ?? canvas.width,
   }}
   renderFabric={renderFabric}
   pocketLayer={node.pocketLayer || node.id.startsWith("pocket-")}

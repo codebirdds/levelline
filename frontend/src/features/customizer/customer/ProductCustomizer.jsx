@@ -196,7 +196,7 @@ export default function ProductCustomizer() {
         selected_fabric_names: selectedFabricNames,
         selection_summary: selectionSummary,
         button_color: customization.buttonColor,
-        canvas: effectiveVersion.template.canvas,
+        canvas: customization.previewCanvas || effectiveVersion.template.canvas,
         view: customization.view || "product",
         paint_side: customization.paintSide,
         preview_nodes: previewNodes,

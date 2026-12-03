@@ -128,7 +128,7 @@ export default function CustomizerEditor() {
       const sel = selectionsForTarget(prev, live.current.preview, t);
       const baseNode = prev.nodes.find((node) => node.id === nodeId);
       const editsPocketGeometry = t.groupId === "coat-pocket-style" && baseNode?.pocketLayer
-        && ["x", "y", "width", "height", "rotation"].some((key) => Object.prototype.hasOwnProperty.call(fields, key));
+        && ["x", "y", "width", "height", "rotation", "zIndex", "visible"].some((key) => Object.prototype.hasOwnProperty.call(fields, key));
       if (editsPocketGeometry) {
         const selected = resolveGarment(prev, sel).selections;
         const lapelGroupId = selected["coat-style"] === "notch" ? "lapel-notch" : "lapel-shawl";
@@ -144,7 +144,7 @@ export default function CustomizerEditor() {
         return setPocketLayoutUpdate(prev, t.optionId, lapelKey, nodeId, { type: "position", ...patch });
       }
       const editsButtonGeometry = baseNode?.svgButton
-        && ["x", "y", "width", "height", "rotation"].some((key) => Object.prototype.hasOwnProperty.call(fields, key));
+        && ["x", "y", "width", "height", "rotation", "zIndex", "visible"].some((key) => Object.prototype.hasOwnProperty.call(fields, key));
       if (editsButtonGeometry) {
         const selected = resolveGarment(prev, sel).selections;
         const lapelGroupId = baseNode.buttonStyle === "single" ? "lapel-notch" : "lapel-shawl";
@@ -308,8 +308,17 @@ export default function CustomizerEditor() {
           {views.map(v => (
             <button key={v} onClick={() => {
               setActiveView(v);
-              const isCoatOption = ["coat-style", "lapel-notch", "lapel-shawl"].includes(target?.groupId);
-              if (isCoatOption && (v === "front" || v === "product")) {
+              if (target?.groupId === "paint-style") {
+                const paintNodeByView = {
+                  front: "pants-front",
+                  back: "pants-back",
+                  waistcoat: "pants-waistcoat",
+                  paint: `paint-model-${paintSide}`,
+                };
+                setSelectedId(paintNodeByView[v] ?? null);
+              } else if (target?.groupId === "waistcoat-style" && v === "waistcoat") {
+                setSelectedId(target.optionId === "single-breasted" ? "waistcoat-single" : target.optionId === "double-breasted" ? "waistcoat-double" : null);
+              } else if (["coat-style", "lapel-notch", "lapel-shawl"].includes(target?.groupId) && (v === "front" || v === "product")) {
                 setSelectedId(v === "product" ? "coat-product" : "coat-front");
               } else if (target?.groupId === "coat-pocket-style" && (v === "front" || v === "product")) {
                 setSelectedId(`pocket-${v}-left-1`);

@@ -17,6 +17,7 @@ export default function PatchPanel({ draft, target, baseline, resolved, selected
   if (!option) return null;
   const updates = option.updates || {};
   const node = draft.nodes.find((n) => n.id === selectedId);
+  const selectedNodeLocked = !!node && (option.lockedNodeIds?.includes(node.id) ?? false);
   const upd = node ? updates[node.id] : null;
   const type = upd?.type ?? "none";
   const eff = node && resolved.nodes.find((n) => n.id === node.id);
@@ -52,6 +53,16 @@ export default function PatchPanel({ draft, target, baseline, resolved, selected
             <input className={inputCls} value={option.name} onChange={(e) => edit((d) => updateOption(d, group.id, option.id, { name: e.target.value }))} /></label>
           <NumField label="Price +" value={option.priceDelta || 0} onChange={(v) => edit((d) => updateOption(d, group.id, option.id, { priceDelta: v }))} />
         </div>
+        {eff && (
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 rounded-sm border border-ink-4 bg-ink p-2.5">
+            <NumField label="Selected node layer (z)" value={eff.zIndex} disabled={selectedNodeLocked} onChange={(v) => applyLayout(node.id, { zIndex: Math.round(v) })} />
+            <label className={`mb-2 flex items-center gap-2 whitespace-nowrap font-sans text-sm ${selectedNodeLocked ? "text-subtle" : "text-cream"}`}>
+              <input type="checkbox" className="accent-gold" checked={!!eff.visible} disabled={selectedNodeLocked} onChange={(e) => applyLayout(node.id, { visible: e.target.checked })} />
+              Visible
+            </label>
+          </div>
+        )}
+        {selectedNodeLocked && eff && <p className="-mt-2 font-sans text-xs text-subtle">Unlock this node for the option to change its layer or visibility.</p>}
       </div>
 
       <ul className="max-h-[42%] shrink-0 overflow-y-auto border-b border-ink-4">
@@ -108,9 +119,7 @@ export default function PatchPanel({ draft, target, baseline, resolved, selected
                   <NumField label="Width" min={1} value={eff.width} onChange={(v) => applyLayout(node.id, { width: v })} />
                   <NumField label="Height" min={1} value={eff.height} onChange={(v) => applyLayout(node.id, { height: v })} />
                   <NumField label="Rotation " value={eff.rotation || 0} onChange={(v) => applyLayout(node.id, { rotation: v })} />
-                  {!pocketPositionEditing && <NumField label="Layer (z)" value={eff.zIndex} onChange={(v) => applyLayout(node.id, { zIndex: Math.round(v) })} />}
                 </div>
-                {!pocketPositionEditing && <label className="flex items-center gap-2 font-sans text-sm text-cream"><input type="checkbox" className="accent-gold" checked={eff.visible} onChange={(e) => applyLayout(node.id, { visible: e.target.checked })} /> Visible</label>}
               </>
             )}
             {type !== "none" && !buttonPositionEditing && !pocketPositionEditing && (
