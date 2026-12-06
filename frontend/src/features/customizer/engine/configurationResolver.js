@@ -50,6 +50,15 @@ export const getFabric = (t, id) => (t.fabrics ?? []).find((f) => f.id === id) ?
 export const defaultFabricId = (t) => getFabric(t, t.defaultFabricId)?.id ?? t.fabrics?.[0]?.id ?? null;
 export const normalizeFabricId = (t, id) => getFabric(t, id)?.id ?? defaultFabricId(t);
 
+export function getPocketLayoutKey(selections = {}) {
+  if (selections["collar-style"]) return `collar-style:${selections["collar-style"]}`;
+  const coatStyle = selections["coat-style"];
+  if (coatStyle === "notch") return selections["lapel-notch"] ? `lapel-notch:${selections["lapel-notch"]}` : null;
+  if (coatStyle === "shawl") return selections["lapel-shawl"] ? `lapel-shawl:${selections["lapel-shawl"]}` : null;
+  if (coatStyle === "mandarin") return "coat-style:mandarin";
+  return null;
+}
+
 function withTint(node, fabric) {
   if (!node.fabric || !fabric) return node;
   return {
@@ -116,11 +125,11 @@ export function resolveGarment(t, selections, { skipGroupId, skipButtonLayout = 
     }
   }
 
-  if (!skipPocketLayout && ["notch", "shawl"].includes(sel["coat-style"])) {
-    const lapelGroupId = sel["coat-style"] === "notch" ? "lapel-notch" : "lapel-shawl";
-    const lapelOptionId = sel[lapelGroupId];
-    const pocketOption = t.groups.find((group) => group.id === "coat-pocket-style")?.options.find((option) => option.id === sel["coat-pocket-style"]);
-    const pocketUpdates = pocketOption?.pocketLayouts?.[`${lapelGroupId}:${lapelOptionId}`] || {};
+  const pocketLayoutKey = getPocketLayoutKey(sel);
+  if (!skipPocketLayout && pocketLayoutKey) {
+    const pocketGroupId = sel["pocket-style"] ? "pocket-style" : "coat-pocket-style";
+    const pocketOption = t.groups.find((group) => group.id === pocketGroupId)?.options.find((option) => option.id === sel[pocketGroupId]);
+    const pocketUpdates = pocketOption?.pocketLayouts?.[pocketLayoutKey] || {};
     for (const [nodeId, update] of Object.entries(pocketUpdates)) {
       const node = state.get(nodeId);
       if (!node) { missing.push({ optionId: pocketOption.id, nodeId }); continue; }
@@ -155,6 +164,15 @@ export function resolveGarment(t, selections, { skipGroupId, skipButtonLayout = 
         owner.set(key, lapelOption.id);
       }
       state.set(nodeId, next);
+    }
+  }
+
+  // No Pocket is a final visibility choice. Keep later option patches from
+  // accidentally making either shirt pocket layer visible again.
+  if (sel["pocket-style"] === "no-pocket") {
+    for (const nodeId of ["pocket-front", "pocket-product"]) {
+      const node = state.get(nodeId);
+      if (node) state.set(nodeId, { ...node, visible: false });
     }
   }
 

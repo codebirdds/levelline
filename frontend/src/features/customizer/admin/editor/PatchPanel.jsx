@@ -1,11 +1,12 @@
 import { ImageField, NumField } from "../../ui/Fields.jsx";
 import { btnCls, iconBtn, inputCls, labelCls } from "../../ui/controls";
-import { touchesImage, touchesLayout, UPDATE_TYPES } from "../../engine/patchMerger.js";
+import { touchesImage, UPDATE_TYPES } from "../../engine/patchMerger.js";
+import { getPocketLayoutKey } from "../../engine/configurationResolver.js";
 import { setButtonLayoutUpdate, setPocketLayoutUpdate, setUpdateType, updateOption } from "./editorUtils.js";
 import Icon from "../../ui/Icon.jsx";
 
 const HELP = {
-  none: "No changes  this node stays exactly as in the base garment. Drag/resize it on the canvas, or pick a type, to start a patch.",
+  none: "No changes yet. Editing geometry, layer or visibility creates a position patch for this option.",
   image: "Replaces the image only. Geometry is preserved from the baseline.",
   position: "Changes geometry/visibility/layer only. The image is preserved. Only differences are saved.",
   both: "Replaces the image AND changes geometry. Only differences are saved.",
@@ -18,8 +19,6 @@ export default function PatchPanel({ draft, target, baseline, resolved, selected
   const updates = option.updates || {};
   const node = draft.nodes.find((n) => n.id === selectedId);
   const selectedNodeLocked = !!node && (option.lockedNodeIds?.includes(node.id) ?? false);
-  const upd = node ? updates[node.id] : null;
-  const type = upd?.type ?? "none";
   const eff = node && resolved.nodes.find((n) => n.id === node.id);
   const base = node && baseline.nodes.find((n) => n.id === node.id);
   const buttonLapelGroupId = node?.buttonStyle === "single" ? "lapel-notch" : "lapel-shawl";
@@ -32,11 +31,23 @@ export default function PatchPanel({ draft, target, baseline, resolved, selected
   const buttonLayoutUpdate = node?.svgButton && buttonLapelOption?.buttonLayouts?.[selectedCountOptionId]?.[node.id];
   const groupEditsButtonLayouts = ["coat-style", "lapel-notch", "lapel-shawl", "single-button-count", "double-button-count"].includes(group.id);
   const buttonPositionEditing = !!node?.svgButton && groupEditsButtonLayouts;
-  const pocketLapelGroupId = resolved.selections?.["coat-style"] === "notch" ? "lapel-notch" : "lapel-shawl";
-  const pocketLapelOptionId = resolved.selections?.[pocketLapelGroupId];
-  const pocketLapelKey = `${pocketLapelGroupId}:${pocketLapelOptionId}`;
-  const pocketLayoutUpdate = node?.pocketLayer && option.pocketLayouts?.[pocketLapelKey]?.[node.id];
-  const pocketPositionEditing = !!node?.pocketLayer && group.id === "coat-pocket-style";
+  const pocketLapelKey = getPocketLayoutKey(resolved.selections);
+  const shirtPocketLayoutNode = group.id === "pocket-style"
+    && ["pocket-front", "pocket-product", "body-front", "body-product"].includes(node?.id);
+  const pocketLayoutUpdate = (node?.pocketLayer || shirtPocketLayoutNode)
+    && pocketLapelKey && option.pocketLayouts?.[pocketLapelKey]?.[node.id];
+  const upd = node
+    ? (group.id === "pocket-style" && pocketLayoutUpdate?.image !== undefined ? pocketLayoutUpdate : updates[node.id])
+    : null;
+  const type = upd?.type ?? "none";
+  const pocketLayoutLabel = resolved.selections?.["collar-style"]
+    ? draft.groups.find((item) => item.id === "collar-style")?.options.find((item) => item.id === resolved.selections["collar-style"])?.name || "the selected collar"
+    : resolved.selections?.["coat-style"] === "mandarin"
+    ? "Mandarin style"
+    : resolved.selections?.[resolved.selections?.["coat-style"] === "notch" ? "lapel-notch" : "lapel-shawl"] || "the selected lapel";
+  const pocketPositionEditing = !!(node?.pocketLayer || shirtPocketLayoutNode)
+    && ["coat-pocket-style", "pocket-style"].includes(group.id)
+    && !(group.id === "pocket-style" && option.id === "no-pocket");
   const setType = (nodeId, t) => edit((d) => setUpdateType(d, group.id, option.id, nodeId, t));
 
   return (
@@ -82,7 +93,7 @@ export default function PatchPanel({ draft, target, baseline, resolved, selected
                 })}>
                 <Icon name={lockedForOption ? "lock" : "unlock"} />
               </button>
-              {(n.svgButton && groupEditsButtonLayouts) || (n.pocketLayer && group.id === "coat-pocket-style")
+              {(n.svgButton && groupEditsButtonLayouts) || ((n.pocketLayer || (group.id === "pocket-style" && ["pocket-front", "pocket-product", "body-front", "body-product"].includes(n.id))) && ["coat-pocket-style", "pocket-style"].includes(group.id) && !(group.id === "pocket-style" && option.id === "no-pocket"))
                 ? <span className="rounded-sm border border-ink-4 px-1.5 py-1 font-sans text-xs font-semibold uppercase text-gold">layout</span>
                 : <div className="flex overflow-hidden rounded-sm border border-ink-4" role="group" aria-label={`${n.name} update type`}>
                     {UPDATE_TYPES.map((u) => (
@@ -102,23 +113,23 @@ export default function PatchPanel({ draft, target, baseline, resolved, selected
           <>
             <p className="font-sans text-sm font-semibold text-cream">{node.name} <span className="ml-1 rounded-sm bg-ink-4 px-1.5 py-0.5 font-sans text-xs uppercase text-gold">{buttonPositionEditing || pocketPositionEditing ? "position" : type}</span></p>
             {pocketPositionEditing
-              ? <p className="rounded-sm border border-ink-4 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-subtle">This position is saved separately for {resolved.selections[pocketLapelGroupId] || "the selected lapel"}, for this pocket style and view.</p>
+              ? <p className="rounded-sm border border-ink-4 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-subtle">{resolved.selections?.["coat-style"] === "mandarin" ? "Mandarin pocket geometry is mirrored between the front and product views for this pocket style." : `This position is saved separately for ${pocketLayoutLabel}, for this pocket style and view.`}</p>
               : buttonPositionEditing
               ? <p className="rounded-sm border border-ink-4 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-subtle">Saved for {buttonLapelOption?.name || "the selected lapel"} + {buttonCountOption?.name || "the selected button count"}. Choose another lapel or count to edit its separate placement.</p>
               : <p className="font-sans text-xs leading-relaxed text-subtle">{HELP[type]}</p>}
-            {touchesImage(type) && !pocketPositionEditing && (
+            {touchesImage(type) && (!pocketPositionEditing || group.id === "pocket-style") && (
               <ImageField label="Replacement image" value={upd?.image === undefined ? "" : upd.image} onChange={(ref) => applyImage(node.id, ref)}>
                 {upd && "image" in upd && upd.image !== null && <button className={btnCls} onClick={() => applyImage(node.id, null)}>Clear image</button>}
               </ImageField>
             )}
-            {(touchesLayout(type) || buttonPositionEditing || pocketPositionEditing) && eff && (
+            {eff && (
               <>
                 <div className="grid grid-cols-2 gap-3">
-                  <NumField label="X" value={eff.x} onChange={(v) => applyLayout(node.id, { x: v })} />
-                  <NumField label="Y" value={eff.y} onChange={(v) => applyLayout(node.id, { y: v })} />
-                  <NumField label="Width" min={1} value={eff.width} onChange={(v) => applyLayout(node.id, { width: v })} />
-                  <NumField label="Height" min={1} value={eff.height} onChange={(v) => applyLayout(node.id, { height: v })} />
-                  <NumField label="Rotation " value={eff.rotation || 0} onChange={(v) => applyLayout(node.id, { rotation: v })} />
+                  <NumField label="X" value={eff.x} disabled={selectedNodeLocked} onChange={(v) => applyLayout(node.id, { x: v })} />
+                  <NumField label="Y" value={eff.y} disabled={selectedNodeLocked} onChange={(v) => applyLayout(node.id, { y: v })} />
+                  <NumField label="Width" min={1} value={eff.width} disabled={selectedNodeLocked} onChange={(v) => applyLayout(node.id, { width: v })} />
+                  <NumField label="Height" min={1} value={eff.height} disabled={selectedNodeLocked} onChange={(v) => applyLayout(node.id, { height: v })} />
+                  <NumField label="Rotation " value={eff.rotation || 0} disabled={selectedNodeLocked} onChange={(v) => applyLayout(node.id, { rotation: v })} />
                 </div>
               </>
             )}
@@ -136,11 +147,18 @@ export default function PatchPanel({ draft, target, baseline, resolved, selected
                 <button className={`${btnCls} mt-2`} onClick={() => edit((d) => setButtonLayoutUpdate(d, buttonLapelGroupId, selectedLapelOptionId, selectedCountOptionId, node.id, null))}>Reset this button position</button>
               </div>
             )}
-            {pocketPositionEditing && pocketLayoutUpdate && (
+        {pocketPositionEditing && pocketLayoutUpdate && (
               <div>
                 <span className={labelCls}>Saved pocket position</span>
                 <pre className="max-h-40 overflow-auto rounded-sm bg-ink p-2 font-mono text-xs text-cream/80">{JSON.stringify(pocketLayoutUpdate, null, 1)}</pre>
-                <button className={`${btnCls} mt-2`} onClick={() => edit((d) => setPocketLayoutUpdate(d, option.id, pocketLapelKey, node.id, null))}>Reset this pocket position</button>
+                <button className={`${btnCls} mt-2`} onClick={() => edit((d) => setPocketLayoutUpdate(
+                  d,
+                  option.id,
+                  pocketLapelKey,
+                  node.id,
+                  pocketLayoutUpdate.image !== undefined ? { type: "image", image: pocketLayoutUpdate.image } : null,
+                  group.id,
+                ))}>Reset this pocket position</button>
               </div>
             )}
             {base && type !== "none" && !pocketPositionEditing && <p className="font-sans text-xs text-subtle">Baseline: x {Math.round(base.x)}, y {Math.round(base.y)}, {Math.round(base.width)}{Math.round(base.height)}</p>}

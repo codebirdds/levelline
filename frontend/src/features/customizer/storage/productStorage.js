@@ -1,5 +1,5 @@
 import { read, write, remove, clearNamespace, uid, slug, clone, stableStringify, SCHEMA_VERSION, StorageError } from "./storageCore.js";
-import { buildSeed, PRESETS, ensureSuitWaistcoatView } from "./seedData.js";
+import { buildSeed, PRESETS, ensureSuitWaistcoatView, ensureTrouserPaintView, ensureRealFrontShirtPocketBodyEditable, ensureShirtPantsOverlay } from "./seedData.js";
 import { validateTemplate } from "../engine/configurationValidator.js";
 import { assetExists, assetMeta } from "./assetStorage.js";
 
@@ -8,8 +8,36 @@ function init() {
   if (ready) return;
   ready = true;
   const meta = read("meta");
-  if (meta?.schema === SCHEMA_VERSION && read("products")) return;
+  if (meta?.schema === SCHEMA_VERSION && read("products")) {
+    ensureTrouserDemoProduct();
+    return;
+  }
   seed();
+}
+
+function ensureTrouserDemoProduct() {
+  const productId = "custom-trousers";
+  const existingProducts = read("products", []);
+  if (existingProducts.some((product) => product.id === productId)) return;
+
+  const now = new Date().toISOString();
+  const versionId = `ver_${productId}_1`;
+  const template = PRESETS.trousers.build(productId, "charcoal");
+  const version = { id: versionId, productId, number: 1, publishedAt: now, template: clone(template) };
+  write("drafts", { ...read("drafts", {}), [productId]: template });
+  write("versions", { ...read("versions", {}), [versionId]: version });
+  write("products", [...existingProducts, {
+    id: productId,
+    name: "Customized Trousers",
+    description: "Custom trousers with front and back paint views.",
+    category: "Trousers",
+    basePrice: 8000,
+    status: "published",
+    publishedVersionId: versionId,
+    hasFlatView: false,
+    createdAt: now,
+    updatedAt: now,
+  }]);
 }
 function seed() {
   clearNamespace();
@@ -29,13 +57,17 @@ export const listPublishedProducts = () => products().filter((p) => p.status ===
 export const getProduct = (id) => products().find((p) => p.id === id) ?? null;
 export const getDraft = (id) => {
   const template = drafts()[id] ?? null;
-  return id === "custom-suit" ? ensureSuitWaistcoatView(template) : template;
+  if (id === "custom-suit") return ensureSuitWaistcoatView(template);
+  return ensureRealFrontShirtPocketBodyEditable(ensureShirtPantsOverlay(ensureTrouserPaintView(template)));
 };
 export const getVersion = (versionId) => {
   const version = versions()[versionId] ?? null;
-  return version?.productId === "custom-suit"
-    ? { ...version, template: ensureSuitWaistcoatView(version.template) }
-    : version;
+  if (!version) return version;
+  if (version.productId === "custom-suit") return { ...version, template: ensureSuitWaistcoatView(version.template) };
+  return {
+    ...version,
+    template: ensureRealFrontShirtPocketBodyEditable(ensureShirtPantsOverlay(ensureTrouserPaintView(version.template))),
+  };
 };
 export const getPublished = (productId) => {
   const p = getProduct(productId);

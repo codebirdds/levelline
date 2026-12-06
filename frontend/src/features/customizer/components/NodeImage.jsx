@@ -21,6 +21,7 @@ export default function NodeImage({
   textureSpace = null,
   pocketLayer = false,
   renderFabric = true,
+  debugLabel = "unknown node",
 }) {
   const rawId = useId().replace(/[:]/g, "");
   const maskId = `mk-${rawId}`;
@@ -132,16 +133,18 @@ export default function NodeImage({
   const spaceKey = textureSpace
     ? [textureSpace.x, textureSpace.y, textureSpace.w, textureSpace.h, textureSpace.canvasW].join("|")
     : "";
-  const [fabricUrl, setFabricUrl] = useState(null);
+  const [fabricResult, setFabricResult] = useState(null);
   const [fabricFailed, setFabricFailed] = useState(false);
+  const renderKey = [resolved, tex, textureTile, mirrorTex, pocketLayer, spaceKey].join("|");
 
   useEffect(() => {
     if (!canRenderFabric) {
-      setFabricUrl(null);
+      setFabricResult(null);
       setFabricFailed(false);
       return undefined;
     }
     let cancelled = false;
+    const startedAt = performance.now();
     setFabricFailed(false);
     renderFabricImage({
       garmentSrc: resolved,
@@ -152,12 +155,13 @@ export default function NodeImage({
       space: textureSpace,
     })
       .then((url) => {
-        if (!cancelled) setFabricUrl(url);
+        if (!cancelled) {
+          setFabricResult({ key: renderKey, url });
+        }
       })
       .catch((error) => {
         console.warn("Fabric render failed (CORS check karo):", error);
         if (!cancelled) {
-          setFabricUrl(null);
           setFabricFailed(true);
         }
       });
@@ -165,11 +169,12 @@ export default function NodeImage({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canRenderFabric, resolved, tex, textureTile, mirrorTex, pocketLayer, spaceKey]);
+  }, [canRenderFabric, renderKey]);
 
-  const usingRenderedFabric = canRenderFabric && !fabricFailed;
+  const usingRenderedFabric = canRenderFabric && !fabricFailed && !!fabricResult;
+  const fabricPending = canRenderFabric && !fabricFailed && fabricResult?.key !== renderKey;
   const showLegacyTint = !!tint && !usingRenderedFabric;
-  const garmentHref = usingRenderedFabric && fabricUrl ? fabricUrl : resolved;
+  const garmentHref = usingRenderedFabric ? fabricResult.url : resolved;
 
   if (svgButton) {
     return (
@@ -246,7 +251,14 @@ export default function NodeImage({
       <svg
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
-        style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
+        style={{
+          position: "absolute",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+          filter: fabricPending ? "blur(3px)" : undefined,
+          transition: "filter 160ms ease-out",
+        }}
       >
         <defs>
           {!isFull && (
@@ -339,6 +351,15 @@ export default function NodeImage({
           </g>
         )}
       </svg>
+      {fabricPending && (
+        <div
+          className="absolute inset-0 flex items-center justify-center bg-white/20 backdrop-blur-[1px]"
+          role="progressbar"
+          aria-label="Updating garment preview"
+        >
+          <span className="size-3 animate-spin rounded-full border-2 border-white/70 border-t-ink/80 shadow-sm" />
+        </div>
+      )}
     </div>
   );
 }

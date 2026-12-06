@@ -136,8 +136,8 @@ export function setButtonLayoutUpdate(d, groupId, optionId, countOptionId, nodeI
   }));
 }
 
-export function setPocketLayoutUpdate(d, optionId, lapelKey, nodeId, update) {
-  return mapGroup(d, "coat-pocket-style", (g) => ({
+export function setPocketLayoutUpdate(d, optionId, lapelKey, nodeId, update, groupId = "coat-pocket-style") {
+  return mapGroup(d, groupId, (g) => ({
     ...g,
     options: g.options.map((o) => {
       if (o.id !== optionId) return o;

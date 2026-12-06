@@ -6,10 +6,11 @@ export default function OptionThumb({ template, selections, groupId, optionId, f
   const nodes = useMemo(() => {
     const resolved = resolveGarment(template, { ...selections, [groupId]: optionId }, { fabricId });
     // 👈 Yahan hum filter laga rahe hain taaki sirf active view wale nodes dikhein
-    return resolved.nodes.filter(n =>
+    const visibleNodes = resolved.nodes.filter(n =>
       (n.view || "front") === view &&
       (view !== "paint" || !n.paintSide || n.paintSide === paintSide)
     );
+    return visibleNodes;
   }, [template, selections, groupId, optionId, fabricId, view, paintSide]);
 
   return (

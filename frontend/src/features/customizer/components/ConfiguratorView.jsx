@@ -56,7 +56,9 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
 
   const hasWaistcoatView = template.nodes.some((node) => node.view === "waistcoat");
   const hasFinalReview = template.productId === "custom-suit" && hasWaistcoatView;
-  const views = ["product", "front", "back", ...(product.hasFlatView ? ["paint"] : []), ...(hasWaistcoatView ? ["waistcoat"] : []), ...(hasFinalReview ? ["final"] : [])];
+  const views = template.viewMode === "paint-only"
+    ? ["paint"]
+    : ["product", "front", "back", ...(product.hasFlatView ? ["paint"] : []), ...(hasWaistcoatView ? ["waistcoat"] : []), ...(hasFinalReview ? ["final"] : [])];
   const [viewIndex, setViewIndex] = useState(0);
   const [paintSide, setPaintSide] = useState("front");
 
@@ -168,7 +170,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
     const coatStyle = resolved.selections["coat-style"];
     return sections.filter(s =>
       (!s.views || s.views.includes(activeView)) &&
-      (s.id !== "pocket-customization" || coatStyle === "notch" || coatStyle === "shawl") &&
+      (s.id !== "pocket-customization" || coatStyle === "notch" || coatStyle === "shawl" || coatStyle === "mandarin") &&
       (!(s.id === "button-count" || s.id === "button-color") || coatStyle === "notch" || coatStyle === "shawl")
     );
   }, [sections, activeView, resolved.selections]);
@@ -431,12 +433,15 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
         </div>
 
         {activeView === "paint" && (
-          <div className="absolute left-4 top-4 z-20 flex items-center gap-1 rounded-full border border-border bg-white/90 p-1 shadow-md backdrop-blur-sm lg:left-8 lg:top-8" aria-label="Paint side">
-            {["front", "back"].map((side) => (
-              <button key={side} type="button" onClick={() => setPaintSide(side)} aria-pressed={paintSide === side} className={`rounded-full px-3 py-1.5 font-sans text-xs font-semibold capitalize transition ${paintSide === side ? "bg-ink text-cream" : "text-[#6b6b6b] hover:text-ink"}`}>
-                {side}
-              </button>
-            ))}
+          <div className="absolute left-4 top-4 z-20 flex items-center gap-2 rounded-full border border-border bg-white/90 p-1 shadow-md backdrop-blur-sm lg:left-8 lg:top-8" aria-label="Paint view controls">
+            {template.viewMode === "paint-only" && <span className="pl-2 font-sans text-[10px] font-semibold uppercase tracking-wide text-ink">Paint View</span>}
+            <div className="flex items-center gap-1">
+              {["front", "back"].map((side) => (
+                <button key={side} type="button" onClick={() => setPaintSide(side)} aria-pressed={paintSide === side} className={`rounded-full px-3 py-1.5 font-sans text-xs font-semibold capitalize transition ${paintSide === side ? "bg-ink text-cream" : "text-[#6b6b6b] hover:text-ink"}`}>
+                  {side}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 

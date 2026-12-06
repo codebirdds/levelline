@@ -17,7 +17,7 @@ import { ConfirmModal, Modal } from "../../ui/Modal.jsx";
 import { ToastHost, toast } from "../../ui/toast.jsx";
 import { btnCls, btnGold, inputCls, labelCls } from "../../ui/controls";
 import { useStored } from "../../hooks/useStorage.js";
-import { resolveGarment, defaultSelections } from "../../engine/configurationResolver.js";
+import { getPocketLayoutKey, resolveGarment, defaultSelections } from "../../engine/configurationResolver.js";
 import { validateTemplate } from "../../engine/configurationValidator.js";
 import { buildLayoutPatch, touchesImage } from "../../engine/patchMerger.js";
 import { flattenCrop, extendCanvas } from "../../engine/extendImage.js";
@@ -49,7 +49,7 @@ export default function CustomizerEditor() {
 
   const [draft, setDraft] = useState(() => getDraft(productId));
   const [dirty, setDirty] = useState(false);
-  const [activeView, setActiveView] = useState("product");
+  const [activeView, setActiveView] = useState(() => draft?.viewMode === "paint-only" ? "paint" : "product");
   const [paintSide, setPaintSide] = useState("front");
   const [selectedId, setSelectedId] = useState(null);
   const [target, setTarget] = useState(null);
@@ -66,7 +66,9 @@ export default function CustomizerEditor() {
   const [eraseFor, setEraseFor] = useState(null);
   const areaRef = useRef(null);
 
-  const views = ["product", "front", "back", ...(product?.hasFlatView ? ["paint"] : []), ...(draft?.nodes.some((node) => node.view === "waistcoat") ? ["waistcoat"] : [])];
+  const views = draft?.viewMode === "paint-only"
+    ? ["paint"]
+    : ["product", "front", "back", ...(product?.hasFlatView ? ["paint"] : []), ...(draft?.nodes.some((node) => node.view === "waistcoat") ? ["waistcoat"] : [])];
 
   const live = useRef({});
   live.current = { target, preview, draft, selectedId, activeView };
@@ -127,21 +129,48 @@ export default function CustomizerEditor() {
       if (targetOption?.lockedNodeIds?.includes(nodeId)) return prev;
       const sel = selectionsForTarget(prev, live.current.preview, t);
       const baseNode = prev.nodes.find((node) => node.id === nodeId);
-      const editsPocketGeometry = t.groupId === "coat-pocket-style" && baseNode?.pocketLayer
+      const shirtPocketLayoutNode = t.groupId === "pocket-style"
+        && ["pocket-front", "pocket-product", "body-front", "body-product"].includes(nodeId);
+      const editsPocketGeometry = ["coat-pocket-style", "pocket-style"].includes(t.groupId)
+        && !(t.groupId === "pocket-style" && t.optionId === "no-pocket")
+        && (baseNode?.pocketLayer || shirtPocketLayoutNode)
         && ["x", "y", "width", "height", "rotation", "zIndex", "visible"].some((key) => Object.prototype.hasOwnProperty.call(fields, key));
       if (editsPocketGeometry) {
         const selected = resolveGarment(prev, sel).selections;
-        const lapelGroupId = selected["coat-style"] === "notch" ? "lapel-notch" : "lapel-shawl";
-        const lapelOptionId = selected[lapelGroupId] ?? prev.groups.find((group) => group.id === lapelGroupId)?.defaultOptionId;
-        if (!lapelOptionId) return prev;
-        const lapelKey = `${lapelGroupId}:${lapelOptionId}`;
-        const eff = resolveGarment(prev, selected).nodes.find((node) => node.id === nodeId);
-        const base = resolveGarment(prev, selected, { skipPocketLayout: true }).nodes.find((node) => node.id === nodeId);
+        const lapelKey = getPocketLayoutKey(selected);
+        if (!lapelKey) return prev;
+        const resolvedLayout = resolveGarment(prev, selected);
+        const resolvedBase = resolveGarment(prev, selected, { skipPocketLayout: true });
+        const eff = resolvedLayout.nodes.find((node) => node.id === nodeId);
+        const base = resolvedBase.nodes.find((node) => node.id === nodeId);
         if (!eff || !base) return prev;
         const patch = buildLayoutPatch(base, { ...eff, ...fields });
         const saved = prev.groups.find((group) => group.id === t.groupId)?.options.find((option) => option.id === t.optionId)?.pocketLayouts?.[lapelKey]?.[nodeId];
-        if (!Object.keys(patch).length) return saved ? setPocketLayoutUpdate(prev, t.optionId, lapelKey, nodeId, null) : prev;
-        return setPocketLayoutUpdate(prev, t.optionId, lapelKey, nodeId, { type: "position", ...patch });
+        let next = !Object.keys(patch).length
+          ? (saved
+            ? setPocketLayoutUpdate(prev, t.optionId, lapelKey, nodeId, saved.image !== undefined ? { type: "image", image: saved.image } : null, t.groupId)
+            : prev)
+          : setPocketLayoutUpdate(prev, t.optionId, lapelKey, nodeId, {
+            ...(saved?.image !== undefined ? { type: "both", image: saved.image } : { type: "position" }),
+            ...patch,
+          }, t.groupId);
+
+        if (t.groupId === "coat-pocket-style" && selected["coat-style"] === "mandarin" && (nodeId.startsWith("pocket-front-") || nodeId.startsWith("pocket-product-"))) {
+          const counterpartId = nodeId.startsWith("pocket-front-")
+            ? nodeId.replace("pocket-front-", "pocket-product-")
+            : nodeId.replace("pocket-product-", "pocket-front-");
+          const counterpart = resolvedLayout.nodes.find((node) => node.id === counterpartId);
+          const counterpartBase = resolvedBase.nodes.find((node) => node.id === counterpartId);
+          if (counterpart && counterpartBase) {
+            const counterpartPatch = buildLayoutPatch(counterpartBase, { ...counterpart, ...fields });
+            const counterpartSaved = next.groups.find((group) => group.id === t.groupId)
+              ?.options.find((option) => option.id === t.optionId)?.pocketLayouts?.[lapelKey]?.[counterpartId];
+            next = !Object.keys(counterpartPatch).length
+              ? (counterpartSaved ? setPocketLayoutUpdate(next, t.optionId, lapelKey, counterpartId, null, t.groupId) : next)
+              : setPocketLayoutUpdate(next, t.optionId, lapelKey, counterpartId, { type: "position", ...counterpartPatch }, t.groupId);
+          }
+        }
+        return next;
       }
       const editsButtonGeometry = baseNode?.svgButton
         && ["x", "y", "width", "height", "rotation", "zIndex", "visible"].some((key) => Object.prototype.hasOwnProperty.call(fields, key));
@@ -197,6 +226,15 @@ export default function CustomizerEditor() {
     setDraft((prev) => {
       const t = live.current.target;
       if (!t) return updateNode(prev, nodeId, { image: ref });
+      if (t.groupId === "pocket-style" && t.optionId !== "no-pocket"
+        && prev.nodes.find((node) => node.id === nodeId)?.pocketLayer) {
+        const selected = resolveGarment(prev, selectionsForTarget(prev, live.current.preview, t)).selections;
+        const layoutKey = getPocketLayoutKey(selected);
+        if (!layoutKey) return prev;
+        const option = prev.groups.find((group) => group.id === t.groupId)?.options.find((item) => item.id === t.optionId);
+        const current = option?.pocketLayouts?.[layoutKey]?.[nodeId] || {};
+        return setPocketLayoutUpdate(prev, t.optionId, layoutKey, nodeId, { ...current, type: "both", image: ref }, t.groupId);
+      }
       const cur = prev.groups.find((g) => g.id === t.groupId)?.options.find((o) => o.id === t.optionId)?.updates?.[nodeId];
       const type = !cur || cur.type === "none" ? "image" : cur.type === "position" ? "both" : cur.type;
       return setNodeUpdate(prev, t.groupId, t.optionId, nodeId, { ...(cur || {}), type, image: ref });
@@ -320,8 +358,8 @@ export default function CustomizerEditor() {
                 setSelectedId(target.optionId === "single-breasted" ? "waistcoat-single" : target.optionId === "double-breasted" ? "waistcoat-double" : null);
               } else if (["coat-style", "lapel-notch", "lapel-shawl"].includes(target?.groupId) && (v === "front" || v === "product")) {
                 setSelectedId(v === "product" ? "coat-product" : "coat-front");
-              } else if (target?.groupId === "coat-pocket-style" && (v === "front" || v === "product")) {
-                setSelectedId(`pocket-${v}-left-1`);
+              } else if (["coat-pocket-style", "pocket-style"].includes(target?.groupId) && (v === "front" || v === "product")) {
+                setSelectedId(target.groupId === "pocket-style" ? `pocket-${v}` : `pocket-${v}-left-1`);
               } else if (["single-button-count", "double-button-count"].includes(target?.groupId) && (v === "front" || v === "product")) {
                 const style = target.groupId === "single-button-count" ? "single" : "double";
                 const count = target.optionId.includes("6") ? 6 : target.optionId.includes("4") ? 4 : target.optionId.includes("2") ? 2 : 1;
@@ -387,6 +425,10 @@ export default function CustomizerEditor() {
               if (t?.groupId === "coat-pocket-style") {
                 setActiveView("front");
                 setSelectedId("pocket-front-left-1");
+              }
+              if (t?.groupId === "pocket-style") {
+                setActiveView("front");
+                setSelectedId("pocket-front");
               }
               if (t?.groupId === "waistcoat-style") {
                 setActiveView("waistcoat");
