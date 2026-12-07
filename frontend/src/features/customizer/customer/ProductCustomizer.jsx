@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useRazorpay } from "react-razorpay";
 import ConfiguratorView from "../components/ConfiguratorView.jsx";
+import CustomizerCanvasLoader from "./CustomizerCanvasLoader.jsx";
 import SectionHeading from "../../../components/common/SectionHeading";
 import PillButton from "../../../components/common/PillButton";
 import Modal from "../../../components/common/Modal";
@@ -21,6 +22,8 @@ import { formatCurrency } from "../../../utils/formatCurrency";
 const CATEGORY_BY_PRODUCT_ID = {
   "custom-suit": "Customized Suit",
   "real-front-shirt": "Customized Shirts",
+  "custom-trousers": "Customized Trousers",
+  "custom-waistcoat": "Customized Waist Coat",
 };
 
 const fabricIdFor = (fabric) => `custom-fabric-${fabric.id}`;
@@ -37,6 +40,7 @@ const backendFabricOption = (fabric) => ({
   image: fabric.image,
   texture: fabric.texture,
   tile: Number(fabric.tile) || 0.14, // ek swatch = canvas width ka 14%
+  waistcoatPrice: fabric.waistcoat_price == null ? 0 : Number(fabric.waistcoat_price) || 0,
   mirror: true,                      // seamless repeat
   blend: "multiply",
   color: null,                       // IMPORTANT: color null hi rakho
@@ -126,12 +130,20 @@ export default function ProductCustomizer() {
   const productWithCategoryPrice = useMemo(() => category && product ? {
     ...product,
     basePrice: Number(category.price),
+    categoryName: category.name,
   } : product, [category, product]);
 
   const selectedBackendFabric = (selectedId) => {
     const match = /^custom-fabric-(\d+)$/.exec(String(selectedId || ""));
     return match ? fabrics.find((fabric) => Number(fabric.id) === Number(match[1])) : null;
   };
+
+  const pendingFabric = selectedBackendFabric(pendingCustomization?.fabricId);
+  const pendingStandaloneWaistcoat = category?.name === "Customized Waist Coat";
+  const pendingHasWaistcoat = pendingStandaloneWaistcoat || (productId === "custom-suit"
+    && ["single-breasted", "double-breasted"].includes(pendingCustomization?.selections?.["waistcoat-style"]));
+  const pendingWaistcoatPrice = pendingHasWaistcoat ? Number(pendingFabric?.waistcoat_price) || 0 : 0;
+  const pendingOrderTotal = (Number(category?.price) || 0) + (Number(pendingFabric?.price) || 0) + pendingWaistcoatPrice;
 
   const placeCustomOrder = async () => {
     if (!pendingCustomization || !address?.id || !confirmed || submitting || !category) return;
@@ -143,8 +155,12 @@ export default function ProductCustomizer() {
 
     const categoryPrice = Number(category.price) || 0;
     const fabricPrice = Number(fabric.price) || 0;
-    const totalAmount = Number((categoryPrice + fabricPrice).toFixed(2));
     const customization = pendingCustomization;
+    const isStandaloneWaistcoat = category.name === "Customized Waist Coat";
+    const hasSuitWaistcoat = productId === "custom-suit"
+      && ["single-breasted", "double-breasted"].includes(customization.selections?.["waistcoat-style"]);
+    const waistcoatPrice = isStandaloneWaistcoat || hasSuitWaistcoat ? Number(fabric.waistcoat_price) || 0 : 0;
+    const totalAmount = Number((categoryPrice + fabricPrice + waistcoatPrice).toFixed(2));
     const toBackendFabricId = (id) => selectedBackendFabric(id)?.id ?? null;
     const selectedFabrics = {
       main: fabric.id,
@@ -202,6 +218,8 @@ export default function ProductCustomizer() {
       fabric_name: fabric.name,
       fabric_image: fabric.image,
       fabric_price: fabricPrice,
+      waistcoat_price: waistcoatPrice,
+      waistcoat_addon_total: waistcoatPrice,
       unit_price: totalAmount,
       subtotal: totalAmount,
       quantity: 1,
@@ -298,7 +316,14 @@ export default function ProductCustomizer() {
     );
   }
   if (!customDataLoaded) {
-    return <main className="min-h-[70vh] bg-page px-5 py-24 text-center"><SectionHeading title="Loading custom fabrics" subtitle="Getting the latest fabric options and prices." /></main>;
+    const canvas = version.template.canvas;
+    return (
+      <main className="flex min-h-[calc(100dvh-80px)] items-center justify-center bg-[#f7f6f3] px-4 py-8">
+        <div className="relative h-[min(76vh,760px)] max-w-[86vw] overflow-hidden rounded-sm bg-white shadow-sm" style={{ width: "auto", aspectRatio: `${canvas.width} / ${canvas.height}` }}>
+          <CustomizerCanvasLoader label="Loading your fabrics" />
+        </div>
+      </main>
+    );
   }
   if (customDataError && CATEGORY_BY_PRODUCT_ID[productId]) {
     return <main className="min-h-[70vh] bg-page px-5 py-24 text-center"><SectionHeading title="Customizer unavailable" subtitle={customDataError} /><PillButton href="/customize" className="mt-8">Browse garments</PillButton></main>;
@@ -329,7 +354,7 @@ export default function ProductCustomizer() {
           <>
             <button type="button" onClick={() => setOrderOpen(false)} disabled={submitting} className="h-10 border border-[#414141] px-4 font-sans text-xs font-medium uppercase tracking-wide text-[#414141] disabled:opacity-50">Cancel</button>
             <button type="button" onClick={placeCustomOrder} disabled={!address?.id || !confirmed || submitting} className="h-10 bg-ink px-5 font-sans text-xs font-medium uppercase tracking-wide text-cream disabled:cursor-not-allowed disabled:opacity-50">
-              {submitting ? "Processing…" : `${paymentMethod === "cod" ? "Place COD order" : "Pay"} · ${formatCurrency((Number(category?.price) || 0) + (Number(selectedBackendFabric(pendingCustomization?.fabricId)?.price) || 0))}`}
+              {submitting ? "Processing…" : `${paymentMethod === "cod" ? "Place COD order" : "Pay"} · ${formatCurrency(pendingOrderTotal)}`}
             </button>
           </>
         )}
@@ -351,8 +376,8 @@ export default function ProductCustomizer() {
             </div>
           </div>
           <div className="flex items-center justify-between border-t border-border pt-3 font-sans text-sm">
-            <span>Category + selected fabric</span>
-            <strong>{formatCurrency((Number(category?.price) || 0) + (Number(selectedBackendFabric(pendingCustomization?.fabricId)?.price) || 0))}</strong>
+            <span>{pendingWaistcoatPrice ? "Category + fabric + waistcoat" : "Category + selected fabric"}</span>
+            <strong>{formatCurrency(pendingOrderTotal)}</strong>
           </div>
           <label className="flex cursor-pointer items-start gap-2 text-xs text-[#414141]">
             <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="mt-0.5" />

@@ -376,7 +376,14 @@ class OrderService {
                     throw createHttpError('Selected fabric is not available for this garment category');
                 }
 
-                const unitPrice = Number(category.price) + Number(fabric.price);
+                const waistcoatSelection = item.customizer?.selections?.['waistcoat-style'];
+                const isStandaloneWaistcoat = category.name === 'Customized Waist Coat';
+                const hasSuitWaistcoat = category.name === 'Customized Suit'
+                    && ['single-breasted', 'double-breasted'].includes(waistcoatSelection);
+                const waistcoatPrice = isStandaloneWaistcoat || hasSuitWaistcoat
+                    ? (Number(fabric.waistcoat_price) || 0)
+                    : 0;
+                const unitPrice = Number(category.price) + Number(fabric.price) + waistcoatPrice;
                 const subtotal = Number((unitPrice * quantity).toFixed(2));
                 totalAmount += subtotal;
                 orderItems.push({
@@ -389,6 +396,8 @@ class OrderService {
                     fabric_name: fabric.name,
                     fabric_image: fabric.image,
                     fabric_price: Number(fabric.price),
+                    waistcoat_price: waistcoatPrice,
+                    waistcoat_addon_total: waistcoatPrice,
                     quantity,
                     unit_price: unitPrice,
                     subtotal,

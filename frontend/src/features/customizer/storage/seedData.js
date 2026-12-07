@@ -1981,7 +1981,23 @@ function getSuitPaintReference() {
 
 export function ensureTrouserPaintView(template) {
   if (!template || !(template.nodes || []).some((item) => ["left-leg", "right-leg", "product-leg"].includes(item.id))) return template;
-  if (template.trouserPaintViewMigration === "suit-paint-v2") return template;
+
+  const withFabricSection = (sections) => {
+    const existingFabricSection = sections.find((section) => section.id === "fabric" || section.kind === "fabric");
+    const fabricSection = {
+      ...(existingFabricSection || { id: "fabric", title: "Fabric", kind: "fabric" }),
+      views: ["paint"],
+    };
+    return [fabricSection, ...sections.filter((section) => section !== existingFabricSection)];
+  };
+
+  if (template.trouserPaintViewMigration === "suit-paint-v2") {
+    const sections = withFabricSection(template.sections || []);
+    const alreadyHasFabricSection = template.sections?.some((section) =>
+      (section.id === "fabric" || section.kind === "fabric") && section.views?.includes("paint")
+    );
+    return alreadyHasFabricSection ? template : { ...template, sections };
+  }
 
   const suitPaint = getSuitPaintReference();
   const paintNodes = suitPaint.nodes;
@@ -2005,7 +2021,7 @@ export function ensureTrouserPaintView(template) {
     ...(template.groups || []).filter((item) => item.id !== "paint-style"),
     JSON.parse(JSON.stringify(trouserPaintStyle)),
   ];
-  const sections = JSON.parse(JSON.stringify(suitPaint.sections));
+  const sections = withFabricSection(JSON.parse(JSON.stringify(suitPaint.sections)));
 
   return {
     ...template,

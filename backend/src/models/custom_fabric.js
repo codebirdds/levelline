@@ -31,6 +31,12 @@ module.exports = (sequelize, DataTypes) => {
                 defaultValue: 0.00
             },
 
+            waistcoat_price: {
+                type: DataTypes.DECIMAL(10, 2),
+                allowNull: true,
+                defaultValue: null
+            },
+
             category_id: {
                 type: DataTypes.JSON,
                 allowNull: false

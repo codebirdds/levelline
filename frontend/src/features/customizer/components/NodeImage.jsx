@@ -22,6 +22,8 @@ export default function NodeImage({
   pocketLayer = false,
   renderFabric = true,
   debugLabel = "unknown node",
+  nodeId,
+  onRenderPendingChange,
 }) {
   const rawId = useId().replace(/[:]/g, "");
   const maskId = `mk-${rawId}`;
@@ -175,6 +177,12 @@ export default function NodeImage({
   const fabricPending = canRenderFabric && !fabricFailed && fabricResult?.key !== renderKey;
   const showLegacyTint = !!tint && !usingRenderedFabric;
   const garmentHref = usingRenderedFabric ? fabricResult.url : resolved;
+
+  useEffect(() => {
+    if (!onRenderPendingChange || !nodeId) return undefined;
+    onRenderPendingChange(nodeId, fabricPending);
+    return () => onRenderPendingChange(nodeId, false);
+  }, [nodeId, onRenderPendingChange, fabricPending]);
 
   if (svgButton) {
     return (
