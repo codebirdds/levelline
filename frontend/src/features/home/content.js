@@ -54,7 +54,7 @@ export const PATHS = [
     title: "Made-to-Measure",
     lines: ["Your style. Your fit. Your fabric.", "Completely personalised."],
     cta: "Create Your Garment",
-    href: "/customize",
+    href: "#",
     image: MTM2 ,
   },
 ];

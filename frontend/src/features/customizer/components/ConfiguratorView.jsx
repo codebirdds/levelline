@@ -12,6 +12,14 @@ const Check = () => (
   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
 );
 const delta = (n) => (n ? `+${formatCurrency(n)}` : "");
+const SUIT_COAT_STYLE_CHOICES = [
+  { id: "single-1-button", name: "Single-breasted 1 button", image: "/panel-image/single-bursted.png", coatStyleId: "notch", countGroupId: "single-button-count", countOptionId: "single-1-button" },
+  { id: "single-2-buttons", name: "Single-breasted 2 buttons", image: "/panel-image/single-bursted-2.png", coatStyleId: "notch", countGroupId: "single-button-count", countOptionId: "single-2-buttons" },
+  { id: "double-2-buttons", name: "Double-breasted 2 buttons", image: "/panel-image/double-bursted.png", coatStyleId: "shawl", countGroupId: "double-button-count", countOptionId: "double-2-buttons" },
+  { id: "double-4-buttons", name: "Double-breasted 4 buttons", image: "/panel-image/double-bursted-4.png", coatStyleId: "shawl", countGroupId: "double-button-count", countOptionId: "double-4-buttons" },
+  { id: "double-6-buttons", name: "Double-breasted 6 buttons", image: "/panel-image/bouble-bursted-6.png", coatStyleId: "shawl", countGroupId: "double-button-count", countOptionId: "double-6-buttons" },
+  { id: "mandarin", name: "Mandarin", image: "/panel-image/mandarine.png", coatStyleId: "mandarin" },
+];
 
 function OptionIllustration({ group, option }) {
   const id = `${group.id} ${option.id} ${option.name}`.toLowerCase();
@@ -57,8 +65,9 @@ function SectionIllustration({ id, title }) {
   return (
     <svg viewBox="0 0 24 24" className="size-6 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {label.includes("fabric") ? <><path d="M4 5h16v14H4z" /><path d="m4 9 4-4m1 14 10-10m-3 10 4-4" /></>
-        : label.includes("pocket") ? <path d="M6 4h12v10a6 6 0 0 1-12 0V4Z" />
-          : label.includes("collar") || label.includes("style") ? <><path d="m5 5 7 5 7-5-3 14-4-5-4 5L5 5Z" /><path d="m8 4 4 6 4-6" /></>
+        : label.includes("style") ? <><circle cx="6" cy="7" r="2.5" /><circle cx="6" cy="17" r="2.5" /><path d="m8 8 11 10M8 16 19 6M8.5 12l10.5 6" /></>
+          : label.includes("pocket") ? <path d="M6 4h12v10a6 6 0 0 1-12 0V4Z" />
+            : label.includes("collar") ? <><path d="m5 5 7 5 7-5-3 14-4-5-4 5L5 5Z" /><path d="m8 4 4 6 4-6" /></>
             : label.includes("button") ? <><circle cx="8" cy="8" r="3" /><circle cx="16" cy="8" r="3" /><circle cx="8" cy="16" r="3" /><circle cx="16" cy="16" r="3" /></>
               : <><path d="m4 19 5-1 10-10-4-4L5 14l-1 5Z" /><path d="m13 6 4 4" /></>}
     </svg>
@@ -78,14 +87,19 @@ const embroideryInitial = (template) => {
 function FabricSwatch({ fabric, active, onPick }) {
   const tex = fabric.image || (fabric.texture ? resolveImageSrc(fabric.texture) : "");
   const tile = Math.max(0.05, Math.min(1, Number(fabric.tile) || 1));
+  const [fabricName, fabricDetail] = String(fabric.name || "Fabric").split(/\s*[·|]\s*/, 2);
+  const price = Number(fabric.priceDelta) || 0;
   return (
-    <button type="button" onClick={onPick} aria-pressed={active} className="group text-left">
-      <span className={`relative block aspect-square overflow-hidden rounded-sm border transition ${active ? "border-ink ring-1 ring-ink" : "border-border group-hover:border-[#808080]"}`}
-        style={{ backgroundColor: fabric.image ? "#fff" : fabric.color, backgroundImage: tex ? `url("${tex}")` : "none", backgroundSize: tex ? (fabric.image ? "contain" : `${tile * 100}% ${tile * 100}%`) : "none", backgroundRepeat: tex && !fabric.image ? "repeat" : "no-repeat", backgroundPosition: "center", backgroundBlendMode: fabric.image ? "normal" : "multiply" }}>
-        {active && <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-ink text-cream"><Check /></span>}
+    <button type="button" onClick={onPick} aria-pressed={active} className="group min-w-0 text-left">
+      <span className={`relative block aspect-[4/3] overflow-hidden rounded-lg border transition ${active ? "border-ink ring-1 ring-ink" : "border-border group-hover:border-[#808080]"}`}
+        style={{ backgroundColor: fabric.image ? "#e9e6df" : fabric.color, backgroundImage: tex ? `url("${tex}")` : "none", backgroundSize: tex ? (fabric.image ? "cover" : `${tile * 100}% ${tile * 100}%`) : "none", backgroundRepeat: tex && !fabric.image ? "repeat" : "no-repeat", backgroundPosition: "center", backgroundBlendMode: fabric.image ? "normal" : "multiply" }}>
+        {active && <span className="absolute right-2 top-2 flex size-5 items-center justify-center rounded-full bg-white text-ink shadow"><Check /></span>}
       </span>
-      <span className="mt-1.5 block font-sans text-sm leading-tight text-[#6b6b6b]">{fabric.name}</span>
-      {fabric.priceDelta ? <span className="block font-sans text-xs text-[#808080]">{delta(fabric.priceDelta)}</span> : null}
+      <span className="mt-2 flex items-baseline justify-between gap-2 font-sans text-[13px] leading-tight text-[#222]">
+        <span className="min-w-0 truncate">{fabricName}</span>
+        <span className="shrink-0 text-[#665c4e]">{price > 0 ? formatCurrency(price) : "Included"}</span>
+      </span>
+      {(fabricDetail || fabric.description) && <span className="mt-1 block truncate font-sans text-xs text-[#858078]">{fabricDetail || fabric.description}</span>}
     </button>
   );
 }
@@ -99,9 +113,10 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
   const [buttonColor, setButtonColor] = useState("#292929");
   const [notices, setNotices] = useState([]);
   const [blocked, setBlocked] = useState("");
-  const [zoom, setZoom] = useState(1.2);
+  const [zoom, setZoom] = useState(1);
   const [embroidery, setEmbroidery] = useState(() => embroideryInitial(template));
   const [optionsOpen, setOptionsOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 1024);
+  const [activeOptionGroupId, setActiveOptionGroupId] = useState("fabric");
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
   const [pendingRenderNodes, setPendingRenderNodes] = useState(() => new Set());
 
@@ -273,6 +288,31 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
     setNotices(r.notices);
     if (!r.blocked) setSelections(r.selections);
   };
+  const chooseSuitCoatStyle = (choice) => {
+    const styleResult = selectOption(template, selections, "coat-style", choice.coatStyleId);
+    if (styleResult.blocked) {
+      setBlocked(styleResult.blocked.message);
+      setNotices([]);
+      return;
+    }
+
+    if (!choice.countGroupId) {
+      setBlocked("");
+      setNotices(styleResult.notices);
+      setSelections(styleResult.selections);
+      return;
+    }
+
+    const countResult = selectOption(template, styleResult.selections, choice.countGroupId, choice.countOptionId);
+    if (countResult.blocked) {
+      setBlocked(countResult.blocked.message);
+      setNotices([]);
+      return;
+    }
+    setBlocked("");
+    setNotices([...styleResult.notices, ...countResult.notices]);
+    setSelections(countResult.selections);
+  };
 
   const reset = () => {
     setSelections(defaultSelections(template));
@@ -282,7 +322,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
     setButtonColor("#292929");
     setNotices([]);
     setBlocked("");
-    setZoom(1.2);
+    setZoom(1);
     setViewIndex(0);
     if (template.embroidery) setEmbroidery(embroideryInitial(template));
   };
@@ -317,12 +357,18 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
     );
   };
 
+  const isShirt = /shirt/i.test(template.productId || "") || /shirt/i.test(product.category || "");
+  const showSuitCoatStyleChoices = template.productId === "custom-suit"
+    && visibleSections.some((section) => section.id === "coat-customization");
+  const fabricSectionKinds = ["fabric", ...(!isShirt ? ["collar-fabric"] : [])];
+  const accentSectionKinds = ["embroidery", "node-fabric", "button-color"];
+
   const items = visibleSections.map((s) => {
     if (s.kind === "fabric") {
       return {
-        id: s.id, title: s.title, value: resolved.fabric?.name ?? "",
+        id: s.id, title: s.title, sectionKind: s.kind, value: resolved.fabric?.name ?? "",
         content: (
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-5">
             {template.fabrics?.map((f) => <FabricSwatch key={f.id} fabric={f} active={resolved.fabric?.id === f.id} onPick={() => setFabricId(f.id)} />)}
           </div>
         ),
@@ -336,6 +382,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
       return {
         id: s.id,
         title: s.title,
+        sectionKind: s.kind,
         value: selectedCollarFabric?.name ?? "",
         content: (
           <div>
@@ -353,7 +400,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
                 </button>
               )}
             </div>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-5">
               {template.fabrics?.map((f) => (
                 <FabricSwatch
                   key={f.id}
@@ -377,6 +424,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
       return {
         id: s.id,
         title: s.title,
+        sectionKind: s.kind,
         value: selectedNodeFabric?.name ?? "",
         content: (
           <div>
@@ -398,7 +446,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
                 </button>
               )}
             </div>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-5">
               {template.fabrics?.map((f) => (
                 <FabricSwatch
                   key={f.id}
@@ -425,6 +473,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
       return {
         id: s.id,
         title: s.title,
+        sectionKind: s.kind,
         value: activeVariant ? activeVariant.name : "Default",
         content: (
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
@@ -453,10 +502,11 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
     }
 
     if (s.kind === "embroidery") {
-      if (!embroideryAllowed || !embroidery || !template.embroidery) return null;
+      if (!isShirt || !embroideryAllowed || !embroidery || !template.embroidery) return null;
       return {
         id: s.id,
         title: s.title,
+        sectionKind: s.kind,
         value: embroideryActive ? `"${embroidery.text}"` : "",
         content: (
           <EmbroideryPanel
@@ -468,42 +518,105 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
       };
     }
 
-    const groups = (s.groupIds ?? []).map((id) => template.groups.find((g) => g.id === id)).filter(Boolean);
-    const hasButtonOptions = s.id === "coat-customization" && ["notch", "shawl"].includes(resolved.selections["coat-style"]);
-    const colors = ["#292929", "#b8944b", "#c7c7c7", "#f1eee7", "#7b2532", "#243a62"];
+    const groups = (s.groupIds ?? [])
+      .map((id) => template.groups.find((g) => g.id === id))
+      .filter(Boolean)
+      .filter((group) => !showSuitCoatStyleChoices || !["coat-style", "single-button-count", "double-button-count"].includes(group.id))
+      .filter((group) => !showSuitCoatStyleChoices || !group.dependsOn || Object.values(resolved.selections).includes(group.dependsOn));
+    if (showSuitCoatStyleChoices && s.id === "coat-customization" && groups.length === 0) return null;
     return {
       id: s.id,
       title: s.title,
+      sectionKind: "style",
       value: groups.map(selectedName).join(" · "),
       content: (
         <>
           {groups.map((g) => renderGroup(g, groups.length > 1))}
-          {hasButtonOptions && (
-            <div className="mt-5 border-t border-border pt-4">
-              <p className={`mb-2 ${TYPE.label}`}>Button Color</p>
-              <div className="flex flex-wrap items-center gap-3">
-                {colors.map((color) => (
-                  <button
-                    key={color}
-                    type="button"
-                    aria-label={`Button color ${color}`}
-                    aria-pressed={buttonColor.toLowerCase() === color}
-                    onClick={() => setButtonColor(color)}
-                    className={`size-8 rounded-full border ${buttonColor.toLowerCase() === color ? "border-ink ring-2 ring-ink ring-offset-2" : "border-border"}`}
-                    style={{ backgroundColor: color }}
-                  />
-                ))}
-                <label className="flex items-center gap-2 font-sans text-xs text-[#6b6b6b]">
-                  Custom
-                  <input type="color" value={buttonColor} onChange={(event) => setButtonColor(event.target.value)} className="h-9 w-10 cursor-pointer rounded border border-border bg-white p-0.5" />
-                </label>
-              </div>
-            </div>
-          )}
         </>
       ),
     };
   }).filter(Boolean);
+
+  const hasButtonOptions = visibleSections.some((section) => section.id === "coat-customization")
+    && ["notch", "shawl"].includes(resolved.selections["coat-style"]);
+  const buttonColors = ["#292929", "#b8944b", "#c7c7c7", "#f1eee7", "#7b2532", "#243a62"];
+  const suitCoatStyleItem = showSuitCoatStyleChoices ? {
+    id: "suit-coat-style-choices",
+    title: "Coat Style",
+    sectionKind: "style",
+    value: "",
+    content: (
+      <div className="grid grid-cols-2 gap-x-4 gap-y-5">
+        {SUIT_COAT_STYLE_CHOICES.map((choice) => {
+          const active = resolved.selections["coat-style"] === choice.coatStyleId
+            && (!choice.countGroupId || resolved.selections[choice.countGroupId] === choice.countOptionId);
+          return (
+            <button key={choice.id} type="button" onClick={() => chooseSuitCoatStyle(choice)} aria-pressed={active}
+              className="relative min-w-0 text-center">
+              <span className="relative mx-auto flex h-[92px] w-full items-center justify-center">
+                <img src={choice.image} alt="" className="h-[76px] w-[76px] object-contain" />
+                {active && <span className="absolute left-9 top-3 flex size-5 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}
+              </span>
+              <span className="mt-1 block min-h-8 font-sans text-[11px] leading-tight text-[#858078]">{choice.name}</span>
+            </button>
+          );
+        })}
+      </div>
+    ),
+  } : null;
+  const buttonColorItem = hasButtonOptions ? {
+      id: "button-color",
+      title: "Button Color",
+      sectionKind: "button-color",
+      value: "",
+      content: (
+        <div className="flex flex-wrap items-center gap-3">
+          {buttonColors.map((color) => (
+            <button
+              key={color}
+              type="button"
+              aria-label={`Button color ${color}`}
+              aria-pressed={buttonColor.toLowerCase() === color}
+              onClick={() => setButtonColor(color)}
+              className={`size-8 rounded-full border ${buttonColor.toLowerCase() === color ? "border-ink ring-2 ring-ink ring-offset-2" : "border-border"}`}
+              style={{ backgroundColor: color }}
+            />
+          ))}
+          <label className="flex items-center gap-2 font-sans text-xs text-[#6b6b6b]">
+            Custom
+            <input type="color" value={buttonColor} onChange={(event) => setButtonColor(event.target.value)} className="h-9 w-10 cursor-pointer rounded border border-border bg-white p-0.5" />
+          </label>
+        </div>
+      ),
+  } : null;
+  const optionItems = [
+    ...(suitCoatStyleItem ? [suitCoatStyleItem] : []),
+    ...items,
+    ...(buttonColorItem ? [buttonColorItem] : []),
+  ];
+
+  const optionPanelGroups = [
+    {
+      id: "fabric",
+      title: "Fabric",
+      items: optionItems.filter((item) => fabricSectionKinds.includes(item.sectionKind)),
+    },
+    {
+      id: "style",
+      title: "Style",
+      items: optionItems.filter((item) => ![...fabricSectionKinds, ...accentSectionKinds].includes(item.sectionKind)),
+    },
+    {
+      id: "accents",
+      title: "Accents",
+      items: optionItems.filter((item) => accentSectionKinds.includes(item.sectionKind)),
+    },
+  ].filter((group) => group.items.length > 0);
+  const activeOptionGroup = optionPanelGroups.find((group) => group.id === activeOptionGroupId) || optionPanelGroups[0];
+  const selectOptionGroup = (groupId) => {
+    setActiveOptionGroupId(groupId);
+    setOptionsOpen(true);
+  };
 
   const selectedOptions = template.groups
     .filter((group) => !group.dependsOn || Object.values(resolved.selections).includes(group.dependsOn))
@@ -540,18 +653,24 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
             <div><p className="font-sans text-[10px] uppercase tracking-[0.18em] text-[#88847f]">Customize</p><p className="mt-0.5 font-sans text-sm font-semibold">Choose your options</p></div>
             <button type="button" onClick={() => setOptionsOpen(false)} aria-label="Close options" className="rounded-full p-2 text-[#555] hover:bg-[#eeece8]"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
           </div>
+          {activeView !== "final" && <nav className="flex shrink-0 gap-2 overflow-x-auto border-b border-[#e9e7e3] px-4 py-3 lg:hidden" aria-label="Customizer sections">
+            {optionPanelGroups.map((group) => <button key={group.id} type="button" onClick={() => selectOptionGroup(group.id)} aria-pressed={activeOptionGroup?.id === group.id} className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 font-sans text-[10px] font-semibold uppercase tracking-wide ${activeOptionGroup?.id === group.id ? "border-[#252525] bg-[#252525] text-white" : "border-[#e1ded8] bg-white text-[#77736e]"}`}>
+              <SectionIllustration id={group.id} title={group.title} />{group.title}
+            </button>)}
+          </nav>}
           {activeView === "final" ? <div className="flex-1 overflow-y-auto p-5"><h2 className="font-sans text-sm font-semibold uppercase">Final design review</h2><p className="mt-3 font-sans text-sm leading-relaxed text-[#74716d]">Review your selected garment details before continuing.</p></div> : (
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6">
-              {items.filter(Boolean).map((item) => <section key={item.id} className="border-b border-[#e9e7e3] py-4">
-                <div className="mb-3 flex items-center gap-3">
-                  <SectionIllustration id={item.id} title={item.title} />
-                  <div className="min-w-0 flex-1">
-                    <h2 className="font-sans text-[11px] font-semibold uppercase tracking-[0.13em] text-[#484642]">{item.title}</h2>
-                    <p className="mt-1 truncate font-sans text-xs text-[#96918a]">{item.value || "Choose an option"}</p>
-                  </div>
+              {activeOptionGroup && <section key={activeOptionGroup.id} className="py-5">
+                <div className="space-y-7">
+                  {activeOptionGroup.items.map((item) => <div key={item.id}>
+                    <div className="mb-3 flex items-baseline justify-between gap-3">
+                      <h3 className="font-sans text-[13px] font-medium text-[#393733]">{item.title}</h3>
+                      {item.value && <span className="max-w-[55%] truncate font-sans text-xs text-[#88837b]">{item.value}</span>}
+                    </div>
+                    {item.content}
+                  </div>)}
                 </div>
-                <div>{item.content}</div>
-              </section>)}
+              </section>}
               {blocked && <p role="alert" className="mt-4 rounded-sm border border-red-200 bg-red-50 p-3 font-sans text-xs text-red-700">{blocked}</p>}
               {notices.length > 0 && <div role="status" className="mt-4 space-y-1 font-sans text-xs text-[#77736e]">{notices.map((notice) => <p key={notice}>{notice}</p>)}</div>}
               <button type="button" onClick={reset} className="mt-5 font-sans text-xs uppercase tracking-wide text-[#77736e] underline underline-offset-4">Reset all choices</button>
@@ -560,23 +679,28 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
         </aside>
       </>}
 
-      <section className="flex min-w-0 flex-1 flex-col">
+      <section className="relative flex min-w-0 flex-1 flex-col">
+        {activeView !== "final" && <nav className="absolute left-2 top-[52%] z-20 hidden -translate-y-1/2 flex-col gap-8 lg:flex" aria-label="Customizer sections">
+          {optionPanelGroups.map((group) => <button key={group.id} type="button" onClick={() => selectOptionGroup(group.id)} aria-pressed={activeOptionGroup?.id === group.id} className={`flex w-[76px] flex-col items-center gap-1.5 rounded-md px-1 py-2 transition-colors ${activeOptionGroup?.id === group.id ? "text-[#171717]" : "text-[#8b8883] hover:text-[#393733]"}`}>
+            <SectionIllustration id={group.id} title={group.title} />
+            <span className="font-sans text-[10px] font-medium uppercase tracking-[0.12em]">{group.title}</span>
+          </button>)}
+        </nav>}
         <header className="z-20 flex h-[76px] shrink-0 items-center gap-4 border-b border-[#e7e5e2] bg-[#f8f7f5] px-4 sm:px-7">
           <button type="button" onClick={() => setOptionsOpen((open) => !open)} aria-label={optionsOpen ? "Hide options" : "Show options"} className="flex size-10 shrink-0 flex-col items-center justify-center gap-[5px] rounded-sm hover:bg-[#eceae6]"><span className="h-[1.5px] w-6 bg-[#252525]" /><span className="h-[1.5px] w-6 bg-[#252525]" /><span className="h-[1.5px] w-6 bg-[#252525]" /></button>
           <div className="min-w-0 flex-1"><p className="truncate font-sans text-xl font-semibold tracking-tight sm:text-[25px]">Levelline</p><p className="hidden truncate font-sans text-[10px] uppercase tracking-[0.14em] text-[#85817c] sm:block">{product.name}</p></div>
-          {views.length > 1 && <nav className="hidden items-center gap-1 md:flex" aria-label="Garment view">{views.map((view) => <button key={view} type="button" onClick={() => setViewIndex(views.indexOf(view))} aria-pressed={activeView === view} className={"rounded-full px-3 py-2 font-sans text-[10px] font-semibold uppercase tracking-wide " + (activeView === view ? "bg-[#252525] text-white" : "text-[#77736e] hover:bg-[#eceae6]")}>{view}</button>)}</nav>}
           <button type="button" onClick={() => setMobileDetailsOpen(true)} aria-label="Product details" className="rounded-sm p-2 text-[#555] hover:bg-[#eceae6] lg:hidden"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-8h.01" /></svg></button>
         </header>
         <main className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-3 pb-[92px] pt-3 sm:px-7 sm:pb-20 lg:pb-4">
           {activeView === "paint" && <div className="absolute left-4 top-4 z-20 flex items-center gap-1 rounded-full border border-[#e3e0dc] bg-white/90 p-1 shadow-sm">{["front", "back"].map((side) => <button key={side} type="button" onClick={() => setPaintSide(side)} aria-pressed={paintSide === side} className={"rounded-full px-3 py-1.5 font-sans text-[10px] font-semibold uppercase " + (paintSide === side ? "bg-[#252525] text-white" : "text-[#77736e]")}>{side}</button>)}</div>}
           {activeView === "final" && finalPreview.hasWaistcoat && <div className="absolute top-4 z-10 font-sans text-[10px] font-semibold uppercase tracking-[0.16em] text-[#85817c]">Suit front + waistcoat</div>}
           <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden"><div className="relative transition-transform duration-300 ease-out" style={{ height: "min(76vh, 760px)", width: "auto", maxWidth: "86%", aspectRatio: ratio, transform: "scale(" + zoom + ")" }}><GarmentCanvas canvas={activeView === "final" ? finalPreview.canvas : template.canvas} nodes={displayNodes} className="h-full w-full" onRenderPendingChange={handleRenderPendingChange} />{pendingRenderNodes.size > 0 && <CustomizerCanvasLoader label="Rendering your fabric" />}</div></div>
-          <div className="absolute bottom-[96px] left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#e1dfdc] bg-white/90 px-3 py-1 shadow-sm backdrop-blur-sm lg:bottom-5">
-            {views.length > 1 && <button type="button" aria-label="Previous view" onClick={() => setViewIndex((index) => Math.max(0, index - 1))} className="rounded-full p-1.5 text-[#555] hover:bg-[#efeeeb]"><svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m15 18-6-6 6-6" /></svg></button>}
-            <span className="min-w-16 text-center font-sans text-[10px] font-semibold uppercase tracking-[0.14em] text-[#555]">{activeView}{activeView === "paint" ? " / " + paintSide : ""}</span>
-            {views.length > 1 && <button type="button" aria-label="Next view" onClick={() => setViewIndex((index) => Math.min(views.length - 1, index + 1))} className="rounded-full p-1.5 text-[#555] hover:bg-[#efeeeb]"><svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m9 18 6-6-6-6" /></svg></button>}
-            <span className="mx-1 h-5 w-px bg-[#e2dfdb]" /><button type="button" onClick={() => setZoom((value) => Math.max(0.6, +(value - 0.2).toFixed(1)))} aria-label="Zoom out" className="rounded-full p-1 text-[#555] hover:bg-[#efeeeb]"><svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M5 12h14" /></svg></button>
-            <span className="min-w-9 text-center font-sans text-[10px] text-[#77736e]">{Math.round(zoom * 100)}%</span><button type="button" onClick={() => setZoom((value) => Math.min(2, +(value + 0.2).toFixed(1)))} aria-label="Zoom in" className="rounded-full p-1 text-[#555] hover:bg-[#efeeeb]"><svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 5v14M5 12h14" /></svg></button>
+          <div className="absolute right-3 top-3 z-20 flex items-center gap-1 rounded-full border border-[#e1dfdc] bg-white/90 px-2 py-1 shadow-sm backdrop-blur-sm sm:right-5 sm:top-4">
+            {views.length > 1 && <button type="button" aria-label="Previous view" onClick={() => setViewIndex((index) => Math.max(0, index - 1))} className="rounded-full p-1 text-[#555] hover:bg-[#efeeeb]"><svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m15 18-6-6 6-6" /></svg></button>}
+            {views.length > 1 && <span className="min-w-12 text-center font-sans text-[9px] font-semibold uppercase tracking-[0.12em] text-[#555]">{activeView}{activeView === "paint" ? " / " + paintSide : ""}</span>}
+            {views.length > 1 && <button type="button" aria-label="Next view" onClick={() => setViewIndex((index) => Math.min(views.length - 1, index + 1))} className="rounded-full p-1 text-[#555] hover:bg-[#efeeeb]"><svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m9 18 6-6-6-6" /></svg></button>}
+            {views.length > 1 && <span className="mx-1 h-4 w-px bg-[#e2dfdb]" />}<button type="button" onClick={() => setZoom((value) => Math.max(0.6, +(value - 0.2).toFixed(1)))} aria-label="Zoom out" className="rounded-full p-1 text-[#555] hover:bg-[#efeeeb]"><svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M5 12h14" /></svg></button>
+            <span className="min-w-8 text-center font-sans text-[9px] text-[#77736e]">{Math.round(zoom * 100)}%</span><button type="button" onClick={() => setZoom((value) => Math.min(2, +(value + 0.2).toFixed(1)))} aria-label="Zoom in" className="rounded-full p-1 text-[#555] hover:bg-[#efeeeb]"><svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 5v14M5 12h14" /></svg></button>
           </div>
         </main>
       </section>
