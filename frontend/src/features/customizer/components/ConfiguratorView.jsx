@@ -12,6 +12,25 @@ const Check = () => (
   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
 );
 const delta = (n) => (n ? `+${formatCurrency(n)}` : "");
+const POCKET_PANEL_IMAGES = {
+  "pocket-with-flap": "/panel-image/with-flap.png",
+  "pocket-double-welted": "/panel-image/double-welted.png",
+  "pocket-patched": "/panel-image/patched.png",
+  "pocket-with-flap-x3": "/panel-image/with-flap-x3.png",
+  "pocket-double-welted-x3": "/panel-image/double-welted-x3.png",
+};
+const BACK_STYLE_PANEL_IMAGES = {
+  "back-coat-1": "/panel-image/center-vent.png",
+  "back-coat-2": "/panel-image/side-vents.png",
+};
+const WAISTCOAT_PANEL_IMAGES = {
+  "no-waistcoat": "/panel-image/single-breasted-waistcoat.png",
+  "single-breasted": "/panel-image/single-breasted-waistcoat.png",
+  "double-breasted": "/panel-image/double-breasted-waistcoat.png",
+};
+const SUIT_PANTS_FABRIC_NODES = ["pants-front", "pants-back", "pants-waistcoat", "paint-model-front", "paint-model-back"];
+const SUIT_WAISTCOAT_FABRIC_NODES = ["waistcoat-single", "waistcoat-double"];
+const SUIT_INSIDE_FABRIC_NODES = ["coat-product-middle", "coat-product-bottom"];
 const SUIT_COAT_STYLE_CHOICES = [
   { id: "single-1-button", name: "Single-breasted 1 button", image: "/panel-image/single-bursted.png", coatStyleId: "notch", countGroupId: "single-button-count", countOptionId: "single-1-button" },
   { id: "single-2-buttons", name: "Single-breasted 2 buttons", image: "/panel-image/single-bursted-2.png", coatStyleId: "notch", countGroupId: "single-button-count", countOptionId: "single-2-buttons" },
@@ -20,9 +39,63 @@ const SUIT_COAT_STYLE_CHOICES = [
   { id: "double-6-buttons", name: "Double-breasted 6 buttons", image: "/panel-image/bouble-bursted-6.png", coatStyleId: "shawl", countGroupId: "double-button-count", countOptionId: "double-6-buttons" },
   { id: "mandarin", name: "Mandarin", image: "/panel-image/mandarine.png", coatStyleId: "mandarin" },
 ];
+const DOUBLE_BREASTED_LAPEL_WIDTHS = {
+  Peak: [
+    { label: "Wide", optionId: "shawl-1" },
+    { label: "Standard", optionId: "shawl-6" },
+    { label: "Slim", optionId: "shawl-2" },
+  ],
+  Shawl: [
+    { label: "Wide", optionId: "shawl-3" },
+    { label: "Standard", optionId: "shawl-4" },
+    { label: "Slim", optionId: "shawl-5" },
+  ],
+  Notch: [
+    { label: "Slim", optionId: "shawl-7" },
+    { label: "Standard", optionId: "double-breasted-notch-standard" },
+    { label: "Wide", optionId: "double-breasted-notch-wide" },
+  ],
+};
+const SINGLE_BREASTED_LAPEL_WIDTHS = {
+  Peak: [
+    { label: "Wide", optionId: "notch-1" },
+    { label: "Standard", optionId: "notch-4" },
+    { label: "Slim", optionId: "notch-5" },
+  ],
+  Notch: [
+    { label: "Slim", optionId: "single-breasted-notch-slim" },
+    { label: "Standard", optionId: "notch-2" },
+    { label: "Wide", optionId: "single-breasted-notch-wide" },
+  ],
+  Shawl: [
+    { label: "Slim", optionId: "notch-3" },
+    { label: "Standard", optionId: "single-breasted-shawl-standard" },
+    { label: "Wide", optionId: "single-breasted-shawl-wide" },
+  ],
+};
 
 function OptionIllustration({ group, option }) {
   const id = `${group.id} ${option.id} ${option.name}`.toLowerCase();
+  if (group.id === "back-coat-style") {
+    const image = BACK_STYLE_PANEL_IMAGES[option.id];
+    return image ? <img src={resolveImageSrc(image)} alt="" className="h-[64px] w-full object-contain" /> : null;
+  }
+  if (group.id === "waistcoat-style") {
+    const image = WAISTCOAT_PANEL_IMAGES[option.id];
+    if (!image) return null;
+    return (
+      <span className="relative mx-auto block h-[64px] w-full">
+        <img src={resolveImageSrc(image)} alt="" className={`h-full w-full object-contain ${option.id === "no-waistcoat" ? "opacity-35" : ""}`} />
+        {option.id === "no-waistcoat" && <svg viewBox="0 0 100 82" className="absolute inset-0 h-full w-full" fill="none" stroke="#77736e" strokeWidth="2.5" aria-hidden="true"><path d="m25 17 50 48M75 17 25 65" /></svg>}
+      </span>
+    );
+  }
+  if (group.id.toLowerCase().includes("pocket")) {
+    const pocketImage = POCKET_PANEL_IMAGES[option.id];
+    return pocketImage
+      ? <img src={resolveImageSrc(pocketImage)} alt="" className="h-[64px] w-full object-contain" />
+      : <span className="block h-[64px] w-full" aria-hidden="true" />;
+  }
   const stroke = "#333333";
   const isPocket = id.includes("pocket");
   const isCollar = id.includes("collar");
@@ -31,7 +104,7 @@ function OptionIllustration({ group, option }) {
   const buttonCount = Number(id.match(/\b(1|2|4|6)\s*button/)?.[1]) || (id.includes("single") ? 1 : 2);
 
   return (
-    <svg viewBox="0 0 100 82" className="h-[76px] w-full" fill="none" stroke={stroke} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 100 82" className="h-[64px] w-full" fill="none" stroke={stroke} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {isPocket ? (
         id.includes("no-pocket") ? (
           <><path d="M29 18h42v48H29z" stroke="#c4c1bb" strokeDasharray="3 4" /><path d="M38 43h24" stroke="#a49f97" /></>
@@ -63,7 +136,7 @@ function OptionIllustration({ group, option }) {
 function SectionIllustration({ id, title }) {
   const label = `${id} ${title}`.toLowerCase();
   return (
-    <svg viewBox="0 0 24 24" className="size-6 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {label.includes("fabric") ? <><path d="M4 5h16v14H4z" /><path d="m4 9 4-4m1 14 10-10m-3 10 4-4" /></>
         : label.includes("style") ? <><circle cx="6" cy="7" r="2.5" /><circle cx="6" cy="17" r="2.5" /><path d="m8 8 11 10M8 16 19 6M8.5 12l10.5 6" /></>
           : label.includes("pocket") ? <path d="M6 4h12v10a6 6 0 0 1-12 0V4Z" />
@@ -84,7 +157,7 @@ const embroideryInitial = (template) => {
   };
 };
 
-function FabricSwatch({ fabric, active, onPick }) {
+function FabricSwatch({ fabric, active, onPick, showPrice = true }) {
   const tex = fabric.image || (fabric.texture ? resolveImageSrc(fabric.texture) : "");
   const tile = Math.max(0.05, Math.min(1, Number(fabric.tile) || 1));
   const [fabricName, fabricDetail] = String(fabric.name || "Fabric").split(/\s*[·|]\s*/, 2);
@@ -97,7 +170,7 @@ function FabricSwatch({ fabric, active, onPick }) {
       </span>
       <span className="mt-2 flex items-baseline justify-between gap-2 font-sans text-[13px] leading-tight text-[#222]">
         <span className="min-w-0 truncate">{fabricName}</span>
-        <span className="shrink-0 text-[#665c4e]">{price > 0 ? formatCurrency(price) : "Included"}</span>
+        {showPrice && <span className="shrink-0 text-[#665c4e]">{price > 0 ? formatCurrency(price) : "Included"}</span>}
       </span>
       {(fabricDetail || fabric.description) && <span className="mt-1 block truncate font-sans text-xs text-[#858078]">{fabricDetail || fabric.description}</span>}
     </button>
@@ -110,7 +183,11 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
   const [fabricId, setFabricId] = useState(() => defaultFabricId(template));
   const [collarFabricId, setCollarFabricId] = useState(null);
   const [nodeFabricIds, setNodeFabricIds] = useState({});
+  const [mixMatchMode, setMixMatchMode] = useState("same");
+  const [insideFabricPickerOpen, setInsideFabricPickerOpen] = useState(false);
   const [buttonColor, setButtonColor] = useState("#292929");
+  const [doubleBreastedLapelStyle, setDoubleBreastedLapelStyle] = useState("Peak");
+  const [singleBreastedLapelStyle, setSingleBreastedLapelStyle] = useState("Peak");
   const [notices, setNotices] = useState([]);
   const [blocked, setBlocked] = useState("");
   const [zoom, setZoom] = useState(1);
@@ -268,11 +345,11 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
   const visibleSections = useMemo(() => {
     const coatStyle = resolved.selections["coat-style"];
     return sections.filter(s =>
-      (!s.views || s.views.includes(activeView)) &&
+      (template.productId === "custom-suit" || !s.views || s.views.includes(activeView)) &&
       (s.id !== "pocket-customization" || coatStyle === "notch" || coatStyle === "shawl" || coatStyle === "mandarin") &&
       (!(s.id === "button-count" || s.id === "button-color") || coatStyle === "notch" || coatStyle === "shawl")
     );
-  }, [sections, activeView, resolved.selections]);
+  }, [sections, activeView, resolved.selections, template.productId]);
 
   const standaloneWaistcoat = product.categoryName === "Customized Waist Coat" || template.productId === "custom-waistcoat";
   const suitWaistcoatSelected = template.productId === "custom-suit"
@@ -282,11 +359,26 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
     ? Number(resolved.fabric?.waistcoatPrice) || 0
     : 0;
   const price = product.basePrice + resolved.priceDelta + embroideryPrice + waistcoatPrice;
+  const openView = (view) => {
+    const nextIndex = views.indexOf(view);
+    if (nextIndex >= 0) setViewIndex(nextIndex);
+  };
   const choose = (groupId, optionId) => {
     const r = selectOption(template, selections, groupId, optionId);
     setBlocked(r.blocked?.message ?? "");
     setNotices(r.notices);
-    if (!r.blocked) setSelections(r.selections);
+    if (!r.blocked) {
+      setSelections(r.selections);
+      const targetView = {
+        "back-coat-style": "back",
+        "paint-style": "paint",
+        "waistcoat-style": "waistcoat",
+        "coat-pocket-style": "front",
+        "pocket-style": "front",
+      }[groupId];
+      if (["coat-style", "lapel-shawl", "lapel-notch"].includes(groupId) && activeView !== "product") openView("front");
+      if (targetView) openView(targetView);
+    }
   };
   const chooseSuitCoatStyle = (choice) => {
     const styleResult = selectOption(template, selections, "coat-style", choice.coatStyleId);
@@ -300,6 +392,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
       setBlocked("");
       setNotices(styleResult.notices);
       setSelections(styleResult.selections);
+      if (activeView !== "product") openView("front");
       return;
     }
 
@@ -312,6 +405,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
     setBlocked("");
     setNotices([...styleResult.notices, ...countResult.notices]);
     setSelections(countResult.selections);
+    if (activeView !== "product") openView("front");
   };
 
   const reset = () => {
@@ -319,6 +413,8 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
     setFabricId(defaultFabricId(template));
     setCollarFabricId(null);
     setNodeFabricIds({});
+    setMixMatchMode("same");
+    setInsideFabricPickerOpen(false);
     setButtonColor("#292929");
     setNotices([]);
     setBlocked("");
@@ -341,12 +437,11 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
           {g.options.map((o) => {
             const active = resolved.selections[g.id] === o.id;
             const st = getOptionState(template, selections, g.id, o.id);
-            const tone = active ? "border-ink ring-1 ring-ink" : st.disabled ? "border-border opacity-40" : "border-border hover:border-[#808080]";
             return (
               <button key={o.id} type="button" onClick={() => choose(g.id, o.id)} aria-pressed={active} title={st.disabled ? st.reason : st.hint}
-                className={`relative min-w-0 rounded-sm border bg-white px-2 pb-2 pt-2 text-left transition ${tone}`}>
+                className={`relative min-w-0 text-center transition-opacity ${st.disabled ? "opacity-40" : "hover:opacity-75"}`}>
                 <OptionIllustration group={g} option={o} />
-                {active && <span className="absolute right-2 top-2 flex size-4 items-center justify-center rounded-full bg-ink text-cream"><Check /></span>}
+                {active && <span className="absolute right-1 top-0 flex size-5 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}
                 <span className="mt-1 block min-h-8 text-center font-sans text-[11px] leading-tight text-[#525252]">{o.name}</span>
                 {o.priceDelta ? <span className="block text-center font-sans text-[10px] text-[#808080]">{delta(o.priceDelta)}</span> : null}
               </button>
@@ -369,7 +464,10 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
         id: s.id, title: s.title, sectionKind: s.kind, value: resolved.fabric?.name ?? "",
         content: (
           <div className="grid grid-cols-2 gap-x-4 gap-y-5">
-            {template.fabrics?.map((f) => <FabricSwatch key={f.id} fabric={f} active={resolved.fabric?.id === f.id} onPick={() => setFabricId(f.id)} />)}
+            {template.fabrics?.map((f) => <FabricSwatch key={f.id} fabric={f} active={resolved.fabric?.id === f.id} onPick={() => {
+              setFabricId(f.id);
+              if (activeView !== "product") openView("front");
+            }} />)}
           </div>
         ),
       };
@@ -420,13 +518,40 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
       const selectedNodeFabricId = nodeIds.map((id) => nodeFabricIds[id]).find(Boolean) ?? fabricId;
       const selectedNodeFabric = template.fabrics?.find((f) => f.id === selectedNodeFabricId);
       const usesSuitFabric = nodeIds.every((id) => nodeFabricIds[id] == null);
+      const isInsideFabric = s.id === "inside-fabric";
+      const customInsideFabricSelected = SUIT_INSIDE_FABRIC_NODES.some((id) => nodeFabricIds[id]);
 
       return {
         id: s.id,
         title: s.title,
         sectionKind: s.kind,
         value: selectedNodeFabric?.name ?? "",
-        content: (
+        content: isInsideFabric ? (
+          <div className="grid grid-cols-2 gap-4">
+            {[
+              { id: "default", name: "By default", image: "/panel-image/by-default-inside.png" },
+              { id: "custom", name: "Custom colour", image: "/panel-image/custom-color-inside.png" },
+            ].map((choice) => {
+              const active = choice.id === "custom" ? customInsideFabricSelected : !customInsideFabricSelected;
+              return <button key={choice.id} type="button" aria-pressed={active} className="relative min-w-0 text-center"
+                onClick={() => {
+                  if (choice.id === "custom") {
+                    setInsideFabricPickerOpen(true);
+                  } else {
+                    setNodeFabricIds((current) => {
+                      const next = { ...current };
+                      SUIT_INSIDE_FABRIC_NODES.forEach((id) => delete next[id]);
+                      return next;
+                    });
+                    setInsideFabricPickerOpen(false);
+                  }
+                }}>
+                <span className="relative mx-auto block h-[92px] w-full"><img src={choice.image} alt="" className="mx-auto h-[76px] w-[100px] object-contain" />{active && <span className="absolute left-1/2 top-0 flex size-5 -translate-x-1/2 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
+                <span className="mt-1 block font-sans text-[11px] text-[#858078]">{choice.name}</span>
+              </button>;
+            })}
+          </div>
+        ) : (
           <div>
             <div className="mb-3 flex items-center justify-between">
               <span className="font-sans text-xs text-[#808080]">
@@ -521,7 +646,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
     const groups = (s.groupIds ?? [])
       .map((id) => template.groups.find((g) => g.id === id))
       .filter(Boolean)
-      .filter((group) => !showSuitCoatStyleChoices || !["coat-style", "single-button-count", "double-button-count"].includes(group.id))
+      .filter((group) => !showSuitCoatStyleChoices || !["coat-style", "single-button-count", "double-button-count", "lapel-shawl", "lapel-notch"].includes(group.id))
       .filter((group) => !showSuitCoatStyleChoices || !group.dependsOn || Object.values(resolved.selections).includes(group.dependsOn));
     if (showSuitCoatStyleChoices && s.id === "coat-customization" && groups.length === 0) return null;
     return {
@@ -540,6 +665,37 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
   const hasButtonOptions = visibleSections.some((section) => section.id === "coat-customization")
     && ["notch", "shawl"].includes(resolved.selections["coat-style"]);
   const buttonColors = ["#292929", "#b8944b", "#c7c7c7", "#f1eee7", "#7b2532", "#243a62"];
+  const mixMatchFabricItem = showSuitCoatStyleChoices ? {
+    id: "suit-mix-match-fabrics",
+    title: "Mix & match fabrics",
+    sectionKind: "style",
+    value: "",
+    content: (
+      <div>
+        <div className="grid grid-cols-2 gap-4">
+          {[{ id: "same", name: "Same Fabric", image: "/panel-image/same-fabric.png" }, { id: "different", name: "Different Fabrics", image: "/panel-image/different-fabric.png" }].map((choice) => (
+            <button key={choice.id} type="button" aria-pressed={mixMatchMode === choice.id}
+              onClick={() => {
+                setMixMatchMode(choice.id);
+                if (choice.id === "same") {
+                  setNodeFabricIds((current) => {
+                    const next = { ...current };
+                    [...SUIT_PANTS_FABRIC_NODES, ...SUIT_WAISTCOAT_FABRIC_NODES].forEach((id) => delete next[id]);
+                    return next;
+                  });
+                }
+              }} className="relative min-w-0 text-center">
+              <span className="relative mx-auto block h-[92px] w-full">
+                <img src={choice.image} alt="" className="mx-auto h-[76px] w-[100px] object-contain" />
+                {mixMatchMode === choice.id && <span className="absolute left-1/2 top-0 flex size-5 -translate-x-1/2 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}
+              </span>
+              <span className="mt-1 block font-sans text-[11px] text-[#858078]">{choice.name}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    ),
+  } : null;
   const suitCoatStyleItem = showSuitCoatStyleChoices ? {
     id: "suit-coat-style-choices",
     title: "Coat Style",
@@ -561,6 +717,74 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
             </button>
           );
         })}
+      </div>
+    ),
+  } : null;
+  const doubleBreastedLapelItem = showSuitCoatStyleChoices && resolved.selections["coat-style"] === "shawl" ? {
+    id: "double-breasted-lapel-controls",
+    title: "Lapel style",
+    sectionKind: "style",
+    value: "",
+    content: (
+      <div className="space-y-8">
+        <div>
+          <div className="grid grid-cols-3 gap-3">
+            {["Notch", "Peak", "Shawl"].map((style) => (
+              <button key={style} type="button" onClick={() => setDoubleBreastedLapelStyle(style)} aria-pressed={doubleBreastedLapelStyle === style} className="text-center">
+                <span className="relative mx-auto block h-[64px] w-[64px]"><img src={`/panel-image/${style.toLowerCase()}-lapel.png`} alt="" className="h-full w-full object-contain" />{doubleBreastedLapelStyle === style && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
+                <span className="mt-1 block font-sans text-[11px] text-[#858078]">{style}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <h4 className="mb-3 font-sans text-[13px] font-medium">Lapel Width</h4>
+          <div className="grid grid-cols-3 gap-3">
+            {DOUBLE_BREASTED_LAPEL_WIDTHS[doubleBreastedLapelStyle].map(({ label, optionId }) => {
+              const active = resolved.selections["lapel-shawl"] === optionId;
+              return (
+                <button key={optionId} type="button" onClick={() => choose("lapel-shawl", optionId)} aria-pressed={active} className="text-center">
+                  <span className="relative mx-auto block h-[64px] w-[64px]"><img src={`/panel-image/${label.toLowerCase()}-lapel.png`} alt="" className="h-full w-full object-contain" />{active && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
+                  <span className="mt-1 block font-sans text-[11px] text-[#858078]">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    ),
+  } : null;
+  const singleBreastedLapelItem = showSuitCoatStyleChoices && resolved.selections["coat-style"] === "notch" ? {
+    id: "single-breasted-lapel-controls",
+    title: "Lapel style",
+    sectionKind: "style",
+    value: "",
+    content: (
+      <div className="space-y-8">
+        <div>
+          <div className="grid grid-cols-3 gap-3">
+            {["Notch", "Peak", "Shawl"].map((style) => (
+              <button key={style} type="button" onClick={() => setSingleBreastedLapelStyle(style)} aria-pressed={singleBreastedLapelStyle === style} className="text-center">
+                <span className="relative mx-auto block h-[64px] w-[64px]"><img src={`/panel-image/${style.toLowerCase()}-lapel.png`} alt="" className="h-full w-full object-contain" />{singleBreastedLapelStyle === style && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
+                <span className="mt-1 block font-sans text-[11px] text-[#858078]">{style}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <h4 className="mb-3 font-sans text-[13px] font-medium">Lapel Width</h4>
+          <div className="grid grid-cols-3 gap-3">
+            {SINGLE_BREASTED_LAPEL_WIDTHS[singleBreastedLapelStyle].map(({ label, optionId }) => {
+              const active = resolved.selections["lapel-notch"] === optionId;
+              return (
+                <button key={optionId} type="button" onClick={() => choose("lapel-notch", optionId)} aria-pressed={active} className="text-center">
+                  <span className="relative mx-auto block h-[64px] w-[64px]"><img src={`/panel-image/${label.toLowerCase()}-lapel.png`} alt="" className="h-full w-full object-contain" />{active && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
+                  <span className="mt-1 block font-sans text-[11px] text-[#858078]">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
     ),
   } : null;
@@ -590,10 +814,28 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
       ),
   } : null;
   const optionItems = [
+    ...(mixMatchFabricItem ? [mixMatchFabricItem] : []),
     ...(suitCoatStyleItem ? [suitCoatStyleItem] : []),
+    ...(doubleBreastedLapelItem ? [doubleBreastedLapelItem] : []),
+    ...(singleBreastedLapelItem ? [singleBreastedLapelItem] : []),
     ...items,
     ...(buttonColorItem ? [buttonColorItem] : []),
   ];
+  const styleItemOrder = [
+    "suit-coat-style-choices",
+    "suit-mix-match-fabrics",
+    "single-breasted-lapel-controls",
+    "double-breasted-lapel-controls",
+    "pocket-customization",
+    "back-coat-customization",
+    "paint-customization",
+    "waistcoat-customization",
+  ];
+  optionItems.sort((a, b) => {
+    const left = styleItemOrder.indexOf(a.id);
+    const right = styleItemOrder.indexOf(b.id);
+    return (left < 0 ? styleItemOrder.length : left) - (right < 0 ? styleItemOrder.length : right);
+  });
 
   const optionPanelGroups = [
     {
@@ -601,6 +843,46 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
       title: "Fabric",
       items: optionItems.filter((item) => fabricSectionKinds.includes(item.sectionKind)),
     },
+    ...(showSuitCoatStyleChoices && mixMatchMode === "different" ? [
+      {
+        id: "pants-fabric",
+        title: "Pants Fabric",
+        items: [{
+          id: "suit-pants-fabric",
+          title: "Pants Fabric",
+          sectionKind: "fabric",
+          content: (
+            <div className="grid grid-cols-2 gap-x-4 gap-y-5">
+              {template.fabrics?.map((fabric) => <FabricSwatch key={fabric.id} fabric={fabric} showPrice={false}
+                active={(nodeFabricIds[SUIT_PANTS_FABRIC_NODES[0]] || nodeFabricIds[SUIT_PANTS_FABRIC_NODES[1]] || nodeFabricIds[SUIT_PANTS_FABRIC_NODES[2]] || fabricId) === fabric.id}
+                onPick={() => {
+                  setNodeFabricIds((current) => ({ ...current, ...Object.fromEntries(SUIT_PANTS_FABRIC_NODES.map((id) => [id, fabric.id])) }));
+                  openView("paint");
+                }} />)}
+            </div>
+          ),
+        }],
+      },
+      ...(suitWaistcoatSelected ? [{
+        id: "waistcoat-fabric",
+        title: "Waistcoat Fabric",
+        items: [{
+          id: "suit-waistcoat-fabric",
+          title: "Waistcoat Fabric",
+          sectionKind: "fabric",
+          content: (
+            <div className="grid grid-cols-2 gap-x-4 gap-y-5">
+              {template.fabrics?.map((fabric) => <FabricSwatch key={fabric.id} fabric={fabric} showPrice={false}
+                active={(nodeFabricIds[SUIT_WAISTCOAT_FABRIC_NODES[0]] || nodeFabricIds[SUIT_WAISTCOAT_FABRIC_NODES[1]] || fabricId) === fabric.id}
+                onPick={() => {
+                  setNodeFabricIds((current) => ({ ...current, ...Object.fromEntries(SUIT_WAISTCOAT_FABRIC_NODES.map((id) => [id, fabric.id])) }));
+                  openView("waistcoat");
+                }} />)}
+            </div>
+          ),
+        }],
+      }] : []),
+    ] : []),
     {
       id: "style",
       title: "Style",
@@ -661,7 +943,21 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
           {activeView === "final" ? <div className="flex-1 overflow-y-auto p-5"><h2 className="font-sans text-sm font-semibold uppercase">Final design review</h2><p className="mt-3 font-sans text-sm leading-relaxed text-[#74716d]">Review your selected garment details before continuing.</p></div> : (
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6">
               {activeOptionGroup && <section key={activeOptionGroup.id} className="py-5">
-                <div className="space-y-7">
+                {activeOptionGroup.id === "accents" && insideFabricPickerOpen ? (
+                  <div>
+                    <div className="mb-5 flex items-center justify-end">
+                      <button type="button" onClick={() => setInsideFabricPickerOpen(false)} aria-label="Back to accents" className="flex size-10 items-center justify-center text-[#77736e] hover:text-[#222]"><svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M20 12H4m0 0 7-7m-7 7 7 7" /></svg></button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-5">
+                      {template.fabrics?.map((fabric) => <FabricSwatch key={fabric.id} fabric={fabric} showPrice={false}
+                        active={SUIT_INSIDE_FABRIC_NODES.some((id) => nodeFabricIds[id] === fabric.id)}
+                        onPick={() => {
+                          setNodeFabricIds((current) => ({ ...current, ...Object.fromEntries(SUIT_INSIDE_FABRIC_NODES.map((id) => [id, fabric.id])) }));
+                          openView("product");
+                        }} />)}
+                    </div>
+                  </div>
+                ) : <div className="space-y-7">
                   {activeOptionGroup.items.map((item) => <div key={item.id}>
                     <div className="mb-3 flex items-baseline justify-between gap-3">
                       <h3 className="font-sans text-[13px] font-medium text-[#393733]">{item.title}</h3>
@@ -669,7 +965,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
                     </div>
                     {item.content}
                   </div>)}
-                </div>
+                </div>}
               </section>}
               {blocked && <p role="alert" className="mt-4 rounded-sm border border-red-200 bg-red-50 p-3 font-sans text-xs text-red-700">{blocked}</p>}
               {notices.length > 0 && <div role="status" className="mt-4 space-y-1 font-sans text-xs text-[#77736e]">{notices.map((notice) => <p key={notice}>{notice}</p>)}</div>}
@@ -680,10 +976,10 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
       </>}
 
       <section className="relative flex min-w-0 flex-1 flex-col">
-        {activeView !== "final" && <nav className="absolute left-2 top-[52%] z-20 hidden -translate-y-1/2 flex-col gap-8 lg:flex" aria-label="Customizer sections">
-          {optionPanelGroups.map((group) => <button key={group.id} type="button" onClick={() => selectOptionGroup(group.id)} aria-pressed={activeOptionGroup?.id === group.id} className={`flex w-[76px] flex-col items-center gap-1.5 rounded-md px-1 py-2 transition-colors ${activeOptionGroup?.id === group.id ? "text-[#171717]" : "text-[#8b8883] hover:text-[#393733]"}`}>
+        {activeView !== "final" && <nav className="customizer-scrollbar absolute bottom-2 left-1 top-[84px] z-20 hidden flex-col justify-center gap-2 overflow-y-auto lg:flex" aria-label="Customizer sections">
+          {optionPanelGroups.map((group) => <button key={group.id} type="button" onClick={() => selectOptionGroup(group.id)} aria-pressed={activeOptionGroup?.id === group.id} className={`flex w-[64px] shrink-0 flex-col items-center gap-0.5 rounded-md px-0.5 py-1 transition-colors ${activeOptionGroup?.id === group.id ? "text-[#171717]" : "text-[#8b8883] hover:text-[#393733]"}`}>
             <SectionIllustration id={group.id} title={group.title} />
-            <span className="font-sans text-[10px] font-medium uppercase tracking-[0.12em]">{group.title}</span>
+            <span className="font-sans text-[8px] font-medium uppercase leading-[1.05] tracking-[0.07em]">{group.title}</span>
           </button>)}
         </nav>}
         <header className="z-20 flex h-[76px] shrink-0 items-center gap-4 border-b border-[#e7e5e2] bg-[#f8f7f5] px-4 sm:px-7">
