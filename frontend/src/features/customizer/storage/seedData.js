@@ -1176,10 +1176,10 @@ return {
               "type": "both",
               "image": "/customizer/shallow-collar.png",
               "geometry": {
-                "x": 42,
-                "y": 11,
-                "width": 908,
-                "height": 1086
+                "x": 66,
+                "y": -15,
+                "width": 861,
+                "height": 1200
               }
             }
           }
