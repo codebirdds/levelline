@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GarmentCanvas from "./GarmentCanvas.jsx";
 import EmbroideryPanel from "./EmbroideryPanel.jsx";
 import CustomizerCanvasLoader from "../customer/CustomizerCanvasLoader.jsx";
@@ -251,6 +251,8 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
   const [activeOptionGroupId, setActiveOptionGroupId] = useState("fabric");
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
   const [pendingRenderNodes, setPendingRenderNodes] = useState(() => new Set());
+  const [fabricChangePending, setFabricChangePending] = useState(false);
+  const fabricChangeTimer = useRef(null);
 
   const handleRenderPendingChange = useCallback((nodeId, pending) => {
     setPendingRenderNodes((current) => {
@@ -260,6 +262,28 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
       else next.delete(nodeId);
       return next;
     });
+  }, []);
+
+  useEffect(() => {
+    if (!fabricChangePending || pendingRenderNodes.size > 0) {
+      if (fabricChangeTimer.current) clearTimeout(fabricChangeTimer.current);
+      fabricChangeTimer.current = null;
+      return undefined;
+    }
+    // Let NodeImage effects register the new render before deciding that the
+    // selected canvas is ready (including cache-hit renders).
+    fabricChangeTimer.current = setTimeout(() => {
+      setFabricChangePending(false);
+      fabricChangeTimer.current = null;
+    }, 120);
+    return () => {
+      if (fabricChangeTimer.current) clearTimeout(fabricChangeTimer.current);
+      fabricChangeTimer.current = null;
+    };
+  }, [fabricChangePending, pendingRenderNodes]);
+
+  useEffect(() => () => {
+    if (fabricChangeTimer.current) clearTimeout(fabricChangeTimer.current);
   }, []);
 
   const hasWaistcoatView = template.nodes.some((node) => node.view === "waistcoat");
@@ -521,6 +545,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
         content: (
           <div className="grid grid-cols-2 gap-x-4 gap-y-5">
             {template.fabrics?.map((f) => <FabricSwatch key={f.id} fabric={f} active={resolved.fabric?.id === f.id} onPick={() => {
+              if (resolved.fabric?.id !== f.id) setFabricChangePending(true);
               setFabricId(f.id);
               if (activeView !== "product") openView("front");
             }} />)}
@@ -1067,11 +1092,11 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
           <div className="min-w-0 flex-1"><p className="truncate font-sans text-xl font-semibold tracking-tight sm:text-[25px]">Levelline</p><p className="hidden truncate font-sans text-[10px] uppercase tracking-[0.14em] text-[#85817c] sm:block">{product.name}</p></div>
           <button type="button" onClick={() => setMobileDetailsOpen(true)} aria-label="Product details" className="rounded-sm p-2 text-[#555] hover:bg-[#eceae6] lg:hidden"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-8h.01" /></svg></button>
         </header>
-        <main className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-3 pb-[92px] pt-3 sm:px-7 sm:pb-20 lg:pb-4">
+        <main className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-0 pb-[84px] pt-2 sm:px-7 sm:pb-20 lg:pb-4">
           {activeView === "paint" && <div className="absolute left-4 top-4 z-20 flex items-center gap-1 rounded-full border border-[#e3e0dc] bg-white/90 p-1 shadow-sm">{["front", "back"].map((side) => <button key={side} type="button" onClick={() => setPaintSide(side)} aria-pressed={paintSide === side} className={"rounded-full px-3 py-1.5 font-sans text-[10px] font-semibold uppercase " + (paintSide === side ? "bg-[#252525] text-white" : "text-[#77736e]")}>{side}</button>)}</div>}
           {activeView === "final" && finalPreview.hasWaistcoat && <div className="absolute top-4 z-10 font-sans text-[10px] font-semibold uppercase tracking-[0.16em] text-[#85817c]">Suit front + waistcoat</div>}
-          <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden"><div className="relative transition-transform duration-300 ease-out" style={{ height: "min(76vh, 760px)", width: "auto", maxWidth: "86%", aspectRatio: ratio, transform: "scale(" + zoom + ")" }}><GarmentCanvas canvas={activeView === "final" ? finalPreview.canvas : template.canvas} nodes={displayNodes} className="h-full w-full" onRenderPendingChange={handleRenderPendingChange} />{pendingRenderNodes.size > 0 && <CustomizerCanvasLoader label="Rendering your fabric" />}</div></div>
-          <div className="absolute right-3 top-3 z-20 flex items-center gap-1 rounded-full border border-[#e1dfdc] bg-white/90 px-2 py-1 shadow-sm backdrop-blur-sm sm:right-5 sm:top-4">
+          <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden"><div className="relative h-auto w-full max-h-full shrink-0 transition-transform duration-300 ease-out lg:h-[min(76vh,760px)] lg:w-auto lg:max-w-[86%]" style={{ aspectRatio: ratio, transform: "scale(" + zoom + ")" }}><GarmentCanvas canvas={activeView === "final" ? finalPreview.canvas : template.canvas} nodes={displayNodes} className="h-full w-full" onRenderPendingChange={handleRenderPendingChange} />{(fabricChangePending || pendingRenderNodes.size > 0) && <CustomizerCanvasLoader label="Rendering your fabric" />}</div></div>
+          <div className="absolute right-2 top-2 z-20 hidden max-w-[calc(100%-1rem)] items-center gap-0.5 rounded-full border border-[#e1dfdc] bg-white/90 px-1.5 py-1 shadow-sm backdrop-blur-sm lg:flex lg:gap-1 lg:px-2">
             {views.length > 1 && <button type="button" aria-label="Previous view" onClick={() => setViewIndex((index) => Math.max(0, index - 1))} className="rounded-full p-1 text-[#555] hover:bg-[#efeeeb]"><svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m15 18-6-6 6-6" /></svg></button>}
             {views.length > 1 && <span className="min-w-12 text-center font-sans text-[9px] font-semibold uppercase tracking-[0.12em] text-[#555]">{activeView}{activeView === "paint" ? " / " + paintSide : ""}</span>}
             {views.length > 1 && <button type="button" aria-label="Next view" onClick={() => setViewIndex((index) => Math.min(views.length - 1, index + 1))} className="rounded-full p-1 text-[#555] hover:bg-[#efeeeb]"><svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m9 18 6-6-6-6" /></svg></button>}
