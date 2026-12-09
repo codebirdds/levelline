@@ -496,7 +496,7 @@ export function shirtTemplate(productId, fabricId = "sky-twill") {
             "collar-front": {
               "type": "position",
               "geometry": {
-                "x": 63,
+    "x": 75,
                 "y": -41,
                 "width": 867,
                 "height": 1296
@@ -820,10 +820,10 @@ return {
       "id": "body-front",
       "name": "Shirt Body",
       "image": "/customizer/body-front.png",
-      "x": 63,
-      "y": -25,
-      "width": 863,
-      "height": 1218,
+      "x": 66,
+      "y": -15,
+      "width": 861,
+      "height": 1200,
       "rotation": 0,
       "visible": true,
       "zIndex": 1,
@@ -859,7 +859,7 @@ return {
       "width": 642,
       "height": 1053,
       "rotation": 0,
-      "visible": true,
+      "visible": false,
       "zIndex": 3,
       "locked": false,
       "pocketLayer": true,
@@ -948,55 +948,32 @@ return {
         {
           "id": "collar-point",
           "groupId": "collar-style",
-          "name": "Point Collar",
+          "name": "Large",
           "priceDelta": 0,
           "updates": {
             "collar-product": {
               "type": "both",
               "image": "/customizer/collar-point.png",
               "geometry": {
-                "x": 201,
-                "y": 251,
-                "width": 600,
-                "height": 840
+                "x": 421,
+                "y": 435,
+                "width": 158,
+                "height": 62
+              }
+            },
+            "body-front": {
+              "type": "position",
+              "geometry": {
+                "height": 1195
               }
             },
             "collar-front": {
               "type": "both",
               "image": "/customizer/collar-point.png",
               "geometry": {
-                "x": 381,
-                "y": 243,
-                "width": 227,
-                "height": 90
-              }
-            }
-          }
-        },
-        {
-          "id": "collar-spread",
-          "groupId": "collar-style",
-          "name": "Spread Collar",
-          "priceDelta": 0,
-          "updates": {
-            "collar-product": {
-              "type": "both",
-              "image": "/customizer/collar-spread.png",
-              "geometry": {
-                "x": 200,
-                "y": 250,
-                "width": 600,
-                "height": 840
-              }
-            },
-            "collar-front": {
-              "type": "both",
-              "image": "/customizer/collar-spread.png",
-              "geometry": {
-                "x": 423,
-                "y": 172,
-                "width": 147,
-                "height": 233
+                "y": 244,
+                "width": 223,
+                "height": 97
               }
             }
           }
@@ -1004,7 +981,7 @@ return {
         {
           "id": "collar-cutaway",
           "groupId": "collar-style",
-          "name": "Cutaway Collar",
+          "name": "Spread",
           "priceDelta": 0,
           "updates": {
             "collar-product": {
@@ -1017,22 +994,31 @@ return {
                 "height": 840
               }
             },
+            "body-front": {
+              "type": "position",
+              "geometry": {
+                "y": -16
+              }
+            },
             "collar-front": {
               "type": "both",
               "image": "/customizer/collar-cutaway.png",
               "geometry": {
-                "x": 42,
-                "y": 11,
+                "x": 45,
+                "y": 16,
                 "width": 908,
                 "height": 1086
               }
             }
-          }
+          },
+          "lockedNodeIds": [
+            "body-front"
+          ]
         },
         {
           "id": "collar-buttondown",
           "groupId": "collar-style",
-          "name": "Button Down",
+          "name": "Cutaway",
           "priceDelta": 0,
           "updates": {
             "collar-product": {
@@ -1049,9 +1035,9 @@ return {
               "type": "both",
               "image": "/customizer/collar-buttondown.png",
               "geometry": {
-                "x": 51,
-                "y": -25,
-                "width": 890,
+                "x": 53,
+                "y": -15,
+                "width": 892,
                 "height": 1221
               }
             }
@@ -1060,7 +1046,7 @@ return {
         {
           "id": "collar-band",
           "groupId": "collar-style",
-          "name": "Band Collar",
+          "name": "Classic",
           "priceDelta": 0,
           "updates": {
             "collar-product": {
@@ -1077,8 +1063,8 @@ return {
               "type": "both",
               "image": "/customizer/collar-band.png",
               "geometry": {
-                "x": 72,
-                "y": -26,
+                "x": 75,
+                "y": -18,
                 "width": 846,
                 "height": 1213
               }
@@ -1106,8 +1092,8 @@ return {
               "type": "both",
               "image": "/customizer/collar-club.png",
               "geometry": {
-                "x": 52,
-                "y": -36,
+                "x": 54,
+                "y": -31,
                 "width": 889,
                 "height": 1258
               }
@@ -1117,19 +1103,9 @@ return {
         {
           "id": "collar-wing",
           "groupId": "collar-style",
-          "name": "Wing Collar",
+          "name": "Mandarin",
           "priceDelta": 0,
           "updates": {
-            "collar-front": {
-              "type": "both",
-              "image": "/customizer/collar-wing.png",
-              "geometry": {
-                "x": 60,
-                "y": -23,
-                "width": 872,
-                "height": 1212
-              }
-            },
             "collar-product": {
               "type": "both",
               "image": "/customizer/collar-wing.png",
@@ -1138,6 +1114,72 @@ return {
                 "y": 250,
                 "width": 600,
                 "height": 840
+              }
+            },
+            "collar-front": {
+              "type": "both",
+              "image": "/customizer/collar-wing.png",
+              "geometry": {
+                "x": 61,
+                "y": -17,
+                "width": 872,
+                "height": 1212
+              }
+            }
+          }
+        },
+        {
+          "id": "buttondown-collar",
+          "groupId": "collar-style",
+          "name": "Buttondown Collar",
+          "priceDelta": 0,
+          "updates": {
+            "collar-product": {
+              "type": "both",
+              "image": "/customizer/buttondown-collar.png",
+              "geometry": {
+                "x": 200,
+                "y": 250,
+                "width": 600,
+                "height": 840
+              }
+            },
+            "collar-front": {
+              "type": "both",
+              "image": "/customizer/buttondown-collar.png",
+              "geometry": {
+                "x": 54,
+                "y": -22,
+                "width": 890,
+                "height": 1221
+              }
+            }
+          }
+        },
+        {
+          "id": "shallow-collar",
+          "groupId": "collar-style",
+          "name": "Shallow Collar",
+          "priceDelta": 0,
+          "updates": {
+            "collar-product": {
+              "type": "both",
+              "image": "/customizer/shallow-collar.png",
+              "geometry": {
+                "x": 200,
+                "y": 250,
+                "width": 600,
+                "height": 840
+              }
+            },
+            "collar-front": {
+              "type": "both",
+              "image": "/customizer/shallow-collar.png",
+              "geometry": {
+                "x": 42,
+                "y": 11,
+                "width": 908,
+                "height": 1086
               }
             }
           }
@@ -1169,7 +1211,7 @@ return {
         {
           "id": "pocket-point",
           "groupId": "pocket-style",
-          "name": "Point Pocket",
+          "name": "Standard",
           "priceDelta": 100,
           "updates": {
             "pocket-product": {
@@ -1200,6 +1242,15 @@ return {
                 "geometry": {
                   "x": 65,
                   "y": -24
+                }
+              },
+              "pocket-product": {
+                "type": "position",
+                "geometry": {
+                  "x": 311,
+                  "y": 361,
+                  "width": 402,
+                  "height": 634
                 }
               }
             },
@@ -1237,6 +1288,15 @@ return {
                   "x": 65,
                   "y": -24
                 }
+              },
+              "pocket-product": {
+                "type": "position",
+                "geometry": {
+                  "x": 311,
+                  "y": 361,
+                  "width": 402,
+                  "height": 634
+                }
               }
             },
             "collar-style:collar-buttondown": {
@@ -1254,6 +1314,15 @@ return {
                 "geometry": {
                   "x": 65,
                   "y": -24
+                }
+              },
+              "pocket-product": {
+                "type": "position",
+                "geometry": {
+                  "x": 311,
+                  "y": 361,
+                  "width": 402,
+                  "height": 634
                 }
               }
             },
@@ -1273,6 +1342,15 @@ return {
                   "x": 65,
                   "y": -24
                 }
+              },
+              "pocket-product": {
+                "type": "position",
+                "geometry": {
+                  "x": 311,
+                  "y": 361,
+                  "width": 402,
+                  "height": 634
+                }
               }
             },
             "collar-style:collar-club": {
@@ -1291,6 +1369,15 @@ return {
                   "x": 65,
                   "y": -24
                 }
+              },
+              "pocket-product": {
+                "type": "position",
+                "geometry": {
+                  "x": 311,
+                  "y": 361,
+                  "width": 402,
+                  "height": 634
+                }
               }
             },
             "collar-style:collar-wing": {
@@ -1308,6 +1395,24 @@ return {
                 "geometry": {
                   "x": 65,
                   "y": -24
+                }
+              },
+              "pocket-product": {
+                "type": "position",
+                "geometry": {
+                  "x": 311,
+                  "y": 361,
+                  "width": 402,
+                  "height": 634
+                }
+              }
+            },
+            "collar-style:buttondown-collar": {
+              "pocket-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 199,
+                  "y": 73
                 }
               }
             }
@@ -1326,12 +1431,11 @@ return {
             },
             "pocket-front": {
               "type": "both",
-              "image": "/customizer/pocket-rounded.png"
+              "image": "/customizer/pocket-rounded.png",
+              "visible": true
             }
           },
-          "lockedNodeIds": [
-            "pocket-front"
-          ],
+          "lockedNodeIds": [],
           "pocketLayouts": {
             "collar-style:collar-point": {
               "pocket-front": {
@@ -1341,6 +1445,15 @@ return {
                   "y": 107,
                   "width": 606,
                   "height": 990
+                }
+              },
+              "pocket-product": {
+                "type": "position",
+                "geometry": {
+                  "x": 299,
+                  "y": 335,
+                  "width": 422,
+                  "height": 693
                 }
               }
             },
@@ -1364,6 +1477,15 @@ return {
                   "width": 606,
                   "height": 990
                 }
+              },
+              "pocket-product": {
+                "type": "position",
+                "geometry": {
+                  "x": 299,
+                  "y": 335,
+                  "width": 422,
+                  "height": 693
+                }
               }
             },
             "collar-style:collar-buttondown": {
@@ -1374,6 +1496,15 @@ return {
                   "y": 107,
                   "width": 606,
                   "height": 990
+                }
+              },
+              "pocket-product": {
+                "type": "position",
+                "geometry": {
+                  "x": 299,
+                  "y": 335,
+                  "width": 422,
+                  "height": 693
                 }
               }
             },
@@ -1386,6 +1517,15 @@ return {
                   "width": 606,
                   "height": 990
                 }
+              },
+              "pocket-product": {
+                "type": "position",
+                "geometry": {
+                  "x": 299,
+                  "y": 335,
+                  "width": 422,
+                  "height": 693
+                }
               }
             },
             "collar-style:collar-club": {
@@ -1396,6 +1536,15 @@ return {
                   "y": 107,
                   "width": 606,
                   "height": 990
+                }
+              },
+              "pocket-product": {
+                "type": "position",
+                "geometry": {
+                  "x": 299,
+                  "y": 335,
+                  "width": 422,
+                  "height": 693
                 }
               }
             },
@@ -1408,6 +1557,24 @@ return {
                   "width": 606,
                   "height": 990
                 }
+              },
+              "pocket-product": {
+                "type": "position",
+                "geometry": {
+                  "x": 299,
+                  "y": 335,
+                  "width": 422,
+                  "height": 693
+                }
+              }
+            },
+            "collar-style:buttondown-collar": {
+              "pocket-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 198,
+                  "y": 77
+                }
               }
             }
           }
@@ -1415,7 +1582,7 @@ return {
         {
           "id": "pocket-square",
           "groupId": "pocket-style",
-          "name": "Square Pocket",
+          "name": "Straight",
           "priceDelta": 100,
           "updates": {
             "pocket-product": {
@@ -1425,7 +1592,8 @@ return {
             },
             "pocket-front": {
               "type": "both",
-              "image": "/customizer/pocket-square.png"
+              "image": "/customizer/pocket-square.png",
+              "visible": true
             }
           },
           "lockedNodeIds": [],
@@ -1439,6 +1607,15 @@ return {
                   "width": 642,
                   "height": 967
                 }
+              },
+              "pocket-product": {
+                "type": "position",
+                "geometry": {
+                  "x": 283,
+                  "y": 345,
+                  "width": 447,
+                  "height": 677
+                }
               }
             },
             "collar-style:collar-spread": {
@@ -1461,6 +1638,15 @@ return {
                   "width": 642,
                   "height": 967
                 }
+              },
+              "pocket-product": {
+                "type": "position",
+                "geometry": {
+                  "x": 283,
+                  "y": 345,
+                  "width": 447,
+                  "height": 677
+                }
               }
             },
             "collar-style:collar-buttondown": {
@@ -1471,6 +1657,15 @@ return {
                   "y": 120,
                   "width": 642,
                   "height": 967
+                }
+              },
+              "pocket-product": {
+                "type": "position",
+                "geometry": {
+                  "x": 283,
+                  "y": 345,
+                  "width": 447,
+                  "height": 677
                 }
               }
             },
@@ -1483,6 +1678,15 @@ return {
                   "width": 642,
                   "height": 967
                 }
+              },
+              "pocket-product": {
+                "type": "position",
+                "geometry": {
+                  "x": 283,
+                  "y": 345,
+                  "width": 447,
+                  "height": 677
+                }
               }
             },
             "collar-style:collar-club": {
@@ -1494,6 +1698,15 @@ return {
                   "width": 642,
                   "height": 967
                 }
+              },
+              "pocket-product": {
+                "type": "position",
+                "geometry": {
+                  "x": 283,
+                  "y": 345,
+                  "width": 447,
+                  "height": 677
+                }
               }
             },
             "collar-style:collar-wing": {
@@ -1504,6 +1717,24 @@ return {
                   "y": 120,
                   "width": 642,
                   "height": 967
+                }
+              },
+              "pocket-product": {
+                "type": "position",
+                "geometry": {
+                  "x": 283,
+                  "y": 345,
+                  "width": 447,
+                  "height": 677
+                }
+              }
+            },
+            "collar-style:buttondown-collar": {
+              "pocket-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 199,
+                  "y": 72
                 }
               }
             }
@@ -1945,14 +2176,32 @@ const SUIT_PRODUCT_BOTTOM_NODE = {
   useVariants: false,
   imageVariants: [],
 };
+const SUIT_PRODUCT_PANT_NODE = {
+  id: "product-pant",
+  name: "Product View Pants",
+  image: "/customizer/product-pant.png",
+  x: 150,
+  y: 1000,
+  width: 700,
+  height: 320,
+  rotation: 0,
+  visible: true,
+  zIndex: 1,
+  locked: true,
+  fabric: "main",
+  view: "product",
+  useFabricTexture: true,
+  useVariants: false,
+  imageVariants: [],
+};
 const SUIT_PAINT_STYLE_GROUP = {
   id: "paint-style",
-  name: "Paint Options",
+  name: "Trouser Style",
   defaultOptionId: "paint-style-1",
   options: [1, 2, 3, 4].map((number) => ({
     id: `paint-style-${number}`,
     groupId: "paint-style",
-    name: `Paint Style ${number}`,
+    name: ["Bell Bottom", "Straight Fit", "Regular Fit", "Loose Fit"][number - 1],
     priceDelta: 0,
     updates: {
       "paint-model-front": { type: "image", image: `/customizer/pant-front${number}.png` },
@@ -1993,10 +2242,18 @@ export function ensureTrouserPaintView(template) {
 
   if (template.trouserPaintViewMigration === "suit-paint-v2") {
     const sections = withFabricSection(template.sections || []);
+    const groups = (template.groups || []).map((group) => group.id !== "paint-style" ? group : ({
+      ...group,
+      name: SUIT_PAINT_STYLE_GROUP.name,
+      options: group.options.map((option) => ({
+        ...option,
+        name: SUIT_PAINT_STYLE_GROUP.options.find((item) => item.id === option.id)?.name ?? option.name,
+      })),
+    }));
     const alreadyHasFabricSection = template.sections?.some((section) =>
       (section.id === "fabric" || section.kind === "fabric") && section.views?.includes("paint")
     );
-    return alreadyHasFabricSection ? template : { ...template, sections };
+    return alreadyHasFabricSection ? { ...template, groups } : { ...template, sections, groups };
   }
 
   const suitPaint = getSuitPaintReference();
@@ -2036,19 +2293,68 @@ export function ensureTrouserPaintView(template) {
 
 export function ensureRealFrontShirtPocketBodyEditable(template) {
   if (!template || template.productId !== "real-front-shirt") return template;
-  const collarKeys = (template.groups || [])
+  const collarOptionDetails = {
+    "collar-buttondown": { name: "Cutaway", image: "/customizer/collar-buttondown.png" },
+    "collar-club": { name: "Club Collar", image: "/customizer/collar-club.png" },
+    "collar-band": { name: "Classic", image: "/customizer/collar-band.png" },
+    "collar-cutaway": { name: "Spread", image: "/customizer/collar-cutaway.png" },
+    "collar-point": { name: "Large", image: "/customizer/collar-point.png" },
+    "collar-wing": { name: "Mandarin", image: "/customizer/collar-wing.png" },
+  };
+  const shirtGroups = (template.groups || []).map((group) => {
+    if (group.id !== "collar-style") return group;
+    const options = group.options.filter((option) => option.id !== "collar-spread").map((option) => {
+      const details = collarOptionDetails[option.id];
+      if (!details) return option;
+      const updates = { ...(option.updates || {}) };
+      for (const nodeId of ["collar-product", "collar-front"]) {
+        if (updates[nodeId]) updates[nodeId] = { ...updates[nodeId], image: details.image };
+      }
+      // collar-point.png is a cropped collar asset; unlike the other collar
+      // files, it is not laid out on the full 2480x3508 shirt canvas.
+      if (option.id === "collar-point" && updates["collar-product"]) {
+        updates["collar-product"] = {
+          ...updates["collar-product"],
+          geometry: { x: 421, y: 435, width: 158, height: 62 },
+        };
+      }
+      return { ...option, name: details.name, updates };
+    });
+    const byId = new Map(options.map((option) => [option.id, option]));
+    const additions = [
+      { id: "buttondown-collar", name: "Buttondown Collar", image: "/customizer/buttondown-collar.png", sourceId: "collar-buttondown" },
+      { id: "shallow-collar", name: "Shallow Collar", image: "/customizer/shallow-collar.png", sourceId: "collar-cutaway" },
+    ].filter((entry) => !byId.has(entry.id)).map((entry) => {
+      const source = byId.get(entry.sourceId) || options[0];
+      const updates = Object.fromEntries(Object.entries(source?.updates || {}).map(([nodeId, update]) => [
+        nodeId,
+        ["collar-product", "collar-front"].includes(nodeId) ? { ...update, image: entry.image } : update,
+      ]));
+      return { ...source, id: entry.id, groupId: group.id, name: entry.name, priceDelta: 0, updates };
+    });
+    return { ...group, options: [...options, ...additions] };
+  });
+  const collarKeys = shirtGroups
     .find((group) => group.id === "collar-style")?.options
     .map((option) => `collar-style:${option.id}`) || [];
+  const shirtNodes = template.nodes || [];
+  const frontBody = shirtNodes.find((node) => node.id === "body-front");
+  const productBody = shirtNodes.find((node) => node.id === "body-product");
   return {
     ...template,
     nodes: (template.nodes || []).map((item) => ["pocket-front", "pocket-product"].includes(item.id)
       ? { ...item, visible: false, locked: false, pocketLayer: true }
       : item),
-    groups: (template.groups || []).map((group) => group.id !== "pocket-style"
+    groups: shirtGroups.map((group) => group.id !== "pocket-style"
       ? group
       : {
           ...group,
           options: (group.options || []).map((option) => {
+            const name = option.id === "pocket-point"
+              ? "Standard"
+              : option.id === "pocket-square"
+                ? "Straight"
+                : option.name;
             const updates = Object.fromEntries(Object.entries(option.updates || {})
               .filter(([nodeId]) => !["collar-front", "collar-product"].includes(nodeId)));
             const pocketLayouts = { ...(option.pocketLayouts || {}) };
@@ -2073,6 +2379,24 @@ export function ensureRealFrontShirtPocketBodyEditable(template) {
                     layout[nodeId] = { type: "position", geometry };
                   }
                 }
+                const frontPocketGeometry = layout["pocket-front"]?.geometry;
+                if (frontPocketGeometry && frontBody && productBody) {
+                  const frontBodyGeometry = {
+                    ...frontBody,
+                    ...(layout["body-front"]?.geometry || {}),
+                  };
+                  const widthScale = productBody.width / frontBodyGeometry.width;
+                  const heightScale = productBody.height / frontBodyGeometry.height;
+                  layout["pocket-product"] = {
+                    type: "position",
+                    geometry: {
+                      x: Math.round(productBody.x + (frontPocketGeometry.x - frontBodyGeometry.x) * widthScale),
+                      y: Math.round(productBody.y + (frontPocketGeometry.y - frontBodyGeometry.y) * heightScale),
+                      width: Math.round(frontPocketGeometry.width * widthScale),
+                      height: Math.round(frontPocketGeometry.height * heightScale),
+                    },
+                  };
+                }
                 if (Object.keys(layout).length) pocketLayouts[key] = layout;
               }
               for (const nodeId of ["pocket-front", "pocket-product", "body-front", "body-product"]) {
@@ -2085,6 +2409,7 @@ export function ensureRealFrontShirtPocketBodyEditable(template) {
             }
             return {
               ...option,
+              name,
               updates,
               pocketLayouts: Object.keys(pocketLayouts).length ? pocketLayouts : undefined,
               lockedNodeIds: (option.lockedNodeIds || []).filter((nodeId) => !["body-front", "body-product"].includes(nodeId)),
@@ -2110,7 +2435,9 @@ export function ensureShirtPantsOverlay(template) {
     height: 673,
     rotation: 0,
     visible: true,
-    zIndex: 2,
+    // Keep trousers above the model but behind the shirt, so they cannot cover
+    // the shirt hem or sleeve cuffs where the layers overlap.
+    zIndex: 0.5,
     locked: false,
     fabric: "main",
     view: "front",
@@ -2162,6 +2489,9 @@ export function ensureSuitWaistcoatView(template) {
   }
   if (!nodes.some((node) => node.id === SUIT_PRODUCT_BOTTOM_NODE.id)) {
     nodes.push(JSON.parse(JSON.stringify(SUIT_PRODUCT_BOTTOM_NODE)));
+  }
+  if (!nodes.some((node) => node.id === SUIT_PRODUCT_PANT_NODE.id)) {
+    nodes.push(JSON.parse(JSON.stringify(SUIT_PRODUCT_PANT_NODE)));
   }
   const currentPaintNodes = nodes.filter((item) => item.view === "paint");
   const paintNodeIds = new Set(currentPaintNodes.map((item) => item.id));
@@ -2353,6 +2683,11 @@ export function ensureSuitWaistcoatView(template) {
           const nextWidth = previousWidth * scale;
           geometry.width = nextWidth;
           if (Number.isFinite(geometry.x)) geometry.x -= (nextWidth - previousWidth) / 2;
+        }
+        if (id === "single-breasted-shawl-standard") {
+          ["coat-front", "coat-product"].forEach((nodeId) => {
+            if (option.updates?.[nodeId]) option.updates[nodeId].image = "/customizer/single-breasted-shawl-standard.png";
+          });
         }
         return { ...option, id, groupId: group.id, name };
       }).filter(Boolean);
@@ -3575,6 +3910,24 @@ return {
       "useVariants": false,
       "imageVariants": [],
       "useFabricTexture": true
+    },
+    {
+      "id": "product-pant",
+      "name": "Product View Pants",
+      "image": "/customizer/product-pant.png",
+      "x": 150,
+      "y": 1000,
+      "width": 700,
+      "height": 320,
+      "rotation": 0,
+      "visible": true,
+      "zIndex": 1,
+      "locked": true,
+      "fabric": "main",
+      "view": "product",
+      "useFabricTexture": true,
+      "useVariants": false,
+      "imageVariants": []
     }
   ],
   "groups": [
@@ -5314,6 +5667,13 @@ return {
                 "x": 578,
                 "y": 558
               }
+            },
+            "pocket-product-left-1": {
+              "type": "position",
+              "geometry": {
+                "x": 592.5,
+                "y": 681.3
+              }
             }
           },
           "buttonLayouts": {
@@ -5468,8 +5828,9 @@ return {
               "button-product-double-3": {
                 "type": "position",
                 "geometry": {
-                  "x": 443.8,
-                  "y": 751.3
+                  "x": 445,
+                  "y": 751.3,
+                  "height": 28.8
                 }
               },
               "button-product-double-4": {
@@ -5509,26 +5870,33 @@ return {
               "type": "both",
               "image": "/customizer/shawl-7.png",
               "geometry": {
-                "x": 181.548,
+                "x": 181.5,
                 "y": 236.3,
-                "width": 633.204,
+                "width": 633.2,
                 "height": 707.5
-              }
-            },
-            "coat-front": {
-              "type": "both",
-              "image": "/customizer/shawl-7.png",
-              "geometry": {
-                "x": 249.23999999999998,
-                "y": 202,
-                "width": 506.52000000000004,
-                "height": 566
               }
             },
             "coat-product-bottom": {
               "type": "position",
               "geometry": {
                 "y": 678.3
+              }
+            },
+            "pocket-front-left-1": {
+              "type": "position",
+              "geometry": {
+                "x": 339,
+                "y": 619
+              }
+            },
+            "coat-front": {
+              "type": "both",
+              "image": "/customizer/shawl-7.png",
+              "geometry": {
+                "x": 270,
+                "y": 209,
+                "width": 467,
+                "height": 540
               }
             }
           },
@@ -5537,15 +5905,15 @@ return {
               "button-front-double-1": {
                 "type": "position",
                 "geometry": {
-                  "y": 556,
+                  "y": 551,
                   "height": 23
                 }
               },
               "button-front-double-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 524,
-                  "y": 555,
+                  "x": 525,
+                  "y": 549,
                   "height": 23
                 }
               },
@@ -5570,28 +5938,32 @@ return {
                 "type": "position",
                 "geometry": {
                   "x": 459,
-                  "y": 556
+                  "y": 550,
+                  "height": 23
                 }
               },
               "button-front-double-2": {
                 "type": "position",
                 "geometry": {
                   "x": 524,
-                  "y": 554
+                  "y": 548,
+                  "height": 23
                 }
               },
               "button-front-double-3": {
                 "type": "position",
                 "geometry": {
-                  "x": 461,
-                  "y": 610
+                  "x": 462,
+                  "y": 610,
+                  "height": 23
                 }
               },
               "button-front-double-4": {
                 "type": "position",
                 "geometry": {
-                  "x": 527,
-                  "y": 609
+                  "x": 526,
+                  "y": 607,
+                  "height": 23
                 }
               },
               "button-product-double-1": {
@@ -5627,29 +5999,33 @@ return {
               "button-front-double-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 458,
-                  "y": 557
+                  "x": 459,
+                  "y": 550,
+                  "height": 23
                 }
               },
               "button-front-double-2": {
                 "type": "position",
                 "geometry": {
                   "x": 524,
-                  "y": 555
+                  "y": 547,
+                  "height": 23
                 }
               },
               "button-front-double-3": {
                 "type": "position",
                 "geometry": {
-                  "x": 459,
-                  "y": 614
+                  "x": 463,
+                  "y": 614,
+                  "height": 23
                 }
               },
               "button-front-double-4": {
                 "type": "position",
                 "geometry": {
-                  "x": 526,
-                  "y": 611
+                  "x": 527,
+                  "y": 610,
+                  "height": 23
                 }
               },
               "button-front-double-5": {
@@ -5710,9 +6086,7 @@ return {
               }
             }
           },
-          "lockedNodeIds": [
-            "coat-front"
-          ]
+          "lockedNodeIds": []
         }
       ]
     },
@@ -6154,9 +6528,9 @@ return {
               "type": "both",
               "image": "/customizer/notch-2.png",
               "geometry": {
-                "x": 222.625,
+                "x": 222.6,
                 "y": 248.8,
-                "width": 552.25,
+                "width": 552.3,
                 "height": 693.8
               }
             },
@@ -6427,9 +6801,9 @@ return {
               "type": "both",
               "image": "/customizer/notch-3.png",
               "geometry": {
-                "x": 181.64799999999997,
+                "x": 181.6,
                 "y": 242.5,
-                "width": 630.504,
+                "width": 630.5,
                 "height": 700
               }
             },
@@ -6437,10 +6811,10 @@ return {
               "type": "both",
               "image": "/customizer/notch-3.png",
               "geometry": {
-                "x": 249.32,
-                "y": 207,
-                "width": 504.36,
-                "height": 560
+                "x": 269,
+                "y": 208,
+                "width": 465,
+                "height": 550
               }
             }
           },
@@ -7953,6 +8327,42 @@ return {
                   "y": 584,
                   "width": 57
                 }
+              },
+              "pocket-product-left-1": {
+                "type": "position",
+                "geometry": {
+                  "x": 337.5,
+                  "y": 722.5,
+                  "width": 67.5
+                }
+              },
+              "pocket-product-right-1": {
+                "type": "position",
+                "geometry": {
+                  "x": 585,
+                  "y": 713.8,
+                  "width": 71.3
+                }
+              }
+            },
+            "lapel-shawl:double-breasted-notch-wide": {
+              "pocket-front-left-1": {
+                "type": "position",
+                "geometry": {
+                  "x": 369,
+                  "y": 602,
+                  "width": 52,
+                  "height": 52
+                }
+              },
+              "pocket-front-right-1": {
+                "type": "position",
+                "geometry": {
+                  "x": 582,
+                  "y": 585,
+                  "width": 49,
+                  "height": 53
+                }
               }
             }
           },
@@ -8910,6 +9320,44 @@ return {
                   "y": 607,
                   "width": 59,
                   "height": 26
+                }
+              },
+              "pocket-product-right-1": {
+                "type": "position",
+                "geometry": {
+                  "x": 578.8,
+                  "y": 731.3,
+                  "width": 75,
+                  "height": 35
+                }
+              },
+              "pocket-product-left-1": {
+                "type": "position",
+                "geometry": {
+                  "x": 336.3,
+                  "y": 742.5,
+                  "width": 73.8,
+                  "height": 32.5
+                }
+              }
+            },
+            "lapel-shawl:double-breasted-notch-wide": {
+              "pocket-front-right-1": {
+                "type": "position",
+                "geometry": {
+                  "x": 584,
+                  "y": 607,
+                  "width": 47,
+                  "height": 27
+                }
+              },
+              "pocket-front-left-1": {
+                "type": "position",
+                "geometry": {
+                  "x": 370,
+                  "y": 616,
+                  "width": 52,
+                  "height": 28
                 }
               }
             }
@@ -9871,6 +10319,44 @@ return {
                   "y": 608,
                   "width": 48,
                   "height": 66
+                }
+              },
+              "pocket-product-left-1": {
+                "type": "position",
+                "geometry": {
+                  "x": 328.8,
+                  "y": 753.8,
+                  "width": 62.5,
+                  "height": 81.3
+                }
+              },
+              "pocket-product-right-1": {
+                "type": "position",
+                "geometry": {
+                  "x": 603.8,
+                  "y": 743.8,
+                  "width": 60,
+                  "height": 82.5
+                }
+              }
+            },
+            "lapel-shawl:double-breasted-notch-wide": {
+              "pocket-front-left-1": {
+                "type": "position",
+                "geometry": {
+                  "x": 361,
+                  "y": 632,
+                  "width": 50,
+                  "height": 71
+                }
+              },
+              "pocket-front-right-1": {
+                "type": "position",
+                "geometry": {
+                  "x": 587,
+                  "y": 626,
+                  "width": 52,
+                  "height": 73
                 }
               }
             }
@@ -10984,6 +11470,62 @@ return {
                   "width": 57,
                   "height": 48
                 }
+              },
+              "pocket-product-right-1": {
+                "type": "position",
+                "geometry": {
+                  "x": 583.8,
+                  "y": 736.3,
+                  "width": 77.5,
+                  "height": 62.5
+                }
+              },
+              "pocket-product-left-1": {
+                "type": "position",
+                "geometry": {
+                  "x": 330,
+                  "y": 745,
+                  "width": 75,
+                  "height": 62.5
+                }
+              },
+              "pocket-product-left-2": {
+                "type": "position",
+                "geometry": {
+                  "x": 343.8,
+                  "y": 670,
+                  "width": 71.3,
+                  "height": 60
+                }
+              }
+            },
+            "lapel-shawl:double-breasted-notch-wide": {
+              "pocket-front-right-1": {
+                "type": "position",
+                "geometry": {
+                  "x": 581,
+                  "y": 606,
+                  "width": 55,
+                  "height": 53
+                }
+              },
+              "pocket-front-left-1": {
+                "type": "position",
+                "geometry": {
+                  "x": 364,
+                  "y": 616,
+                  "width": 56,
+                  "height": 51
+                }
+              },
+              "pocket-front-left-2": {
+                "type": "position",
+                "geometry": {
+                  "x": 380,
+                  "y": 549,
+                  "width": 54,
+                  "height": 47
+                }
               }
             }
           },
@@ -12087,6 +12629,61 @@ return {
                   "y": 565,
                   "width": 59,
                   "height": 24
+                }
+              },
+              "pocket-product-right-1": {
+                "type": "position",
+                "geometry": {
+                  "x": 581.3,
+                  "y": 757.5,
+                  "width": 81.3,
+                  "height": 35
+                }
+              },
+              "pocket-product-left-1": {
+                "type": "position",
+                "geometry": {
+                  "x": 330,
+                  "y": 763.8,
+                  "width": 80,
+                  "height": 32.5
+                }
+              },
+              "pocket-product-left-2": {
+                "type": "position",
+                "geometry": {
+                  "x": 348.8,
+                  "y": 690,
+                  "width": 73.8,
+                  "height": 30
+                }
+              }
+            },
+            "lapel-shawl:double-breasted-notch-wide": {
+              "pocket-front-left-1": {
+                "type": "position",
+                "geometry": {
+                  "x": 372,
+                  "y": 607,
+                  "width": 56,
+                  "height": 28
+                }
+              },
+              "pocket-front-right-1": {
+                "type": "position",
+                "geometry": {
+                  "x": 581,
+                  "y": 606,
+                  "width": 51
+                }
+              },
+              "pocket-front-left-2": {
+                "type": "position",
+                "geometry": {
+                  "x": 385,
+                  "y": 555,
+                  "width": 53,
+                  "height": 26
                 }
               }
             }

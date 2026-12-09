@@ -13,6 +13,9 @@ const Check = () => (
 );
 const delta = (n) => (n ? `+${formatCurrency(n)}` : "");
 const POCKET_PANEL_IMAGES = {
+  "pocket-point": "/panel-image/standard.png",
+  "pocket-rounded": "/panel-image/round.png",
+  "pocket-square": "/panel-image/staight.png",
   "pocket-with-flap": "/panel-image/with-flap.png",
   "pocket-double-welted": "/panel-image/double-welted.png",
   "pocket-patched": "/panel-image/patched.png",
@@ -28,7 +31,33 @@ const WAISTCOAT_PANEL_IMAGES = {
   "single-breasted": "/panel-image/single-breasted-waistcoat.png",
   "double-breasted": "/panel-image/double-breasted-waistcoat.png",
 };
-const SUIT_PANTS_FABRIC_NODES = ["pants-front", "pants-back", "pants-waistcoat", "paint-model-front", "paint-model-back"];
+const TROUSER_STYLE_PANEL_IMAGES = {
+  "paint-style-1": "/panel-image/bell-bottom.png",
+  "paint-style-2": "/panel-image/straight-fit.png",
+  "paint-style-3": "/panel-image/regular-fit.png",
+  "paint-style-4": "/panel-image/loose-fit.png",
+};
+const COLLAR_PANEL_IMAGES = {
+  "collar-buttondown": "/panel-image/cutaway.png",
+  "collar-club": "/panel-image/club-collar.png",
+  "collar-band": "/panel-image/classic.png",
+  "collar-cutaway": "/panel-image/spread.png",
+  "collar-point": "/panel-image/large.png",
+  "collar-wing": "/panel-image/mandarin.png",
+  "buttondown-collar": "/panel-image/button-down.png",
+  "shallow-collar": "/panel-image/shallow.png",
+};
+const COLLAR_CUSTOMIZER_FALLBACKS = {
+  "collar-buttondown": "/customizer/collar-buttondown.png",
+  "collar-club": "/customizer/collar-club.png",
+  "collar-band": "/customizer/collar-band.png",
+  "collar-cutaway": "/customizer/collar-cutaway.png",
+  "collar-point": "/customizer/collar-point.png",
+  "collar-wing": "/customizer/collar-wing.png",
+  "buttondown-collar": "/customizer/buttondown-collar.png",
+  "shallow-collar": "/customizer/shallow-collar.png",
+};
+const SUIT_PANTS_FABRIC_NODES = ["product-pant", "pants-front", "pants-back", "pants-waistcoat", "paint-model-front", "paint-model-back"];
 const SUIT_WAISTCOAT_FABRIC_NODES = ["waistcoat-single", "waistcoat-double"];
 const SUIT_INSIDE_FABRIC_NODES = ["coat-product-middle", "coat-product-bottom"];
 const SUIT_COAT_STYLE_CHOICES = [
@@ -76,6 +105,21 @@ const SINGLE_BREASTED_LAPEL_WIDTHS = {
 
 function OptionIllustration({ group, option }) {
   const id = `${group.id} ${option.id} ${option.name}`.toLowerCase();
+  if (group.id === "paint-style") {
+    const image = TROUSER_STYLE_PANEL_IMAGES[option.id];
+    return image ? <img src={resolveImageSrc(image)} alt="" className="h-[64px] w-full object-contain" /> : null;
+  }
+  if (group.id === "collar-style") {
+    const image = COLLAR_PANEL_IMAGES[option.id];
+    return image ? <img src={resolveImageSrc(image)} alt="" className="h-[64px] w-full object-contain"
+      onError={(event) => {
+        const fallback = COLLAR_CUSTOMIZER_FALLBACKS[option.id];
+        if (fallback && event.currentTarget.dataset.fallback !== "used") {
+          event.currentTarget.dataset.fallback = "used";
+          event.currentTarget.src = resolveImageSrc(fallback);
+        }
+      }} /> : null;
+  }
   if (group.id === "back-coat-style") {
     const image = BACK_STYLE_PANEL_IMAGES[option.id];
     return image ? <img src={resolveImageSrc(image)} alt="" className="h-[64px] w-full object-contain" /> : null;
@@ -91,6 +135,16 @@ function OptionIllustration({ group, option }) {
     );
   }
   if (group.id.toLowerCase().includes("pocket")) {
+    if (option.id === "no-pocket") {
+      return (
+        <span className="relative block h-[64px] w-full" aria-hidden="true">
+          <img src={resolveImageSrc(POCKET_PANEL_IMAGES["pocket-square"])} alt="" className="h-full w-full object-contain opacity-40" />
+          <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" aria-hidden="true">
+            <path d="M0 100 100 0" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          </svg>
+        </span>
+      );
+    }
     const pocketImage = POCKET_PANEL_IMAGES[option.id];
     return pocketImage
       ? <img src={resolveImageSrc(pocketImage)} alt="" className="h-[64px] w-full object-contain" />
@@ -185,6 +239,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
   const [nodeFabricIds, setNodeFabricIds] = useState({});
   const [mixMatchMode, setMixMatchMode] = useState("same");
   const [insideFabricPickerOpen, setInsideFabricPickerOpen] = useState(false);
+  const [collarFabricPickerOpen, setCollarFabricPickerOpen] = useState(false);
   const [buttonColor, setButtonColor] = useState("#292929");
   const [doubleBreastedLapelStyle, setDoubleBreastedLapelStyle] = useState("Peak");
   const [singleBreastedLapelStyle, setSingleBreastedLapelStyle] = useState("Peak");
@@ -415,6 +470,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
     setNodeFabricIds({});
     setMixMatchMode("same");
     setInsideFabricPickerOpen(false);
+    setCollarFabricPickerOpen(false);
     setButtonColor("#292929");
     setNotices([]);
     setBlocked("");
@@ -456,7 +512,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
   const showSuitCoatStyleChoices = template.productId === "custom-suit"
     && visibleSections.some((section) => section.id === "coat-customization");
   const fabricSectionKinds = ["fabric", ...(!isShirt ? ["collar-fabric"] : [])];
-  const accentSectionKinds = ["embroidery", "node-fabric", "button-color"];
+  const accentSectionKinds = ["embroidery", "node-fabric", "button-color", ...(isShirt ? ["collar-fabric"] : [])];
 
   const items = visibleSections.map((s) => {
     if (s.kind === "fabric") {
@@ -482,7 +538,27 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
         title: s.title,
         sectionKind: s.kind,
         value: selectedCollarFabric?.name ?? "",
-        content: (
+        content: isShirt ? (
+          <div className="grid grid-cols-2 gap-4">
+            {[
+              { id: "default", name: "By default", image: "/panel-image/by-default-color.png" },
+              { id: "all", name: "All", image: "/panel-image/all-collar.png" },
+            ].map((choice) => {
+              const active = choice.id === "all" ? collarFabricId !== null : collarFabricId === null;
+              return <button key={choice.id} type="button" aria-pressed={active} className="relative min-w-0 text-center"
+                onClick={() => {
+                  if (choice.id === "all") setCollarFabricPickerOpen(true);
+                  else {
+                    setCollarFabricId(null);
+                    setCollarFabricPickerOpen(false);
+                  }
+                }}>
+                <span className="relative mx-auto block h-[92px] w-full"><img src={choice.image} alt="" className="mx-auto h-[76px] w-[100px] object-contain" />{active && <span className="absolute left-1/2 top-0 flex size-5 -translate-x-1/2 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
+                <span className="mt-1 block font-sans text-[11px] text-[#858078]">{choice.name}</span>
+              </button>;
+            })}
+          </div>
+        ) : (
           <div>
             <div className="mb-3 flex items-center justify-between">
               <span className="font-sans text-xs text-[#808080]">
@@ -898,6 +974,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
   const selectOptionGroup = (groupId) => {
     setActiveOptionGroupId(groupId);
     setOptionsOpen(true);
+    if (groupId === "style" && activeView !== "product") openView("front");
   };
 
   const selectedOptions = template.groups
@@ -943,17 +1020,20 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
           {activeView === "final" ? <div className="flex-1 overflow-y-auto p-5"><h2 className="font-sans text-sm font-semibold uppercase">Final design review</h2><p className="mt-3 font-sans text-sm leading-relaxed text-[#74716d]">Review your selected garment details before continuing.</p></div> : (
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6">
               {activeOptionGroup && <section key={activeOptionGroup.id} className="py-5">
-                {activeOptionGroup.id === "accents" && insideFabricPickerOpen ? (
+                {activeOptionGroup.id === "accents" && (insideFabricPickerOpen || collarFabricPickerOpen) ? (
                   <div>
                     <div className="mb-5 flex items-center justify-end">
-                      <button type="button" onClick={() => setInsideFabricPickerOpen(false)} aria-label="Back to accents" className="flex size-10 items-center justify-center text-[#77736e] hover:text-[#222]"><svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M20 12H4m0 0 7-7m-7 7 7 7" /></svg></button>
+                      <button type="button" onClick={() => { setInsideFabricPickerOpen(false); setCollarFabricPickerOpen(false); }} aria-label="Back to accents" className="flex size-10 items-center justify-center text-[#77736e] hover:text-[#222]"><svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M20 12H4m0 0 7-7m-7 7 7 7" /></svg></button>
                     </div>
                     <div className="grid grid-cols-2 gap-x-4 gap-y-5">
                       {template.fabrics?.map((fabric) => <FabricSwatch key={fabric.id} fabric={fabric} showPrice={false}
-                        active={SUIT_INSIDE_FABRIC_NODES.some((id) => nodeFabricIds[id] === fabric.id)}
+                        active={collarFabricPickerOpen ? collarFabricId === fabric.id : SUIT_INSIDE_FABRIC_NODES.some((id) => nodeFabricIds[id] === fabric.id)}
                         onPick={() => {
-                          setNodeFabricIds((current) => ({ ...current, ...Object.fromEntries(SUIT_INSIDE_FABRIC_NODES.map((id) => [id, fabric.id])) }));
-                          openView("product");
+                          if (collarFabricPickerOpen) setCollarFabricId(fabric.id);
+                          else {
+                            setNodeFabricIds((current) => ({ ...current, ...Object.fromEntries(SUIT_INSIDE_FABRIC_NODES.map((id) => [id, fabric.id])) }));
+                            openView("product");
+                          }
                         }} />)}
                     </div>
                   </div>
