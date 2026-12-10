@@ -2373,27 +2373,44 @@ export function ensureRealFrontShirtPocketBodyEditable(template) {
             if (option.id !== "no-pocket") {
               for (const key of collarKeys) {
                 const layout = { ...(pocketLayouts[key] || {}) };
-                for (const nodeId of ["pocket-front", "pocket-product", "body-front", "body-product"]) {
-                  const geometry = option.updates?.[nodeId]?.geometry;
-                  if (!layout[nodeId] && geometry && Object.keys(geometry).length) {
-                    layout[nodeId] = { type: "position", geometry };
-                  }
-                }
-                const frontPocketGeometry = layout["pocket-front"]?.geometry;
-                if (frontPocketGeometry && frontBody && productBody) {
-                  const frontBodyGeometry = {
-                    ...frontBody,
-                    ...(layout["body-front"]?.geometry || {}),
-                  };
-                  const widthScale = productBody.width / frontBodyGeometry.width;
-                  const heightScale = productBody.height / frontBodyGeometry.height;
-                  layout["pocket-product"] = {
+                const collarId = key.slice("collar-style:".length);
+                const collarOption = shirtGroups
+                  .find((candidate) => candidate.id === "collar-style")
+                  ?.options.find((candidate) => candidate.id === collarId);
+                const frontBodyGeometry = {
+                  ...frontBody,
+                  ...(collarOption?.updates?.["body-front"]?.geometry || {}),
+                  ...(layout["body-front"]?.geometry || {}),
+                };
+                const productBodyGeometry = {
+                  ...productBody,
+                  ...(collarOption?.updates?.["body-product"]?.geometry || {}),
+                  ...(layout["body-product"]?.geometry || {}),
+                };
+                // Pocket overlays use the same full-size shirt artboard as
+                // the body. Matching their frames keeps the pocket pixels
+                // anchored to the shirt in both views and for every collar.
+                if (frontBody) {
+                  layout["pocket-front"] = {
+                    ...(layout["pocket-front"] || {}),
                     type: "position",
                     geometry: {
-                      x: Math.round(productBody.x + (frontPocketGeometry.x - frontBodyGeometry.x) * widthScale),
-                      y: Math.round(productBody.y + (frontPocketGeometry.y - frontBodyGeometry.y) * heightScale),
-                      width: Math.round(frontPocketGeometry.width * widthScale),
-                      height: Math.round(frontPocketGeometry.height * heightScale),
+                      x: frontBodyGeometry.x,
+                      y: frontBodyGeometry.y,
+                      width: frontBodyGeometry.width,
+                      height: frontBodyGeometry.height,
+                    },
+                  };
+                }
+                if (productBody) {
+                  layout["pocket-product"] = {
+                    ...(layout["pocket-product"] || {}),
+                    type: "position",
+                    geometry: {
+                      x: productBodyGeometry.x,
+                      y: productBodyGeometry.y,
+                      width: productBodyGeometry.width,
+                      height: productBodyGeometry.height,
                     },
                   };
                 }
