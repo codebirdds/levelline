@@ -90,7 +90,30 @@ export function resolveGarment(t, selections, { skipGroupId, skipButtonLayout = 
     if (v.kind === "excludes") v.conflicting.forEach(id => blockedOptionIds.add(id));
   });
 
-  for (const group of t.groups) {
+  // Resolve base groups before dependent groups. Lapel-specific options are
+  // nested under the coat style and may carry their own pants geometry; those
+  // more specific updates must win over the shared trouser-style geometry.
+  const groupDepth = (group) => {
+    let parentOptionId = group.dependsOn;
+    let depth = 0;
+    const visitedGroupIds = new Set([group.id]);
+    while (parentOptionId) {
+      const parentGroup = t.groups.find((candidate) =>
+        candidate.options.some((option) => option.id === parentOptionId)
+      );
+      if (!parentGroup || visitedGroupIds.has(parentGroup.id)) break;
+      depth += 1;
+      visitedGroupIds.add(parentGroup.id);
+      parentOptionId = parentGroup.dependsOn;
+    }
+    return depth;
+  };
+  const resolutionGroups = t.groups
+    .map((group, index) => ({ group, index, depth: groupDepth(group) }))
+    .sort((a, b) => a.depth - b.depth || a.index - b.index)
+    .map(({ group }) => group);
+
+  for (const group of resolutionGroups) {
     // 👈 FIX: Agar group kisi option pe depend karta hai, aur wo option select nahi hai, toh skip karo
     if (group.dependsOn && !Object.values(sel).includes(group.dependsOn)) {
       continue;

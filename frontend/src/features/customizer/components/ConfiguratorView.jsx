@@ -7,6 +7,7 @@ import { formatCurrency } from "../../../utils/formatCurrency";
 import { defaultFabricId, defaultSelections, getOptionState, resolveGarment, selectOption } from "../engine/configurationResolver.js";
 import { getSections } from "../engine/previewFocus.js";
 import { resolveImageSrc } from "../storage/assetStorage.js";
+import { toPng } from "html-to-image";
 
 const Check = () => (
   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
@@ -252,7 +253,11 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
   const [pendingRenderNodes, setPendingRenderNodes] = useState(() => new Set());
   const [fabricChangePending, setFabricChangePending] = useState(false);
+  const [finalEnhancement, setFinalEnhancement] = useState({ key: "", status: "idle", image: "" });
+  const [showEnhancedFinal, setShowEnhancedFinal] = useState(true);
   const fabricChangeTimer = useRef(null);
+  const finalCaptureRef = useRef(null);
+  const requestedEnhancementKey = useRef("");
 
   const handleRenderPendingChange = useCallback((nodeId, pending) => {
     setPendingRenderNodes((current) => {
@@ -420,6 +425,52 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
         (node.view || "front") === activeView &&
         (activeView !== "paint" || !node.paintSide || node.paintSide === paintSide)
       ), [activeView, configuredNodes, finalPreview.nodes, paintSide]);
+
+  const finalSceneKey = useMemo(() => JSON.stringify({
+    selections: resolved.selections,
+    fabricId: resolved.fabric?.id,
+    nodes: finalPreview.nodes.map(({ id, image, maskImage, crop, tint, x, y, width, height, rotation, visible, embroidery, buttonColor }) =>
+      ({ id, image, maskImage, crop, tint, x, y, width, height, rotation, visible, embroidery, buttonColor })),
+  }), [resolved.selections, resolved.fabric?.id, finalPreview.nodes]);
+  const latestFinalSceneKey = useRef(finalSceneKey);
+  latestFinalSceneKey.current = finalSceneKey;
+
+  useEffect(() => {
+    if (activeView !== "final" || fabricChangePending || pendingRenderNodes.size > 0 || requestedEnhancementKey.current === finalSceneKey) return undefined;
+    let started = false;
+    const timer = setTimeout(async () => {
+      if (!finalCaptureRef.current) return;
+      started = true;
+      requestedEnhancementKey.current = finalSceneKey;
+      setFinalEnhancement({ key: finalSceneKey, status: "loading", image: "" });
+      try {
+        const previewDataUrl = await toPng(finalCaptureRef.current, {
+          cacheBust: true,
+          pixelRatio: 1,
+          backgroundColor: "#f4f3f1",
+        });
+        const imageBlob = await (await fetch(previewDataUrl)).blob();
+        const form = new FormData();
+        form.append("image", imageBlob, "suit-preview.png");
+        const baseUrl = (import.meta.env.VITE_API_URL || "http://localhost:3000/api").replace(/\/$/, "");
+        const response = await fetch(`${baseUrl}/v1/customizer-preview/enhance`, {
+          method: "POST",
+          body: form,
+          signal: AbortSignal.timeout(165_000),
+        });
+        if (!response.ok) throw new Error("Image enhancement unavailable");
+        const result = await response.json();
+        if (!result.image) throw new Error("Image enhancement returned no image");
+        if (latestFinalSceneKey.current === finalSceneKey) setFinalEnhancement({ key: finalSceneKey, status: "ready", image: result.image });
+      } catch (error) {
+        console.warn("Suit preview enhancement failed; showing the selected configurator render.", error);
+        if (latestFinalSceneKey.current === finalSceneKey) setFinalEnhancement({ key: finalSceneKey, status: "error", image: "" });
+      }
+    }, 350);
+    return () => {
+      if (!started) clearTimeout(timer);
+    };
+  }, [activeView, finalSceneKey, fabricChangePending, pendingRenderNodes.size]);
 
   const visibleSections = useMemo(() => {
     const coatStyle = resolved.selections["coat-style"];
@@ -1095,7 +1146,21 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
         <main className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-0 pb-[84px] pt-2 sm:px-7 sm:pb-20 lg:pb-4">
           {activeView === "paint" && <div className="absolute left-4 top-4 z-20 flex items-center gap-1 rounded-full border border-[#e3e0dc] bg-white/90 p-1 shadow-sm">{["front", "back"].map((side) => <button key={side} type="button" onClick={() => setPaintSide(side)} aria-pressed={paintSide === side} className={"rounded-full px-3 py-1.5 font-sans text-[10px] font-semibold uppercase " + (paintSide === side ? "bg-[#252525] text-white" : "text-[#77736e]")}>{side}</button>)}</div>}
           {activeView === "final" && finalPreview.hasWaistcoat && <div className="absolute top-4 z-10 font-sans text-[10px] font-semibold uppercase tracking-[0.16em] text-[#85817c]">Suit front + waistcoat</div>}
-          <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden"><div className="relative h-auto w-full max-h-full shrink-0 transition-transform duration-300 ease-out lg:h-[min(76vh,760px)] lg:w-auto lg:max-w-[86%]" style={{ aspectRatio: ratio, transform: "scale(" + zoom + ")" }}><GarmentCanvas canvas={activeView === "final" ? finalPreview.canvas : template.canvas} nodes={displayNodes} className="h-full w-full" onRenderPendingChange={handleRenderPendingChange} />{(fabricChangePending || pendingRenderNodes.size > 0) && <CustomizerCanvasLoader label="Rendering your fabric" />}</div></div>
+          {activeView === "final" && <div className="absolute left-4 top-4 z-20 flex max-w-[calc(100%-2rem)] items-center gap-2 rounded-full border border-[#e3e0dc] bg-white/90 px-3 py-2 shadow-sm">
+            {finalEnhancement.key === finalSceneKey && finalEnhancement.status === "ready" ? <>
+              <span className="font-sans text-[9px] font-semibold uppercase tracking-[0.1em] text-[#77736e]">AI preview</span>
+              <button type="button" onClick={() => setShowEnhancedFinal((value) => !value)} className="rounded-full bg-[#252525] px-3 py-1 font-sans text-[10px] font-semibold text-white">{showEnhancedFinal ? "View original" : "View enhanced"}</button>
+            </> : <span className="font-sans text-[10px] text-[#77736e]">{finalEnhancement.key === finalSceneKey && finalEnhancement.status === "error" ? "Showing original preview" : "Preparing enhanced preview…"}</span>}
+          </div>}
+          <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden"><div
+            ref={activeView === "final" ? finalCaptureRef : null}
+            className="relative h-auto w-full max-h-full shrink-0 transition-transform duration-300 ease-out lg:h-[min(76vh,760px)] lg:w-auto lg:max-w-[86%]"
+            style={{ aspectRatio: ratio, transform: "scale(" + zoom + ")" }}
+          >{activeView === "final" && finalEnhancement.key === finalSceneKey && finalEnhancement.status === "ready" && showEnhancedFinal
+              ? <img src={finalEnhancement.image} alt="AI enhanced suit preview" className="h-full w-full object-contain" />
+              : <GarmentCanvas canvas={activeView === "final" ? finalPreview.canvas : template.canvas} nodes={displayNodes} className="h-full w-full" onRenderPendingChange={handleRenderPendingChange} />}
+            {(fabricChangePending || pendingRenderNodes.size > 0) && <CustomizerCanvasLoader label="Rendering your fabric" />}
+          </div></div>
           <div className="absolute right-2 top-2 z-20 hidden max-w-[calc(100%-1rem)] items-center gap-0.5 rounded-full border border-[#e1dfdc] bg-white/90 px-1.5 py-1 shadow-sm backdrop-blur-sm lg:flex lg:gap-1 lg:px-2">
             {views.length > 1 && <button type="button" aria-label="Previous view" onClick={() => setViewIndex((index) => Math.max(0, index - 1))} className="rounded-full p-1 text-[#555] hover:bg-[#efeeeb]"><svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m15 18-6-6 6-6" /></svg></button>}
             {views.length > 1 && <span className="min-w-12 text-center font-sans text-[9px] font-semibold uppercase tracking-[0.12em] text-[#555]">{activeView}{activeView === "paint" ? " / " + paintSide : ""}</span>}

@@ -37,6 +37,7 @@ const orderRoute = require("./routes/order_route.js");
 const paymentRoute = require("./routes/payment_route.js");
 const siteMediaRoute = require("./routes/site_media_route.js");
 const customProductRoute = require("./routes/custom_product_route.js");
+const customizerPreviewRoute = require("./routes/customizer_preview_route.js");
 
 const logger = require("./middlewares/logger");
 const notFound = require("./middlewares/notFoundHandler.js");
@@ -85,6 +86,7 @@ app.use("/api/v1/order", orderRoute);
 app.use("/api/v1/payment", paymentRoute);
 app.use("/api/v1/site-media", siteMediaRoute);
 app.use("/api/v1/custom-product", customProductRoute);
+app.use("/api/v1/customizer-preview", customizerPreviewRoute);
 
 // Error handling
 app.use(notFound);
@@ -105,7 +107,7 @@ db.sequelize
     // Server timeout configuration
     server.keepAliveTimeout = 65_000;
     server.headersTimeout = 66_000;
-    server.requestTimeout = 75_000;
+    server.requestTimeout = 180_000;
   })
   .catch((err) => {
     console.error("DB connection error ❌", err);
