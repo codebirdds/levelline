@@ -23,7 +23,7 @@ import { buildLayoutPatch, touchesImage } from "../../engine/patchMerger.js";
 import { flattenCrop, extendCanvas } from "../../engine/extendImage.js";
 import { assetExists, assetMeta, saveImageFile } from "../../storage/assetStorage.js";
 import { getDraft, getProduct, isDraftDirty, publish, saveDraft } from "../../storage/productStorage.js";
-import { addNode, deleteNode, replaceFullGarment, setButtonLayoutUpdate, setNodeUpdate, setPocketLayoutUpdate, uniqueId, updateNode, setCropShape } from "./editorUtils.js";
+import { addNode, deleteNode, replaceFullGarment, setButtonLayoutUpdate, setLapelLayoutUpdate, setNodeUpdate, setPocketLayoutUpdate, uniqueId, updateNode, setCropShape } from "./editorUtils.js";
 
 const TABS = [["nodes", "Nodes"], ["options", "Options"], ["fabrics", "Fabrics"], ["rules", "Rules"]];
 const PANE = (active, name, base) => `${active === name ? "flex" : "hidden"} lg:flex ${base}`;
@@ -41,6 +41,11 @@ function selectionsForTarget(draft, preview, target) {
   }
   return selections;
 }
+
+const targetNodePriority = (target, nodeId) => target && nodeId
+  && !(target.groupId === "paint-style" && (nodeId.startsWith("pants-") || nodeId.startsWith("paint-model-")))
+  ? { preferGroupIdForNode: target.groupId, preferNodeId: nodeId }
+  : {};
 
 export default function CustomizerEditor() {
   const { productId } = useParams();
@@ -76,8 +81,8 @@ export default function CustomizerEditor() {
   const edit = useCallback((fn) => { setDraft(fn); setDirty(true); }, []);
 
   const selections = useMemo(() => selectionsForTarget(draft, preview, target), [draft, target, preview]);
-  const resolved = useMemo(() => (selections ? resolveGarment(draft, selections) : null), [draft, selections]);
-  const baseline = useMemo(() => (selections ? resolveGarment(draft, selections, { skipGroupId: target.groupId }) : null), [draft, selections, target]);
+  const resolved = useMemo(() => (selections ? resolveGarment(draft, selections, targetNodePriority(target, selectedId)) : null), [draft, selections, target, selectedId]);
+  const baseline = useMemo(() => (selections ? resolveGarment(draft, selections, { skipGroupId: target.groupId, ...targetNodePriority(target, selectedId) }) : null), [draft, selections, target, selectedId]);
   
   const allNodes = resolved ? resolved.nodes : draft.nodes;
   const buttonPreview = useMemo(() => {
@@ -129,6 +134,28 @@ export default function CustomizerEditor() {
       if (targetOption?.lockedNodeIds?.includes(nodeId)) return prev;
       const sel = selectionsForTarget(prev, live.current.preview, t);
       const baseNode = prev.nodes.find((node) => node.id === nodeId);
+      const pantGeometryEdit = baseNode && (nodeId.startsWith("pants-") || nodeId.startsWith("paint-model-"))
+        && ["x", "y", "width", "height", "rotation", "zIndex", "visible"].some((key) => Object.prototype.hasOwnProperty.call(fields, key));
+      if (["paint-style", "lapel-notch", "lapel-shawl"].includes(t.groupId) && pantGeometryEdit) {
+        const selected = resolveGarment(prev, sel).selections;
+        const lapelGroupId = selected["coat-style"] === "notch" ? "lapel-notch" : selected["coat-style"] === "shawl" ? "lapel-shawl" : null;
+        const lapelOptionId = lapelGroupId && selected[lapelGroupId];
+        const lapelGroup = lapelGroupId && prev.groups.find((group) => group.id === lapelGroupId);
+        const trouserGroup = prev.groups.find((group) => group.id === "paint-style");
+        const trouserOptionId = selected["paint-style"];
+        if (lapelGroup?.options.some((option) => option.id === lapelOptionId)
+          && trouserGroup?.options.some((option) => option.id === trouserOptionId)) {
+          const lapelKey = `${lapelGroupId}:${lapelOptionId}`;
+          const eff = resolveGarment(prev, sel).nodes.find((node) => node.id === nodeId);
+          const base = resolveGarment(prev, sel, { skipGroupId: "paint-style", skipLapelLayout: true }).nodes.find((node) => node.id === nodeId);
+          if (!eff || !base) return prev;
+          const patch = buildLayoutPatch(base, { ...eff, ...fields });
+          const trouserOption = trouserGroup.options.find((option) => option.id === trouserOptionId);
+          const saved = trouserOption?.lapelLayouts?.[lapelKey]?.[nodeId];
+          if (!Object.keys(patch).length) return saved ? setLapelLayoutUpdate(prev, "paint-style", trouserOptionId, lapelKey, nodeId, null) : prev;
+          return setLapelLayoutUpdate(prev, "paint-style", trouserOptionId, lapelKey, nodeId, { ...(saved || {}), type: saved?.type === "image" ? "both" : "position", ...patch });
+        }
+      }
       const shirtPocketLayoutNode = t.groupId === "pocket-style"
         && ["pocket-front", "pocket-product", "body-front", "body-product"].includes(nodeId);
       const editsPocketGeometry = ["coat-pocket-style", "pocket-style"].includes(t.groupId)
@@ -191,7 +218,8 @@ export default function CustomizerEditor() {
         if (!Object.keys(patch).length) return saved ? setButtonLayoutUpdate(prev, lapelGroupId, lapelOptionId, countOptionId, nodeId, null) : prev;
         return setButtonLayoutUpdate(prev, lapelGroupId, lapelOptionId, countOptionId, nodeId, { type: "position", ...patch });
       }
-      const eff = resolveGarment(prev, sel).nodes.find((n) => n.id === nodeId);
+      const targetPriority = targetNodePriority(t, nodeId);
+      const eff = resolveGarment(prev, sel, targetPriority).nodes.find((n) => n.id === nodeId);
       let layoutTarget = t;
       let layoutSelections = sel;
       if (baseNode?.id === "coat-front"
@@ -205,9 +233,9 @@ export default function CustomizerEditor() {
           layoutSelections = selectionsForTarget(prev, selected, layoutTarget);
         }
       }
-      const base = resolveGarment(prev, layoutSelections, { skipGroupId: layoutTarget.groupId, skipButtonLayout: true }).nodes.find((n) => n.id === nodeId);
+      const base = resolveGarment(prev, layoutSelections, { skipGroupId: layoutTarget.groupId, skipButtonLayout: true, ...targetNodePriority(layoutTarget, nodeId) }).nodes.find((n) => n.id === nodeId);
       if (!eff || !base) return prev;
-      const currentEff = layoutSelections === sel ? eff : resolveGarment(prev, layoutSelections).nodes.find((n) => n.id === nodeId);
+      const currentEff = layoutSelections === sel ? eff : resolveGarment(prev, layoutSelections, targetNodePriority(layoutTarget, nodeId)).nodes.find((n) => n.id === nodeId);
       const patch = buildLayoutPatch(base, { ...currentEff, ...fields });
       const cur = prev.groups.find((g) => g.id === layoutTarget.groupId)?.options.find((o) => o.id === layoutTarget.optionId)?.updates?.[nodeId];
       let type = !cur || cur.type === "none" ? "position" : cur.type === "image" ? "both" : cur.type;
@@ -220,6 +248,15 @@ export default function CustomizerEditor() {
       return setNodeUpdate(prev, layoutTarget.groupId, layoutTarget.optionId, nodeId, { ...upd, ...patch });
     });
   }, []);
+
+  const selectPatchNode = useCallback((nodeId) => {
+    const node = draft.nodes.find((item) => item.id === nodeId);
+    if (!node) return;
+    const nodeView = node.view || "front";
+    setActiveView(nodeView);
+    if (nodeView === "paint") setPaintSide(node.paintSide || (node.id.includes("back") ? "back" : "front"));
+    setSelectedId(nodeId);
+  }, [draft.nodes]);
 
   const applyImage = useCallback((nodeId, ref) => {
     setDirty(true);
@@ -357,7 +394,7 @@ export default function CustomizerEditor() {
               } else if (target?.groupId === "waistcoat-style" && v === "waistcoat") {
                 setSelectedId(target.optionId === "single-breasted" ? "waistcoat-single" : target.optionId === "double-breasted" ? "waistcoat-double" : null);
               } else if (["coat-style", "lapel-notch", "lapel-shawl"].includes(target?.groupId) && (v === "front" || v === "product")) {
-                setSelectedId(v === "product" ? "coat-product" : "coat-front");
+                setSelectedId(v === "product" ? "coat-product" : (["lapel-notch", "lapel-shawl"].includes(target.groupId) ? "pants-front" : "coat-front"));
               } else if (["coat-pocket-style", "pocket-style"].includes(target?.groupId) && (v === "front" || v === "product")) {
                 setSelectedId(target.groupId === "pocket-style" ? `pocket-${v}` : `pocket-${v}-left-1`);
               } else if (["single-button-count", "double-button-count"].includes(target?.groupId) && (v === "front" || v === "product")) {
@@ -411,7 +448,7 @@ export default function CustomizerEditor() {
               }
               if (["coat-style", "lapel-notch", "lapel-shawl"].includes(t?.groupId)) {
                 setActiveView("front");
-                setSelectedId("coat-front");
+                setSelectedId(["lapel-notch", "lapel-shawl"].includes(t.groupId) ? "pants-front" : "coat-front");
               }
               if (["single-button-count", "double-button-count"].includes(t?.groupId)) {
                 setActiveView("front");
@@ -456,7 +493,7 @@ export default function CustomizerEditor() {
             ) : (
               <span className="rounded-sm bg-ink-4 px-2 py-1 font-semibold">BASE LAYOUT  editing {activeView} nodes directly</span>
             )}
-            <span className="ml-auto hidden text-subtle xl:block">Drag to move  handles to resize  arrows nudge (Shift 10)</span>
+            <span className="ml-auto hidden text-subtle xl:block">Drag garment body to move  side handles to resize  arrows nudge (Shift 10)</span>
           </div>
           <div ref={areaRef} className="flex min-h-0 flex-1 overflow-auto p-6">
             {nodes.length === 0 && <p className="m-auto font-sans text-sm text-subtle">This view has no nodes yet  add one from the Nodes tab.</p>}
@@ -469,6 +506,7 @@ export default function CustomizerEditor() {
                 onSelect={setSelectedId}
                 onGeometryChange={applyLayout}
                 forceUnlockedNodeIds={target ? nodes.filter((node) => !targetOption?.lockedNodeIds?.includes(node.id)).map((node) => node.id) : []}
+                largeResizeHandles
                 className="m-auto shrink-0 bg-cream shadow-lg"
                 style={{ width: fit * zoom }}
                 cropMode={!!cropMode}
@@ -486,7 +524,7 @@ export default function CustomizerEditor() {
           <div className="shrink-0 border-b border-ink-4 px-3 py-2.5"><span className={`${labelCls} mb-0`}>{target ? "Configuration patch" : "Node properties"}</span></div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {target
-              ? <PatchPanel draft={draft} target={target} baseline={baseline} resolved={resolved} selectedId={selectedId} onSelect={setSelectedId} edit={edit} applyLayout={applyLayout} applyImage={applyImage} />
+              ? <PatchPanel draft={draft} target={target} baseline={baseline} resolved={resolved} selectedId={selectedId} onSelect={selectPatchNode} edit={edit} applyLayout={applyLayout} applyImage={applyImage} />
               : <PropertiesPanel
                   node={selectedBase}
                   edit={edit}

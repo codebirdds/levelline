@@ -25,6 +25,19 @@ const CATEGORY_BY_PRODUCT_ID = {
   "custom-trousers": "Customized Trousers",
   "custom-waistcoat": "Customized Waist Coat",
 };
+const customizationResumeKey = (productId) => `customizer:resume:${productId}`;
+const readCustomizationResume = (productId) => {
+  if (typeof window === "undefined") return null;
+  try {
+    const key = customizationResumeKey(productId);
+    const saved = JSON.parse(sessionStorage.getItem(key) || "null");
+    if (saved?.productId !== productId || !saved.customization) return null;
+    sessionStorage.removeItem(key);
+    return saved.customization;
+  } catch {
+    return null;
+  }
+};
 
 const fabricIdFor = (fabric) => `custom-fabric-${fabric.id}`;
 const belongsToCategory = (fabric, categoryId) =>
@@ -55,6 +68,7 @@ export default function ProductCustomizer() {
   const { Razorpay } = useRazorpay();
   const address = useSelector(selectSelectedAddress);
   const isAuthed = useSelector(selectIsAuthed);
+  const [resumeCustomization] = useState(() => readCustomizationResume(productId));
   const [localTemplateState, setLocalTemplateState] = useState(() => ({
     product: getProduct(productId),
     version: getPublished(productId),
@@ -136,6 +150,22 @@ export default function ProductCustomizer() {
   const selectedBackendFabric = (selectedId) => {
     const match = /^custom-fabric-(\d+)$/.exec(String(selectedId || ""));
     return match ? fabrics.find((fabric) => Number(fabric.id) === Number(match[1])) : null;
+  };
+  const requireCustomizerLogin = (customization) => {
+    sessionStorage.setItem(customizationResumeKey(productId), JSON.stringify({
+      productId,
+      customization: {
+        selections: customization.selections,
+        fabricId: customization.fabricId,
+        collarFabricId: customization.collarFabricId,
+        nodeFabricIds: customization.nodeFabricIds,
+        buttonColor: customization.buttonColor,
+        embroidery: customization.embroidery,
+        paintSide: customization.paintSide,
+        view: "final",
+      },
+    }));
+    navigate(ROUTES.LOGIN, { state: { from: location, intent: "customizer" } });
   };
 
   const pendingFabric = selectedBackendFabric(pendingCustomization?.fabricId);
@@ -334,10 +364,12 @@ export default function ProductCustomizer() {
         key={version.id}
         product={productWithCategoryPrice}
         template={effectiveVersion.template}
+        initialCustomization={resumeCustomization}
+        onRequireLogin={requireCustomizerLogin}
         actionLabel="Order Now"
         onAddToCart={(customization) => {
           if (!isAuthed) {
-            navigate(ROUTES.LOGIN, { state: { from: location } });
+            requireCustomizerLogin(customization);
             return;
           }
           setPendingCustomization(customization);

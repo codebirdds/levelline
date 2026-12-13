@@ -90,7 +90,7 @@ export default function Login() {
         <Link to={ROUTES.FORGOT_PASSWORD} className="hover:text-brand">
           Forgot password?
         </Link>
-        <Link to={ROUTES.SIGNUP} className="hover:text-brand">
+        <Link to={ROUTES.SIGNUP} state={location.state} className="hover:text-brand">
           Create account
         </Link>
       </div>

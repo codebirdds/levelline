@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSelector } from "react-redux";
 import GarmentCanvas from "./GarmentCanvas.jsx";
 import EmbroideryPanel from "./EmbroideryPanel.jsx";
 import CustomizerCanvasLoader from "../customer/CustomizerCanvasLoader.jsx";
@@ -8,6 +9,7 @@ import { defaultFabricId, defaultSelections, getOptionState, resolveGarment, sel
 import { getSections } from "../engine/previewFocus.js";
 import { resolveImageSrc } from "../storage/assetStorage.js";
 import { toPng } from "html-to-image";
+import { selectIsAuthed } from "../../auth/authSlice";
 
 const Check = () => (
   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
@@ -232,32 +234,43 @@ function FabricSwatch({ fabric, active, onPick, showPrice = true }) {
   );
 }
 
-export default function ConfiguratorView({ product, template, onAddToCart, actionLabel = "Add to cart", embedded = false }) {
+export default function ConfiguratorView({ product, template, onAddToCart, onRequireLogin, initialCustomization = null, actionLabel = "Add to cart", embedded = false }) {
   const sections = useMemo(() => getSections(template), [template]);
-  const [selections, setSelections] = useState(() => defaultSelections(template));
-  const [fabricId, setFabricId] = useState(() => defaultFabricId(template));
-  const [collarFabricId, setCollarFabricId] = useState(null);
-  const [nodeFabricIds, setNodeFabricIds] = useState({});
+  const isAuthed = useSelector(selectIsAuthed);
+  const [selections, setSelections] = useState(() => initialCustomization?.selections || defaultSelections(template));
+  const [fabricId, setFabricId] = useState(() => template.fabrics?.some((fabric) => fabric.id === initialCustomization?.fabricId) ? initialCustomization.fabricId : defaultFabricId(template));
+  const [collarFabricId, setCollarFabricId] = useState(() => initialCustomization?.collarFabricId ?? null);
+  const [nodeFabricIds, setNodeFabricIds] = useState(() => initialCustomization?.nodeFabricIds || {});
   const [mixMatchMode, setMixMatchMode] = useState("same");
   const [insideFabricPickerOpen, setInsideFabricPickerOpen] = useState(false);
   const [collarFabricPickerOpen, setCollarFabricPickerOpen] = useState(false);
-  const [buttonColor, setButtonColor] = useState("#292929");
+  const [buttonColor, setButtonColor] = useState(() => initialCustomization?.buttonColor || "#292929");
   const [doubleBreastedLapelStyle, setDoubleBreastedLapelStyle] = useState("Peak");
   const [singleBreastedLapelStyle, setSingleBreastedLapelStyle] = useState("Peak");
   const [notices, setNotices] = useState([]);
   const [blocked, setBlocked] = useState("");
   const [zoom, setZoom] = useState(1);
-  const [embroidery, setEmbroidery] = useState(() => embroideryInitial(template));
+  const [embroidery, setEmbroidery] = useState(() => initialCustomization?.embroidery || embroideryInitial(template));
   const [optionsOpen, setOptionsOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 1024);
   const [activeOptionGroupId, setActiveOptionGroupId] = useState("fabric");
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
   const [pendingRenderNodes, setPendingRenderNodes] = useState(() => new Set());
   const [fabricChangePending, setFabricChangePending] = useState(false);
-  const [finalEnhancement, setFinalEnhancement] = useState({ key: "", status: "idle", image: "" });
-  const [showEnhancedFinal, setShowEnhancedFinal] = useState(true);
+  const [studioEnhancement, setStudioEnhancement] = useState({ key: "", status: "idle", image: "" });
+  const [photoEnhancement, setPhotoEnhancement] = useState({ key: "", status: "idle", image: "" });
+  const [waistcoatStudioEnhancement, setWaistcoatStudioEnhancement] = useState({ key: "", status: "idle", image: "" });
+  const [waistcoatPhotoEnhancement, setWaistcoatPhotoEnhancement] = useState({ key: "", status: "idle", image: "" });
+  const [finalTab, setFinalTab] = useState("studio");
+  const [finalGarment, setFinalGarment] = useState("outfit");
+  const [userPhoto, setUserPhoto] = useState(null);
+  const [userPhotoError, setUserPhotoError] = useState("");
+  const studioPhotoInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
+  const [userPhotoPreview, setUserPhotoPreview] = useState("");
   const fabricChangeTimer = useRef(null);
   const finalCaptureRef = useRef(null);
-  const requestedEnhancementKey = useRef("");
+  const waistcoatCaptureRef = useRef(null);
+  const requestedEnhancementKey = useRef({ studio: "", photo: "" });
 
   const handleRenderPendingChange = useCallback((nodeId, pending) => {
     setPendingRenderNodes((current) => {
@@ -291,12 +304,22 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
     if (fabricChangeTimer.current) clearTimeout(fabricChangeTimer.current);
   }, []);
 
+  useEffect(() => {
+    if (!userPhoto) {
+      setUserPhotoPreview("");
+      return undefined;
+    }
+    const previewUrl = URL.createObjectURL(userPhoto);
+    setUserPhotoPreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [userPhoto]);
+
   const hasWaistcoatView = template.nodes.some((node) => node.view === "waistcoat");
   const hasFinalReview = template.productId === "custom-suit" && hasWaistcoatView;
   const views = template.viewMode === "paint-only"
     ? ["paint"]
-    : ["product", "front", "back", ...(product.hasFlatView ? ["paint"] : []), ...(hasWaistcoatView ? ["waistcoat"] : []), ...(hasFinalReview ? ["final"] : [])];
-  const [viewIndex, setViewIndex] = useState(0);
+    : ["product", "front", "back", ...(product.hasFlatView ? ["paint"] : []), ...(hasWaistcoatView ? ["waistcoat"] : []), ...(hasFinalReview && isAuthed ? ["final"] : [])];
+  const [viewIndex, setViewIndex] = useState(() => Math.max(0, views.indexOf(initialCustomization?.view || "product")));
   const [paintSide, setPaintSide] = useState("front");
 
   useEffect(() => {
@@ -419,6 +442,13 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
     return { canvas, nodes: [...frontScene, ...waistcoatScene], hasWaistcoat };
   }, [configuredNodes, template.canvas]);
 
+  const waistcoatPreview = useMemo(() => {
+    const nodes = configuredNodes
+      .filter((node) => node.view === "waistcoat" && node.visible)
+      .map((node) => ({ ...node, view: "final", fabricCanvasW: template.canvas.width, fabricSpaceX: node.x, fabricSpaceY: node.y }));
+    return { canvas: template.canvas, nodes };
+  }, [configuredNodes, template.canvas]);
+
   const displayNodes = useMemo(() => activeView === "final"
     ? finalPreview.nodes
     : configuredNodes.filter((node) =>
@@ -434,43 +464,128 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
   }), [resolved.selections, resolved.fabric?.id, finalPreview.nodes]);
   const latestFinalSceneKey = useRef(finalSceneKey);
   latestFinalSceneKey.current = finalSceneKey;
+  const userPhotoKey = userPhoto ? `${userPhoto.name}:${userPhoto.size}:${userPhoto.lastModified}` : "";
+  const latestPhotoKey = useRef(userPhotoKey);
+  latestPhotoKey.current = userPhotoKey;
+
+  const generateFinalImage = useCallback(async (photoFile = null, garment = "outfit") => {
+    const capture = garment === "waistcoat" ? waistcoatCaptureRef.current : finalCaptureRef.current;
+    if (!capture) throw new Error("The final garment preview is not ready.");
+    const previewDataUrl = await toPng(capture, {
+      cacheBust: true,
+      pixelRatio: 1,
+      backgroundColor: "#f4f3f1",
+    });
+    const imageBlob = await (await fetch(previewDataUrl)).blob();
+    const form = new FormData();
+    form.append("image", imageBlob, "suit-preview.png");
+    form.append("previewType", garment);
+    if (photoFile) form.append("userPhoto", photoFile, photoFile.name || "full-length-photo.png");
+    const baseUrl = (import.meta.env.VITE_API_URL || "http://localhost:3000/api").replace(/\/$/, "");
+    const token = localStorage.getItem("auth_token");
+    const response = await fetch(`${baseUrl}/v1/customizer-preview/enhance`, {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: form,
+      signal: AbortSignal.timeout(165_000),
+    });
+    if (!response.ok) throw new Error("Image enhancement unavailable");
+    const result = await response.json();
+    if (!result.image) throw new Error("Image enhancement returned no image");
+    return result.image;
+  }, []);
 
   useEffect(() => {
-    if (activeView !== "final" || fabricChangePending || pendingRenderNodes.size > 0 || requestedEnhancementKey.current === finalSceneKey) return undefined;
+    if (!isAuthed || activeView !== "final" || fabricChangePending || pendingRenderNodes.size > 0 || requestedEnhancementKey.current.studio === finalSceneKey) return undefined;
     let started = false;
     const timer = setTimeout(async () => {
       if (!finalCaptureRef.current) return;
       started = true;
-      requestedEnhancementKey.current = finalSceneKey;
-      setFinalEnhancement({ key: finalSceneKey, status: "loading", image: "" });
+      requestedEnhancementKey.current.studio = finalSceneKey;
+      setStudioEnhancement({ key: finalSceneKey, status: "loading", image: "" });
       try {
-        const previewDataUrl = await toPng(finalCaptureRef.current, {
-          cacheBust: true,
-          pixelRatio: 1,
-          backgroundColor: "#f4f3f1",
-        });
-        const imageBlob = await (await fetch(previewDataUrl)).blob();
-        const form = new FormData();
-        form.append("image", imageBlob, "suit-preview.png");
-        const baseUrl = (import.meta.env.VITE_API_URL || "http://localhost:3000/api").replace(/\/$/, "");
-        const response = await fetch(`${baseUrl}/v1/customizer-preview/enhance`, {
-          method: "POST",
-          body: form,
-          signal: AbortSignal.timeout(165_000),
-        });
-        if (!response.ok) throw new Error("Image enhancement unavailable");
-        const result = await response.json();
-        if (!result.image) throw new Error("Image enhancement returned no image");
-        if (latestFinalSceneKey.current === finalSceneKey) setFinalEnhancement({ key: finalSceneKey, status: "ready", image: result.image });
+        const image = await generateFinalImage();
+        if (latestFinalSceneKey.current === finalSceneKey) setStudioEnhancement({ key: finalSceneKey, status: "ready", image });
       } catch (error) {
         console.warn("Suit preview enhancement failed; showing the selected configurator render.", error);
-        if (latestFinalSceneKey.current === finalSceneKey) setFinalEnhancement({ key: finalSceneKey, status: "error", image: "" });
+        if (latestFinalSceneKey.current === finalSceneKey) setStudioEnhancement({ key: finalSceneKey, status: "error", image: "" });
       }
     }, 350);
     return () => {
       if (!started) clearTimeout(timer);
     };
-  }, [activeView, finalSceneKey, fabricChangePending, pendingRenderNodes.size]);
+  }, [isAuthed, activeView, finalSceneKey, fabricChangePending, pendingRenderNodes.size, generateFinalImage]);
+
+  useEffect(() => {
+    if (!isAuthed || activeView !== "final" || !userPhoto || fabricChangePending || pendingRenderNodes.size > 0) return undefined;
+    const key = `${finalSceneKey}:${userPhotoKey}`;
+    if (requestedEnhancementKey.current.photo === key) return undefined;
+    let started = false;
+    const timer = setTimeout(async () => {
+      if (!finalCaptureRef.current) return;
+      started = true;
+      requestedEnhancementKey.current.photo = key;
+      setPhotoEnhancement({ key, status: "loading", image: "" });
+      try {
+        const image = await generateFinalImage(userPhoto);
+        if (latestFinalSceneKey.current === finalSceneKey && latestPhotoKey.current === userPhotoKey) setPhotoEnhancement({ key, status: "ready", image });
+      } catch (error) {
+        console.warn("Suit preview with the selected photo failed; showing the original suit preview.", error);
+        if (latestFinalSceneKey.current === finalSceneKey && latestPhotoKey.current === userPhotoKey) setPhotoEnhancement({ key, status: "error", image: "" });
+      }
+    }, 350);
+    return () => { if (!started) clearTimeout(timer); };
+  }, [isAuthed, activeView, finalSceneKey, userPhotoKey, userPhoto, fabricChangePending, pendingRenderNodes.size, generateFinalImage]);
+
+  const waistcoatSceneKey = `${finalSceneKey}:waistcoat`;
+  const waistcoatPhotoKey = `${waistcoatSceneKey}:${userPhotoKey}`;
+  useEffect(() => {
+    if (!isAuthed || activeView !== "final" || !finalPreview.hasWaistcoat || fabricChangePending || pendingRenderNodes.size > 0 || requestedEnhancementKey.current.waistcoatStudio === waistcoatSceneKey) return undefined;
+    let started = false;
+    const timer = setTimeout(async () => {
+      if (!waistcoatCaptureRef.current) return;
+      started = true;
+      requestedEnhancementKey.current.waistcoatStudio = waistcoatSceneKey;
+      setWaistcoatStudioEnhancement({ key: waistcoatSceneKey, status: "loading", image: "" });
+      try {
+        const image = await generateFinalImage(null, "waistcoat");
+        if (latestFinalSceneKey.current === finalSceneKey) setWaistcoatStudioEnhancement({ key: waistcoatSceneKey, status: "ready", image });
+      } catch (error) {
+        console.warn("Waistcoat preview enhancement failed; showing the selected configurator render.", error);
+        if (latestFinalSceneKey.current === finalSceneKey) setWaistcoatStudioEnhancement({ key: waistcoatSceneKey, status: "error", image: "" });
+      }
+    }, 500);
+    return () => { if (!started) clearTimeout(timer); };
+  }, [isAuthed, activeView, finalPreview.hasWaistcoat, finalSceneKey, waistcoatSceneKey, fabricChangePending, pendingRenderNodes.size, generateFinalImage]);
+
+  useEffect(() => {
+    if (!isAuthed || activeView !== "final" || !finalPreview.hasWaistcoat || !userPhoto || fabricChangePending || pendingRenderNodes.size > 0 || requestedEnhancementKey.current.waistcoatPhoto === waistcoatPhotoKey) return undefined;
+    let started = false;
+    const timer = setTimeout(async () => {
+      if (!waistcoatCaptureRef.current) return;
+      started = true;
+      requestedEnhancementKey.current.waistcoatPhoto = waistcoatPhotoKey;
+      setWaistcoatPhotoEnhancement({ key: waistcoatPhotoKey, status: "loading", image: "" });
+      try {
+        const image = await generateFinalImage(userPhoto, "waistcoat");
+        if (latestFinalSceneKey.current === finalSceneKey && latestPhotoKey.current === userPhotoKey) setWaistcoatPhotoEnhancement({ key: waistcoatPhotoKey, status: "ready", image });
+      } catch (error) {
+        console.warn("Waistcoat photo try-on failed; showing the selected configurator render.", error);
+        if (latestFinalSceneKey.current === finalSceneKey && latestPhotoKey.current === userPhotoKey) setWaistcoatPhotoEnhancement({ key: waistcoatPhotoKey, status: "error", image: "" });
+      }
+    }, 500);
+    return () => { if (!started) clearTimeout(timer); };
+  }, [isAuthed, activeView, finalPreview.hasWaistcoat, finalSceneKey, userPhotoKey, waistcoatPhotoKey, userPhoto, fabricChangePending, pendingRenderNodes.size, generateFinalImage]);
+
+  const selectedFinalEnhancement = finalGarment === "waistcoat"
+    ? (finalTab === "studio" ? waistcoatStudioEnhancement : waistcoatPhotoEnhancement)
+    : (finalTab === "studio" ? studioEnhancement : photoEnhancement);
+  const selectedFinalEnhancementKey = finalGarment === "waistcoat"
+    ? (finalTab === "studio" ? waistcoatSceneKey : waistcoatPhotoKey)
+    : (finalTab === "studio" ? finalSceneKey : `${finalSceneKey}:${userPhotoKey}`);
+  const finalStatusText = finalTab === "photo"
+    ? (!userPhoto ? "Add a full-length photo to try this design on you" : selectedFinalEnhancement.key === selectedFinalEnhancementKey && selectedFinalEnhancement.status === "ready" ? "Your AI try-on is ready" : selectedFinalEnhancement.key === selectedFinalEnhancementKey && selectedFinalEnhancement.status === "error" ? "Showing original preview" : "Generating your AI try-on…")
+    : (selectedFinalEnhancement.key === selectedFinalEnhancementKey && selectedFinalEnhancement.status === "ready" ? "AI preview ready" : selectedFinalEnhancement.key === selectedFinalEnhancementKey && selectedFinalEnhancement.status === "error" ? "Showing original preview" : "Preparing AI preview…");
 
   const visibleSections = useMemo(() => {
     const coatStyle = resolved.selections["coat-style"];
@@ -555,7 +670,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
   };
 
   const selectedName = (g) => g.options.find((o) => o.id === resolved.selections[g.id])?.name ?? "";
-  const ratio = template.canvas.width / template.canvas.height;
+  const ratio = (activeView === "final" && finalGarment === "waistcoat" ? waistcoatPreview.canvas.width : activeView === "final" ? finalPreview.canvas.width : template.canvas.width) / template.canvas.height;
 
   const renderGroup = (g, showLabel) => {
     if (g.dependsOn && !Object.values(resolved.selections).includes(g.dependsOn)) return null;
@@ -1057,25 +1172,48 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
     .filter((group) => !group.dependsOn || Object.values(resolved.selections).includes(group.dependsOn))
     .map((group) => ({ group, option: group.options.find((option) => option.id === resolved.selections[group.id]) }))
     .filter(({ option }) => option);
+  const currentCustomization = (view = activeView) => ({
+    selections: resolved.selections,
+    fabricId: resolved.fabric?.id ?? null,
+    collarFabricId,
+    nodeFabricIds,
+    resolved,
+    previewNodes: view === "final" ? finalPreview.nodes : displayNodes,
+    previewCanvas: view === "final" ? finalPreview.canvas : template.canvas,
+    view,
+    paintSide,
+    buttonColor,
+    price,
+    embroidery: embroideryActive ? { ...embroidery, price: Number(template.embroidery.price) || 0 } : null,
+  });
+  const selectUserPhoto = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+      setUserPhotoError("Choose a PNG, JPG, or WebP full-length photo.");
+      return;
+    }
+    if (file.size > 12 * 1024 * 1024) {
+      setUserPhotoError("Photo must be 12 MB or smaller.");
+      return;
+    }
+    setUserPhotoError("");
+    setPhotoEnhancement({ key: "", status: "idle", image: "" });
+    requestedEnhancementKey.current.photo = "";
+    setUserPhoto(file);
+    setFinalTab("photo");
+  };
   const continueToOrder = () => {
     if (hasFinalReview && activeView !== "final") {
+      if (!isAuthed) {
+        onRequireLogin?.(currentCustomization("final"));
+        return;
+      }
       setViewIndex(views.indexOf("final"));
       return;
     }
-    onAddToCart?.({
-      selections: resolved.selections,
-      fabricId: resolved.fabric?.id ?? null,
-      collarFabricId,
-      nodeFabricIds,
-      resolved,
-      previewNodes: displayNodes,
-      previewCanvas: activeView === "final" ? finalPreview.canvas : template.canvas,
-      view: activeView,
-      paintSide,
-      buttonColor,
-      price,
-      embroidery: embroideryActive ? { ...embroidery, price: Number(template.embroidery.price) || 0 } : null,
-    });
+    onAddToCart?.(currentCustomization());
   };
 
   return (
@@ -1143,24 +1281,40 @@ export default function ConfiguratorView({ product, template, onAddToCart, actio
           <div className="min-w-0 flex-1"><p className="truncate font-sans text-xl font-semibold tracking-tight sm:text-[25px]">Levelline</p><p className="hidden truncate font-sans text-[10px] uppercase tracking-[0.14em] text-[#85817c] sm:block">{product.name}</p></div>
           <button type="button" onClick={() => setMobileDetailsOpen(true)} aria-label="Product details" className="rounded-sm p-2 text-[#555] hover:bg-[#eceae6] lg:hidden"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-8h.01" /></svg></button>
         </header>
-        <main className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-0 pb-[84px] pt-2 sm:px-7 sm:pb-20 lg:pb-4">
+        <main className={`relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-0 pt-2 sm:px-7 ${activeView === "final" ? (finalTab === "photo" ? "pb-[128px] sm:pb-[96px] lg:pb-[72px]" : "pb-[72px] sm:pb-16 lg:pb-16") : "pb-[84px] sm:pb-20 lg:pb-4"}`}>
           {activeView === "paint" && <div className="absolute left-4 top-4 z-20 flex items-center gap-1 rounded-full border border-[#e3e0dc] bg-white/90 p-1 shadow-sm">{["front", "back"].map((side) => <button key={side} type="button" onClick={() => setPaintSide(side)} aria-pressed={paintSide === side} className={"rounded-full px-3 py-1.5 font-sans text-[10px] font-semibold uppercase " + (paintSide === side ? "bg-[#252525] text-white" : "text-[#77736e]")}>{side}</button>)}</div>}
-          {activeView === "final" && finalPreview.hasWaistcoat && <div className="absolute top-4 z-10 font-sans text-[10px] font-semibold uppercase tracking-[0.16em] text-[#85817c]">Suit front + waistcoat</div>}
-          {activeView === "final" && <div className="absolute left-4 top-4 z-20 flex max-w-[calc(100%-2rem)] items-center gap-2 rounded-full border border-[#e3e0dc] bg-white/90 px-3 py-2 shadow-sm">
-            {finalEnhancement.key === finalSceneKey && finalEnhancement.status === "ready" ? <>
-              <span className="font-sans text-[9px] font-semibold uppercase tracking-[0.1em] text-[#77736e]">AI preview</span>
-              <button type="button" onClick={() => setShowEnhancedFinal((value) => !value)} className="rounded-full bg-[#252525] px-3 py-1 font-sans text-[10px] font-semibold text-white">{showEnhancedFinal ? "View original" : "View enhanced"}</button>
-            </> : <span className="font-sans text-[10px] text-[#77736e]">{finalEnhancement.key === finalSceneKey && finalEnhancement.status === "error" ? "Showing original preview" : "Preparing enhanced preview…"}</span>}
+          {activeView === "final" && <div className="absolute left-2 right-2 top-2 z-20 flex max-w-[calc(100%-1rem)] flex-col items-start gap-1 rounded-2xl border border-[#e3e0dc] bg-white/95 p-1 shadow-sm sm:left-4 sm:right-auto sm:top-3 sm:flex-row sm:items-center">
+            {finalPreview.hasWaistcoat && <div className="flex items-center gap-1">{[["outfit", "Full outfit"], ["waistcoat", "Waistcoat"]].map(([garment, label]) => <button key={garment} type="button" onClick={() => setFinalGarment(garment)} aria-pressed={finalGarment === garment} className={`whitespace-nowrap rounded-full px-2.5 py-1.5 font-sans text-[10px] font-semibold ${finalGarment === garment ? "bg-[#252525] text-white" : "text-[#77736e]"}`}>{label}</button>)}</div>}
+            <div className="flex items-center gap-1">{[["studio", "AI model"], ["photo", "Your photo"]].map(([tab, label]) => <button key={tab} type="button" onClick={() => setFinalTab(tab)} aria-pressed={finalTab === tab} className={`whitespace-nowrap rounded-full px-2.5 py-1.5 font-sans text-[10px] font-semibold ${finalTab === tab ? "bg-[#252525] text-white" : "text-[#77736e]"}`}>{label}</button>)}</div>
+          </div>}
+          {activeView === "final" && finalTab === "studio" && <div role="status" aria-live="polite" className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-full bg-white/90 px-3 py-1 font-sans text-[10px] text-[#77736e] shadow-sm">{finalStatusText}</div>}
+          {activeView === "final" && <div className="fixed -left-[10000px] top-0 pointer-events-none" aria-hidden="true">
+            <div ref={finalCaptureRef} style={{ width: 900, aspectRatio: `${finalPreview.canvas.width} / ${finalPreview.canvas.height}` }}>
+              <GarmentCanvas canvas={finalPreview.canvas} nodes={finalPreview.nodes} className="h-full w-full" />
+            </div>
+            {finalPreview.hasWaistcoat && <div ref={waistcoatCaptureRef} className="mt-2" style={{ width: 900, aspectRatio: `${waistcoatPreview.canvas.width} / ${waistcoatPreview.canvas.height}` }}>
+              <GarmentCanvas canvas={waistcoatPreview.canvas} nodes={waistcoatPreview.nodes} className="h-full w-full" />
+            </div>}
           </div>}
           <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden"><div
-            ref={activeView === "final" ? finalCaptureRef : null}
             className="relative h-auto w-full max-h-full shrink-0 transition-transform duration-300 ease-out lg:h-[min(76vh,760px)] lg:w-auto lg:max-w-[86%]"
             style={{ aspectRatio: ratio, transform: "scale(" + zoom + ")" }}
-          >{activeView === "final" && finalEnhancement.key === finalSceneKey && finalEnhancement.status === "ready" && showEnhancedFinal
-              ? <img src={finalEnhancement.image} alt="AI enhanced suit preview" className="h-full w-full object-contain" />
-              : <GarmentCanvas canvas={activeView === "final" ? finalPreview.canvas : template.canvas} nodes={displayNodes} className="h-full w-full" onRenderPendingChange={handleRenderPendingChange} />}
+          >{activeView === "final" && selectedFinalEnhancement.key === selectedFinalEnhancementKey && selectedFinalEnhancement.status === "ready"
+              ? <img src={selectedFinalEnhancement.image} alt={finalGarment === "waistcoat" ? (finalTab === "photo" ? "AI waistcoat preview on your photo" : "AI waistcoat preview") : (finalTab === "photo" ? "AI suit preview on your photo" : "AI generated suit preview")} className="h-full w-full object-contain" />
+              : <GarmentCanvas canvas={activeView === "final" && finalGarment === "waistcoat" ? waistcoatPreview.canvas : activeView === "final" ? finalPreview.canvas : template.canvas} nodes={activeView === "final" && finalGarment === "waistcoat" ? waistcoatPreview.nodes : displayNodes} className="h-full w-full" onRenderPendingChange={handleRenderPendingChange} />}
             {(fabricChangePending || pendingRenderNodes.size > 0) && <CustomizerCanvasLoader label="Rendering your fabric" />}
           </div></div>
+          {activeView === "final" && finalTab === "photo" && <div className="absolute bottom-2 left-1/2 z-20 flex w-[calc(100%-1rem)] max-w-max -translate-x-1/2 flex-col items-center gap-1 rounded-2xl border border-[#e3e0dc] bg-white/95 px-3 py-2 shadow-md sm:bottom-3 sm:w-auto sm:flex-row sm:gap-2 sm:px-4">
+            <input ref={studioPhotoInputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={selectUserPhoto} />
+            <input ref={cameraInputRef} type="file" accept="image/*" capture="user" className="hidden" onChange={selectUserPhoto} />
+            <span aria-live="polite" className="max-w-full text-center font-sans text-[10px] leading-relaxed text-[#77736e]">{userPhoto ? finalStatusText : "Use a full-length photo, face and feet visible."}</span>
+            <div className="flex items-center gap-1.5">
+              <button type="button" onClick={() => studioPhotoInputRef.current?.click()} className="rounded-full bg-[#252525] px-3 py-1.5 font-sans text-[10px] font-semibold text-white">{userPhoto ? "Upload another" : "Upload photo"}</button>
+              <button type="button" onClick={() => cameraInputRef.current?.click()} className="rounded-full border border-[#d7d3cd] px-3 py-1.5 font-sans text-[10px] font-semibold text-[#393733]">Take photo</button>
+            </div>
+            {userPhotoPreview && <img src={userPhotoPreview} alt="Selected full-length photo" className="hidden size-8 rounded-full object-cover sm:block" />}
+            {userPhotoError && <span role="alert" className="font-sans text-[10px] text-red-700">{userPhotoError}</span>}
+          </div>}
           <div className="absolute right-2 top-2 z-20 hidden max-w-[calc(100%-1rem)] items-center gap-0.5 rounded-full border border-[#e1dfdc] bg-white/90 px-1.5 py-1 shadow-sm backdrop-blur-sm lg:flex lg:gap-1 lg:px-2">
             {views.length > 1 && <button type="button" aria-label="Previous view" onClick={() => setViewIndex((index) => Math.max(0, index - 1))} className="rounded-full p-1 text-[#555] hover:bg-[#efeeeb]"><svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m15 18-6-6 6-6" /></svg></button>}
             {views.length > 1 && <span className="min-w-12 text-center font-sans text-[9px] font-semibold uppercase tracking-[0.12em] text-[#555]">{activeView}{activeView === "paint" ? " / " + paintSide : ""}</span>}

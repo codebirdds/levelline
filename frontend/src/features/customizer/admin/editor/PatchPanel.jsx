@@ -54,6 +54,8 @@ export default function PatchPanel({ draft, target, baseline, resolved, selected
     <div className="flex h-full min-h-0 flex-col">
       <div className="space-y-3 border-b border-ink-4 p-3">
         <p className={`${labelCls} mb-0`}>Patch  {group.name}</p>
+        {["lapel-notch", "lapel-shawl"].includes(group.id) && <p className="rounded-sm border border-ink-4 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-subtle">Front View Pants is selected first. Its position and size are saved for the selected trouser fit and this lapel option. Select the coat node in the list below to adjust the lapel image.</p>}
+        {group.name?.toLowerCase().includes("trouser") && <p className="rounded-sm border border-gold/40 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-gold">Trouser coordinates are saved for this fit and the currently selected lapel option. Choose a lapel above, then adjust Front View Pants; every Notch Lapel and trouser fit keeps its own placement.</p>}
         {group.id === "paint-style" && <p className="rounded-sm border border-ink-4 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-subtle">This style saves Front and Back image positions separately. Use the Front/Back switch above, then drag or resize the selected image.</p>}
         {group.id === "waistcoat-style" && <p className="rounded-sm border border-ink-4 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-subtle">Single and Double images are edited separately. Select one waistcoat option, then drag or resize only its image.</p>}
         <p className="rounded-sm border border-ink-4 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-subtle">Use the lock beside a node below to keep it fixed for this option only.</p>

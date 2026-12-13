@@ -21,6 +21,7 @@ export default function GarmentCanvas({
   forceUnlockedNodeIds = [],
   renderFabric = true,
   onRenderPendingChange,
+  largeResizeHandles = false,
 }) {
   const rootRef = useRef(null);
   const dragRef = useRef(null);
@@ -30,9 +31,9 @@ export default function GarmentCanvas({
   const clearPointerListeners = () => {
     const listeners = pointerListenersRef.current;
     if (!listeners) return;
-    window.removeEventListener("pointermove", listeners.move);
-    window.removeEventListener("pointerup", listeners.end);
-    window.removeEventListener("pointercancel", listeners.end);
+    document.removeEventListener("pointermove", listeners.move, true);
+    document.removeEventListener("pointerup", listeners.end, true);
+    document.removeEventListener("pointercancel", listeners.end, true);
     pointerListenersRef.current = null;
   };
 
@@ -48,6 +49,7 @@ export default function GarmentCanvas({
 
   const startDrag = (e, node, mode) => {
     e.stopPropagation();
+    e.preventDefault();
     const forceUnlocked = forceUnlockedNodeIds.includes(node.id);
     const blocked = (node.locked && !forceUnlocked) || cropMode || extendMode;
     if (blocked) return;
@@ -61,6 +63,14 @@ export default function GarmentCanvas({
       startY: p.y,
       startNode: { x: node.x, y: node.y, width: node.width, height: node.height },
     };
+    // Keep receiving drag events after the pointer leaves the narrow garment
+    // layer. This matters especially when moving tall trouser images.
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {
+      // Document-level capture listeners below keep the drag working if the
+      // browser cannot capture this pointer on a transient resize handle.
+    }
     clearPointerListeners();
     const move = (event) => moveDrag(event);
     const end = (event) => {
@@ -68,14 +78,17 @@ export default function GarmentCanvas({
       endDrag();
     };
     pointerListenersRef.current = { move, end };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
+    // Capture before React or another canvas layer can stop propagation.
+    // This also keeps long trouser drags alive after leaving the image bounds.
+    document.addEventListener("pointermove", move, true);
+    document.addEventListener("pointerup", end, true);
+    document.addEventListener("pointercancel", end, true);
   };
 
   const moveDrag = (e) => {
     const d = dragRef.current;
     if (!d || e.pointerId !== d.pointerId) return;
+    if (e.cancelable) e.preventDefault();
     const p = toUnits(e.clientX, e.clientY);
     const dx = p.x - d.startX;
     const dy = p.y - d.startY;
@@ -134,7 +147,7 @@ export default function GarmentCanvas({
           const pixelHeight = (node.height / canvas.height) * (canvasRect?.height || canvas.height);
           const smallestPixelDimension = Math.min(pixelWidth, pixelHeight);
           const tinyNode = smallestPixelDimension < 30;
-          const handleSize = Math.round(Math.max(6, Math.min(12, smallestPixelDimension / 3)));
+          const handleSize = Math.round(Math.max(8, Math.min(largeResizeHandles ? 16 : 12, smallestPixelDimension / 3)));
           const resizeHandles = [
             ["nw", "left-0 top-0 cursor-nwse-resize"],
             ["n", "left-1/2 top-0 cursor-ns-resize"],
@@ -194,7 +207,11 @@ export default function GarmentCanvas({
                       role="button"
                       aria-label={`Resize ${node.name} from ${direction}`}
                       className={`absolute z-50 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-ink bg-gold shadow ${position}`}
-                      style={{ width: handleSize, height: handleSize, touchAction: "none" }}
+                      style={{
+                        width: largeResizeHandles && (direction === "e" || direction === "w") ? Math.max(20, handleSize) : handleSize,
+                        height: largeResizeHandles && (direction === "e" || direction === "w") ? Math.max(32, handleSize) : handleSize,
+                        touchAction: "none",
+                      }}
                       onPointerDown={(e) => startDrag(e, node, `resize-${direction}`)}
                     />
                   ))}

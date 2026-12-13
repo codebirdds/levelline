@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import { signupThunk } from "./authThunks";
 import { selectAuthStatus, selectAuthError } from "./authSlice";
@@ -12,6 +12,7 @@ import { FaEye, FaEyeSlash } from "react-icons/fa";
 export default function Signup() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
   const status = useSelector(selectAuthStatus);
   const error = useSelector(selectAuthError);
 
@@ -58,7 +59,7 @@ export default function Signup() {
 
       toast.success("Account created successfully! Please log in.");
       setTimeout(() => {
-        navigate(ROUTES.LOGIN, { replace: true });
+        navigate(ROUTES.LOGIN, { replace: true, state: location.state });
       }, 900);
     } catch (err) {
       const msg =
@@ -135,7 +136,7 @@ export default function Signup() {
 
       <p className="text-sm text-muted text-center">
         Already have an account?{" "}
-        <Link to={ROUTES.LOGIN} className="text-brand font-semibold">
+        <Link to={ROUTES.LOGIN} state={location.state} className="text-brand font-semibold">
           Login
         </Link>
       </p>

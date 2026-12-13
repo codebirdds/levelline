@@ -152,6 +152,22 @@ export function setPocketLayoutUpdate(d, optionId, lapelKey, nodeId, update, gro
   }));
 }
 
+export function setLapelLayoutUpdate(d, groupId, optionId, lapelKey, nodeId, update) {
+  return mapGroup(d, groupId, (g) => ({
+    ...g,
+    options: g.options.map((o) => {
+      if (o.id !== optionId) return o;
+      const layouts = { ...(o.lapelLayouts || {}) };
+      const lapelLayout = { ...(layouts[lapelKey] || {}) };
+      if (update) lapelLayout[nodeId] = update;
+      else delete lapelLayout[nodeId];
+      if (Object.keys(lapelLayout).length) layouts[lapelKey] = lapelLayout;
+      else delete layouts[lapelKey];
+      return { ...o, lapelLayouts: Object.keys(layouts).length ? layouts : undefined };
+    }),
+  }));
+}
+
 export const setUpdateType = (d, groupId, optionId, nodeId, type) => {
   const cur = d.groups.find((g) => g.id === groupId)?.options.find((o) => o.id === optionId)?.updates?.[nodeId];
   return setNodeUpdate(d, groupId, optionId, nodeId, type === "none" ? null : retypeUpdate(cur, type));

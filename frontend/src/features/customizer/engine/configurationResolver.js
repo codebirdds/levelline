@@ -74,7 +74,7 @@ tint: {
   };
 }
 
-export function resolveGarment(t, selections, { skipGroupId, skipButtonLayout = false, skipPocketLayout = false, fabricId, nodeFabricIds = {} } = {}) {
+export function resolveGarment(t, selections, { skipGroupId, skipButtonLayout = false, skipPocketLayout = false, skipLapelLayout = false, fabricId, nodeFabricIds = {}, preferGroupIdForNode, preferNodeId } = {}) {
   const sel = normalizeSelections(t, selections);
   const fabric = getFabric(t, normalizeFabricId(t, fabricId));
   let priceDelta = Number(fabric?.priceDelta) || 0;
@@ -112,6 +112,8 @@ export function resolveGarment(t, selections, { skipGroupId, skipButtonLayout = 
     .map((group, index) => ({ group, index, depth: groupDepth(group) }))
     .sort((a, b) => a.depth - b.depth || a.index - b.index)
     .map(({ group }) => group);
+  const preferredGroup = t.groups.find((group) => group.id === preferGroupIdForNode);
+  const preferredGroupOrder = preferredGroup ? resolutionGroups.indexOf(preferredGroup) : -1;
 
   for (const group of resolutionGroups) {
     // 👈 FIX: Agar group kisi option pe depend karta hai, aur wo option select nahi hai, toh skip karo
@@ -130,6 +132,13 @@ export function resolveGarment(t, selections, { skipGroupId, skipButtonLayout = 
     
     const ids = Object.keys(option.updates).sort((a, b) => order.indexOf(a) - order.indexOf(b));
     for (const nodeId of ids) {
+      // In the admin editor, let the group being edited own the selected
+      // node's geometry. Otherwise a dependent lapel patch can mask a trouser
+      // drag: the patch is saved, but the canvas keeps rendering the child.
+      if (nodeId === preferNodeId
+        && preferredGroup
+        && group.id !== preferGroupIdForNode
+        && resolutionGroups.indexOf(group) > preferredGroupOrder) continue;
       // Older drafts may still contain coat/button geometry under count options.
       // Those layouts now belong to the selected lapel + count combination.
       if (["single-button-count", "double-button-count"].includes(group.id)
@@ -144,6 +153,23 @@ export function resolveGarment(t, selections, { skipGroupId, skipButtonLayout = 
         }
         owner.set(key, option.id);
       }
+      state.set(nodeId, next);
+    }
+  }
+
+  // Trouser placements can vary by both trouser fit and selected lapel.
+  // Keep these pair-specific overrides after shared style and lapel patches.
+  if (!skipLapelLayout && ["notch", "shawl"].includes(sel["coat-style"])) {
+    const lapelGroupId = sel["coat-style"] === "notch" ? "lapel-notch" : "lapel-shawl";
+    const lapelOptionId = sel[lapelGroupId];
+    const trouserGroup = t.groups.find((group) => group.id === "paint-style");
+    const trouserOption = trouserGroup?.options.find((option) => option.id === sel[trouserGroup.id]);
+    const lapelKey = `${lapelGroupId}:${lapelOptionId}`;
+    for (const [nodeId, update] of Object.entries(trouserOption?.lapelLayouts?.[lapelKey] || {})) {
+      const node = state.get(nodeId);
+      if (!node) { missing.push({ optionId: trouserOption.id, nodeId }); continue; }
+      const { node: next, touched } = applyNodeUpdate(node, update);
+      for (const prop of touched) owner.set(`${nodeId}.${prop}`, trouserOption.id);
       state.set(nodeId, next);
     }
   }
