@@ -10,6 +10,7 @@ import { getSections } from "../engine/previewFocus.js";
 import { resolveImageSrc } from "../storage/assetStorage.js";
 import { toPng } from "html-to-image";
 import { selectIsAuthed } from "../../auth/authSlice";
+import "./ConfiguratorView.mobile.css";
 
 const Check = () => (
   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
@@ -252,7 +253,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
   const [zoom, setZoom] = useState(1);
   const [embroidery, setEmbroidery] = useState(() => initialCustomization?.embroidery || embroideryInitial(template));
   const [optionsOpen, setOptionsOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 1024);
-  const [activeOptionGroupId, setActiveOptionGroupId] = useState("fabric");
+  const [activeOptionGroupId, setActiveOptionGroupId] = useState(() => (typeof window !== "undefined" && window.innerWidth < 1024 ? "style" : "fabric"));
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
   const [pendingRenderNodes, setPendingRenderNodes] = useState(() => new Set());
   const [fabricChangePending, setFabricChangePending] = useState(false);
@@ -269,6 +270,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
   const [userPhotoPreview, setUserPhotoPreview] = useState("");
   const fabricChangeTimer = useRef(null);
   const finalCaptureRef = useRef(null);
+  const mobileFinalCaptureRef = useRef(null);
   const waistcoatCaptureRef = useRef(null);
   const requestedEnhancementKey = useRef({ studio: "", photo: "" });
 
@@ -475,7 +477,9 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
   latestPhotoKey.current = userPhotoKey;
 
   const generateFinalImage = useCallback(async (photoFile = null, garment = "outfit") => {
-    const capture = garment === "waistcoat" ? waistcoatCaptureRef.current : finalCaptureRef.current;
+    const capture = garment === "waistcoat"
+      ? waistcoatCaptureRef.current
+      : (typeof window !== "undefined" && window.innerWidth < 1024 ? mobileFinalCaptureRef.current : finalCaptureRef.current);
     if (!capture) throw new Error("The final garment preview is not ready.");
     const previewDataUrl = await toPng(capture, {
       cacheBust: true,
@@ -1004,12 +1008,12 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
     sectionKind: "style",
     value: "",
     content: (
-      <div className="space-y-8">
+      <div className="lapel-options space-y-8">
         <div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="lapel-option-grid grid grid-cols-3 gap-3">
             {["Notch", "Peak", "Shawl"].map((style) => (
-              <button key={style} type="button" onClick={() => setDoubleBreastedLapelStyle(style)} aria-pressed={doubleBreastedLapelStyle === style} className="text-center">
-                <span className="relative mx-auto block h-[64px] w-[64px]"><img src={`/panel-image/${style.toLowerCase()}-lapel.png`} alt="" className="h-full w-full object-contain" />{doubleBreastedLapelStyle === style && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
+              <button key={style} type="button" onClick={() => setDoubleBreastedLapelStyle(style)} aria-pressed={doubleBreastedLapelStyle === style} className="lapel-option-card text-center">
+                <span className="lapel-option-image relative mx-auto block h-[64px] w-[64px]"><img src={`/panel-image/${style.toLowerCase()}-lapel.png`} alt="" className="lapel-option-thumbnail h-full w-full object-contain" />{doubleBreastedLapelStyle === style && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
                 <span className="mt-1 block font-sans text-[11px] text-[#858078]">{style}</span>
               </button>
             ))}
@@ -1017,12 +1021,12 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
         </div>
         <div>
           <h4 className="mb-3 font-sans text-[13px] font-medium">Lapel Width</h4>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="lapel-option-grid grid grid-cols-3 gap-3">
             {DOUBLE_BREASTED_LAPEL_WIDTHS[doubleBreastedLapelStyle].map(({ label, optionId }) => {
               const active = resolved.selections["lapel-shawl"] === optionId;
               return (
-                <button key={optionId} type="button" onClick={() => choose("lapel-shawl", optionId)} aria-pressed={active} className="text-center">
-                  <span className="relative mx-auto block h-[64px] w-[64px]"><img src={`/panel-image/${label.toLowerCase()}-lapel.png`} alt="" className="h-full w-full object-contain" />{active && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
+                <button key={optionId} type="button" onClick={() => choose("lapel-shawl", optionId)} aria-pressed={active} className="lapel-option-card text-center">
+                  <span className="lapel-option-image relative mx-auto block h-[64px] w-[64px]"><img src={`/panel-image/${label.toLowerCase()}-lapel.png`} alt="" className="lapel-option-thumbnail h-full w-full object-contain" />{active && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
                   <span className="mt-1 block font-sans text-[11px] text-[#858078]">{label}</span>
                 </button>
               );
@@ -1038,12 +1042,12 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
     sectionKind: "style",
     value: "",
     content: (
-      <div className="space-y-8">
+      <div className="lapel-options space-y-8">
         <div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="lapel-option-grid grid grid-cols-3 gap-3">
             {["Notch", "Peak", "Shawl"].map((style) => (
-              <button key={style} type="button" onClick={() => setSingleBreastedLapelStyle(style)} aria-pressed={singleBreastedLapelStyle === style} className="text-center">
-                <span className="relative mx-auto block h-[64px] w-[64px]"><img src={`/panel-image/${style.toLowerCase()}-lapel.png`} alt="" className="h-full w-full object-contain" />{singleBreastedLapelStyle === style && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
+              <button key={style} type="button" onClick={() => setSingleBreastedLapelStyle(style)} aria-pressed={singleBreastedLapelStyle === style} className="lapel-option-card text-center">
+                <span className="lapel-option-image relative mx-auto block h-[64px] w-[64px]"><img src={`/panel-image/${style.toLowerCase()}-lapel.png`} alt="" className="lapel-option-thumbnail h-full w-full object-contain" />{singleBreastedLapelStyle === style && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
                 <span className="mt-1 block font-sans text-[11px] text-[#858078]">{style}</span>
               </button>
             ))}
@@ -1051,12 +1055,12 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
         </div>
         <div>
           <h4 className="mb-3 font-sans text-[13px] font-medium">Lapel Width</h4>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="lapel-option-grid grid grid-cols-3 gap-3">
             {SINGLE_BREASTED_LAPEL_WIDTHS[singleBreastedLapelStyle].map(({ label, optionId }) => {
               const active = resolved.selections["lapel-notch"] === optionId;
               return (
-                <button key={optionId} type="button" onClick={() => choose("lapel-notch", optionId)} aria-pressed={active} className="text-center">
-                  <span className="relative mx-auto block h-[64px] w-[64px]"><img src={`/panel-image/${label.toLowerCase()}-lapel.png`} alt="" className="h-full w-full object-contain" />{active && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
+                <button key={optionId} type="button" onClick={() => choose("lapel-notch", optionId)} aria-pressed={active} className="lapel-option-card text-center">
+                  <span className="lapel-option-image relative mx-auto block h-[64px] w-[64px]"><img src={`/panel-image/${label.toLowerCase()}-lapel.png`} alt="" className="lapel-option-thumbnail h-full w-full object-contain" />{active && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
                   <span className="mt-1 block font-sans text-[11px] text-[#858078]">{label}</span>
                 </button>
               );
@@ -1173,6 +1177,9 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
     },
   ].filter((group) => group.items.length > 0);
   const activeOptionGroup = optionPanelGroups.find((group) => group.id === activeOptionGroupId) || optionPanelGroups[0];
+  const mobileOptionNavGroups = ["style", "fabric", "accents"]
+    .map((groupId) => optionPanelGroups.find((group) => group.id === groupId))
+    .filter(Boolean);
   const selectOptionGroup = (groupId) => {
     setActiveOptionGroupId(groupId);
     setOptionsOpen(true);
@@ -1221,6 +1228,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
         onRequireLogin?.(currentCustomization("final"));
         return;
       }
+      if (typeof window !== "undefined" && window.innerWidth < 1024) setOptionsOpen(false);
       setViewIndex(views.indexOf("final"));
       return;
     }
@@ -1228,13 +1236,19 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
   };
 
   return (
-    <div className="customizer-scrollbar relative flex h-[calc(100dvh-var(--header-h,0px))] min-h-0 w-full max-w-[100vw] overflow-hidden bg-[#f4f3f1] text-[#242424]">
-      <style>{".customizer-scrollbar *::-webkit-scrollbar{width:5px;height:5px}.customizer-scrollbar *::-webkit-scrollbar-track{background:transparent}.customizer-scrollbar *::-webkit-scrollbar-thumb{background:#c6c3bf;border-radius:8px}"}</style>
+    <div className={`customizer-root customizer-scrollbar relative flex h-[calc(100dvh-var(--header-h,0px))] min-h-0 w-full max-w-[100vw] overflow-hidden bg-[#f4f3f1] text-[#242424] ${activeView === "final" ? "customizer-root--final" : ""} ${optionsOpen ? "customizer-root--options-open" : ""}`}>
       {optionsOpen && <>
-        <button type="button" aria-label="Close options" onClick={() => setOptionsOpen(false)} className="absolute inset-0 z-30 bg-black/25 lg:hidden" />
-        <aside className="absolute inset-y-0 left-0 z-40 flex w-[min(88vw,390px)] flex-col border-r border-[#e4e2df] bg-[#faf9f7] shadow-xl lg:relative lg:z-10 lg:w-[clamp(300px,24vw,460px)] lg:shadow-none">
+        <button type="button" aria-label="Close options" onClick={() => setOptionsOpen(false)} className="mobile-options-backdrop absolute inset-0 z-30 bg-black/25 lg:hidden" />
+        <aside className="mobile-options-panel absolute inset-y-0 left-0 z-40 flex w-[min(88vw,390px)] flex-col border-r border-[#e4e2df] bg-[#faf9f7] shadow-xl lg:relative lg:z-10 lg:w-[clamp(300px,24vw,460px)] lg:shadow-none">
           <div className="flex h-[76px] shrink-0 items-center justify-between border-b border-[#e4e2df] px-5">
-            <div><p className="font-sans text-[10px] uppercase tracking-[0.18em] text-[#88847f]">Customize</p><p className="mt-0.5 font-sans text-sm font-semibold">Choose your options</p></div>
+            <div className="desktop-options-heading hidden lg:block"><p className="font-sans text-[10px] uppercase tracking-[0.18em] text-[#88847f]">Customize</p><p className="mt-0.5 font-sans text-sm font-semibold">Choose your options</p></div>
+            <div className="mobile-options-heading flex min-w-0 flex-1 flex-col justify-center gap-[5px] lg:hidden">
+              <p className="flex items-center gap-2 truncate font-sans text-[13px] font-semibold text-[#242424]">
+                {activeOptionGroup?.id === "style" && <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d="m7 3 5 3 5-3 4 4-2 14H5L3 7l4-4Z" /><path d="m7 3 5 7 5-7M12 10v11m-4-9 4 3 4-3" /></svg>}
+                <span className="truncate">{activeOptionGroup?.id === "style" ? "Coat Style" : activeOptionGroup?.title}</span>
+              </p>
+              {activeOptionGroup?.id === "style" && <span className="w-fit rounded-full bg-[#fff0e2] px-2.5 py-1 font-sans text-[9px] font-semibold text-[#242424]">{SUIT_COAT_STYLE_CHOICES.length} Styles</span>}
+            </div>
             <button type="button" onClick={() => setOptionsOpen(false)} aria-label="Close options" className="rounded-full p-2 text-[#555] hover:bg-[#eeece8]"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
           </div>
           {activeView !== "final" && <nav className="flex shrink-0 gap-2 overflow-x-auto border-b border-[#e9e7e3] px-4 py-3 lg:hidden" aria-label="Customizer sections">
@@ -1287,27 +1301,40 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
             <span className="font-sans text-[8px] font-medium uppercase leading-[1.05] tracking-[0.07em]">{group.title}</span>
           </button>)}
         </nav>}
-        <header className="z-20 flex h-[76px] shrink-0 items-center gap-4 border-b border-[#e7e5e2] bg-[#f8f7f5] px-4 sm:px-7">
+        <header className="customizer-header z-20 flex h-[76px] shrink-0 items-center gap-4 border-b border-[#e7e5e2] bg-[#f8f7f5] px-4 sm:px-7">
           <button type="button" onClick={() => setOptionsOpen((open) => !open)} aria-label={optionsOpen ? "Hide options" : "Show options"} className="flex size-10 shrink-0 flex-col items-center justify-center gap-[5px] rounded-sm hover:bg-[#eceae6]"><span className="h-[1.5px] w-6 bg-[#252525]" /><span className="h-[1.5px] w-6 bg-[#252525]" /><span className="h-[1.5px] w-6 bg-[#252525]" /></button>
-          <div className="min-w-0 flex-1"><p className="truncate font-sans text-xl font-semibold tracking-tight sm:text-[25px]">Levelline</p><p className="hidden truncate font-sans text-[10px] uppercase tracking-[0.14em] text-[#85817c] sm:block">{product.name}</p></div>
+          <div className="min-w-0 flex-1"><p className="truncate font-sans text-xl font-semibold tracking-tight sm:text-[25px]">Levelline</p><p className="truncate font-sans text-[8px] uppercase tracking-[0.14em] text-[#85817c] sm:text-[10px]">{product.name}</p></div>
           <button type="button" onClick={() => setMobileDetailsOpen(true)} aria-label="Product details" className="rounded-sm p-2 text-[#555] hover:bg-[#eceae6] lg:hidden"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-8h.01" /></svg></button>
         </header>
-        <main className={`relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-0 sm:px-7 ${activeView === "final" && finalTab === "photo" ? "pt-2 pb-2" : activeView === "final" ? "" : "pt-2 pb-[84px] sm:pb-20 lg:pb-4"}`}>
-          {activeView === "paint" && <div className="absolute left-4 top-4 z-20 flex items-center gap-1 rounded-full border border-[#e3e0dc] bg-white/90 p-1 shadow-sm">{["front", "back"].map((side) => <button key={side} type="button" onClick={() => setPaintSide(side)} aria-pressed={paintSide === side} className={"rounded-full px-3 py-1.5 font-sans text-[10px] font-semibold uppercase " + (paintSide === side ? "bg-[#252525] text-white" : "text-[#77736e]")}>{side}</button>)}</div>}
-          {activeView === "final" && <div className="absolute left-2 right-2 top-2 z-20 flex max-w-[calc(100%-1rem)] flex-col items-start gap-1 rounded-2xl border border-[#e3e0dc] bg-white/95 p-1 shadow-sm sm:left-4 sm:right-auto sm:top-3 2xl:flex-row 2xl:items-center">
-            {finalPreview.hasWaistcoat && <div className="flex items-center gap-1">{[["outfit", "Full outfit"], ["waistcoat", "Waistcoat"]].map(([garment, label]) => <button key={garment} type="button" onClick={() => setFinalGarment(garment)} aria-pressed={finalGarment === garment} className={`whitespace-nowrap rounded-full px-2.5 py-1.5 font-sans text-[10px] font-semibold ${finalGarment === garment ? "bg-[#252525] text-white" : "text-[#77736e]"}`}>{label}</button>)}</div>}
-            <div className="flex items-center gap-1">{[["studio", "AI model"], ["photo", "Your photo"]].map(([tab, label]) => <button key={tab} type="button" onClick={() => setFinalTab(tab)} aria-pressed={finalTab === tab} className={`whitespace-nowrap rounded-full px-2.5 py-1.5 font-sans text-[10px] font-semibold ${finalTab === tab ? "bg-[#252525] text-white" : "text-[#77736e]"}`}>{label}</button>)}</div>
+        <main className={`customizer-main relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-0 sm:px-7 ${activeView === "final" ? `customizer-main--final ${finalTab === "photo" ? "customizer-main--final-photo pt-2 pb-2" : ""}` : "pt-2 pb-[84px] sm:pb-20 lg:pb-4"}`}>
+          {activeView === "paint" && <div className="paint-side-tabs absolute left-4 top-4 z-20 flex items-center gap-1 rounded-full border border-[#e3e0dc] bg-white/90 p-1 shadow-sm">{["front", "back"].map((side) => <button key={side} type="button" onClick={() => setPaintSide(side)} aria-pressed={paintSide === side} className={"rounded-full px-3 py-1.5 font-sans text-[10px] font-semibold uppercase " + (paintSide === side ? "bg-[#252525] text-white" : "text-[#77736e]")}>{side}</button>)}</div>}
+          {activeView === "final" && <div className="final-preview-tabs absolute left-2 right-2 top-2 z-20 flex max-w-[calc(100%-1rem)] flex-col items-start gap-1 rounded-2xl border border-[#e3e0dc] bg-white/95 p-1 shadow-sm sm:left-4 sm:right-auto sm:top-3 2xl:flex-row 2xl:items-center">
+            {finalPreview.hasWaistcoat && <div className="desktop-waistcoat-tabs flex items-center gap-1">{[["outfit", "Full outfit"], ["waistcoat", "Waistcoat"]].map(([garment, label]) => <button key={garment} type="button" onClick={() => setFinalGarment(garment)} aria-pressed={finalGarment === garment} className={`whitespace-nowrap rounded-full px-2.5 py-1.5 font-sans text-[10px] font-semibold ${finalGarment === garment ? "bg-[#252525] text-white" : "text-[#77736e]"}`}>{label}</button>)}</div>}
+            {hasWaistcoatView && <div className="mobile-waistcoat-tabs hidden items-center gap-1 lg:hidden">{[["outfit", "Full outfit"], ["waistcoat", "Waistcoat"]].map(([garment, label]) => <button key={garment} type="button" onClick={() => setFinalGarment(garment)} aria-pressed={finalGarment === garment} className={`whitespace-nowrap rounded-full px-2.5 py-1.5 font-sans text-[10px] font-semibold ${finalGarment === garment ? "bg-[#252525] text-white" : "text-[#77736e]"}`}>{label}</button>)}</div>}
+            <div className="ai-photo-tabs flex items-center gap-1">{[["studio", "AI model"], ["photo", "Your photo"]].map(([tab, label]) => <button key={tab} type="button" onClick={() => setFinalTab(tab)} aria-pressed={finalTab === tab} className={`whitespace-nowrap rounded-full px-2.5 py-1.5 font-sans text-[10px] font-semibold ${finalTab === tab ? "bg-[#252525] text-white" : "text-[#77736e]"}`}>{label}</button>)}</div>
           </div>}
-          {/* {activeView === "final" && finalTab === "studio" && <div role="status" aria-live="polite" className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-full bg-white/90 px-3 py-1 font-sans text-[10px] text-[#77736e] shadow-sm">{finalStatusText}</div>} */}
+          <div className="mobile-preview-controls lg:hidden" aria-label="Preview controls">
+          {views.length > 1 && <button type="button" aria-label="Previous view" onClick={() => setViewIndex((index) => (index - 1 + views.length) % views.length)}><svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m15 18-6-6 6-6" /></svg></button>}
+            {views.length > 1 && <span className="mobile-view-label">{activeView}{activeView === "paint" ? ` / ${paintSide}` : ""}</span>}
+          {views.length > 1 && <button type="button" aria-label="Next view" onClick={() => setViewIndex((index) => (index + 1) % views.length)}><svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m9 18 6-6-6-6" /></svg></button>}
+            <span className="mobile-control-divider" />
+            <button type="button" onClick={() => setZoom((value) => Math.max(0.6, +(value - 0.2).toFixed(1)))} aria-label="Zoom out"><svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5M7.8 10.8h6" /></svg></button>
+            <span className="mobile-view-label">{Math.round(zoom * 100)}%</span>
+            <button type="button" onClick={() => setZoom((value) => Math.min(2, +(value + 0.2).toFixed(1)))} aria-label="Zoom in"><svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5M7.8 10.8h6m-3-3v6" /></svg></button>
+          </div>
+          {activeView === "final" && finalTab === "studio" && <div role="status" aria-live="polite" className="mobile-ai-status lg:hidden"><span aria-hidden="true" className="mobile-ai-sparkle">✦</span><span className="mobile-ai-status-text">{finalStatusText}</span>{selectedFinalEnhancement.key === selectedFinalEnhancementKey && selectedFinalEnhancement.status === "ready" && <span aria-hidden="true" className="mobile-ai-ready">✓</span>}</div>}
           {activeView === "final" && <div className="fixed -left-[10000px] top-0 pointer-events-none" aria-hidden="true">
             <div ref={finalCaptureRef} style={{ width: 900, aspectRatio: `${finalPreview.canvas.width} / ${finalPreview.canvas.height}` }}>
               <GarmentCanvas canvas={finalPreview.canvas} nodes={finalPreview.nodes} className="h-full w-full" />
+            </div>
+            <div ref={mobileFinalCaptureRef} className="mt-2" style={{ width: 900, aspectRatio: `${finalPreview.outfitCanvas.width} / ${finalPreview.outfitCanvas.height}` }}>
+              <GarmentCanvas canvas={finalPreview.outfitCanvas} nodes={finalPreview.outfitNodes} className="h-full w-full" />
             </div>
             {finalPreview.hasWaistcoat && <div ref={waistcoatCaptureRef} className="mt-2" style={{ width: 900, aspectRatio: `${waistcoatPreview.canvas.width} / ${waistcoatPreview.canvas.height}` }}>
               <GarmentCanvas canvas={waistcoatPreview.canvas} nodes={waistcoatPreview.nodes} className="h-full w-full" />
             </div>}
           </div>}
-          <div className="relative flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden [container-type:size]">
+          <div className="customizer-preview-stage relative flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden [container-type:size]">
             <div className="relative max-h-full max-w-full shrink-0 transition-transform duration-200 ease-out" style={{ width: `min(100cqw, ${ratio * 100}cqh)`, height: `min(100cqh, ${(100 / ratio).toFixed(3)}cqw)`, aspectRatio: ratio, transform: "scale(" + zoom + ")", transformOrigin: "center center" }}>
               {activeView === "final" && selectedFinalEnhancement.key === selectedFinalEnhancementKey && selectedFinalEnhancement.status === "ready"
                 ? <img src={selectedFinalEnhancement.image} alt={finalGarment === "waistcoat" ? (finalTab === "photo" ? "AI waistcoat preview on your photo" : "AI waistcoat preview") : (finalTab === "photo" ? "AI suit preview on your photo" : "AI generated suit preview")} className="h-full w-full object-contain" />
@@ -1315,7 +1342,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
               {(fabricChangePending || pendingRenderNodes.size > 0) && <CustomizerCanvasLoader label="Rendering your fabric" />}
             </div>
           </div>
-          {activeView === "final" && finalTab === "photo" && <div className="z-20 mt-2 flex max-w-[calc(100%-1rem)] items-center gap-2 self-start rounded-xl border border-[#e3e0dc] bg-white/95 px-2.5 py-1.5 shadow-md sm:ml-4 sm:gap-2.5 sm:px-3">
+          {activeView === "final" && finalTab === "photo" && <div className="final-photo-controls z-20 mt-2 flex max-w-[calc(100%-1rem)] items-center gap-2 self-start rounded-xl border border-[#e3e0dc] bg-white/95 px-2.5 py-1.5 shadow-md sm:ml-4 sm:gap-2.5 sm:px-3">
             <input ref={studioPhotoInputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={selectUserPhoto} />
             <input ref={cameraInputRef} type="file" accept="image/*" capture="user" className="hidden" onChange={selectUserPhoto} />
             <span aria-live="polite" className="max-w-[110px] text-left font-sans text-[9px] leading-tight text-[#77736e]">{userPhoto ? finalStatusText : "Full-length photo, face and feet visible."}</span>
@@ -1351,15 +1378,50 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
         <div className="shrink-0 border-t border-[#e3e0dc] p-6">{onAddToCart ? <button type="button" onClick={continueToOrder} disabled={!!blocked} className="w-full rounded-full bg-[#f58216] px-5 py-4 font-sans text-sm font-semibold lowercase tracking-wide text-white hover:bg-[#df6f0b] disabled:opacity-60">{hasFinalReview ? (activeView === "final" ? "Place order" : "Next") : actionLabel}</button> : <p className="text-center font-sans text-xs text-[#89857f]">Preview only</p>}<p className="mt-4 text-center font-sans text-xs text-[#89857f]">Made to your measurements. Crafted for you.</p></div>
       </aside>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-[#e3e0dc] bg-[#faf9f7]/95 px-4 py-3 shadow-[0_-6px_22px_rgba(0,0,0,0.06)] backdrop-blur lg:hidden">
-        <button type="button" onClick={() => setMobileDetailsOpen(true)} className="min-w-0 flex-1 text-left"><span className="block truncate font-sans text-[10px] uppercase tracking-wide text-[#89857f]">{product.name}</span><span className="font-sans text-lg font-semibold">{formatCurrency(price)}</span></button>
-        {onAddToCart ? <button type="button" onClick={continueToOrder} disabled={!!blocked} className="rounded-full bg-[#f58216] px-6 py-3 font-sans text-sm font-semibold text-white disabled:opacity-50">{hasFinalReview ? (activeView === "final" ? "Place order" : "Next") : actionLabel}</button> : <span className="font-sans text-xs text-[#89857f]">Preview only</span>}
-      </div>
+      {activeView === "final" && <section className="mobile-review-sheet lg:hidden" aria-label="Final design review">
+        <div className="mobile-review-body">
+          <div className="mobile-review-handle" aria-hidden="true" />
+          <div>
+            <h2 className="font-sans text-[18px] font-semibold uppercase leading-tight tracking-wide text-[#242424]">Final Design Review</h2>
+            <p className="mt-1 font-sans text-xs leading-snug text-[#77736e]">Review your selected garment details before continuing.</p>
+          </div>
+          <button type="button" onClick={() => setMobileDetailsOpen(true)} className="mobile-product-details font-sans" aria-label="Open product details">
+            <span className="flex items-center gap-2"><svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>Product Details</span>
+            <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m9 18 6-6-6-6" /></svg>
+          </button>
+          {blocked && <p role="alert" className="mt-2 font-sans text-xs text-red-700">{blocked}</p>}
+        </div>
+        <div className="mobile-review-footer">
+          <div className="mobile-review-order-summary">
+            <p className="mobile-review-order-name" title={product.name}>{product.name}</p>
+            <div className="mobile-review-order-price"><span>Estimated total</span><strong aria-live="polite">{formatCurrency(price)}</strong></div>
+          </div>
+          <div className="mobile-review-action">
+            {onAddToCart ? <button type="button" onClick={continueToOrder} disabled={!!blocked} className="rounded-full bg-[#f58216] px-3 font-sans font-semibold text-white shadow-sm hover:bg-[#df6f0b] disabled:opacity-60">Place order</button> : <p className="text-center font-sans text-xs text-[#89857f]">Preview only</p>}
+            <p className="mobile-review-tagline">Made to your measurements. Crafted for you.</p>
+          </div>
+        </div>
+      </section>}
+
+      {activeView !== "final" && <div className="mobile-bottom-stack lg:hidden">
+        <nav className="mobile-section-nav" aria-label="Customizer sections">
+          {mobileOptionNavGroups.map((group) => <button key={group.id} type="button" onClick={() => selectOptionGroup(group.id)} aria-pressed={activeOptionGroup?.id === group.id}>
+            <SectionIllustration id={group.id} title={group.title} /><span className="truncate">{group.title}</span>
+          </button>)}
+        </nav>
+        <div className="mobile-action-bar">
+          <button type="button" onClick={() => setMobileDetailsOpen(true)} className="min-w-0 flex-1 text-left">
+            <span className="block truncate font-sans text-[10px] uppercase tracking-wide text-[#89857f]">Estimated total</span>
+            <span className="font-sans text-xl font-semibold leading-tight">{formatCurrency(price)}</span>
+          </button>
+          {onAddToCart ? <button type="button" onClick={continueToOrder} disabled={!!blocked} className="min-w-[120px] rounded-full bg-[#f58216] px-5 py-2 font-sans text-sm font-semibold text-white disabled:opacity-50">{hasFinalReview ? "Next" : actionLabel}</button> : <span className="font-sans text-xs text-[#89857f]">Preview only</span>}
+        </div>
+      </div>}
       {mobileDetailsOpen && <div className="absolute inset-0 z-50 flex items-end bg-black/35 lg:hidden" onClick={() => setMobileDetailsOpen(false)}>
-        <section className="max-h-[78%] w-full overflow-y-auto rounded-t-2xl bg-[#faf9f7] p-5 pb-8 shadow-xl" role="dialog" aria-modal="true" aria-label="Product details" onClick={(event) => event.stopPropagation()}>
+        <section className="mobile-details-dialog max-h-[78%] w-full overflow-y-auto rounded-t-2xl bg-[#faf9f7] p-5 pb-8 shadow-xl" role="dialog" aria-modal="true" aria-label="Product details" onClick={(event) => event.stopPropagation()}>
           <div className="mb-5 flex items-start justify-between gap-4"><div><p className="font-sans text-[10px] font-semibold uppercase tracking-[0.16em] text-[#89857f]">Product details</p><h2 className="mt-1 font-sans text-xl font-semibold">{product.name}</h2></div><button type="button" onClick={() => setMobileDetailsOpen(false)} aria-label="Close product details" className="rounded-full p-2 hover:bg-[#eceae6]"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>
           {product.description && <p className="mb-4 font-sans text-sm leading-relaxed text-[#77736e]">{product.description}</p>}
-          <div className="divide-y divide-[#e7e5e2] border-y border-[#e7e5e2]">{selectedOptions.map(({ group, option }) => <div key={group.id} className="flex justify-between gap-3 py-3 font-sans text-xs"><span className="text-[#89857f]">{group.name}</span><span>{option.name}</span></div>)}{resolved.fabric && <div className="flex justify-between gap-3 py-3 font-sans text-xs"><span className="text-[#89857f]">Fabric</span><span>{resolved.fabric.name}</span></div>}{waistcoatPrice > 0 && <div className="flex justify-between gap-3 py-3 font-sans text-xs"><span className="text-[#89857f]">Waistcoat add-on</span><span>{formatCurrency(waistcoatPrice)}</span></div>}</div>
+          <div className="divide-y divide-[#e7e5e2] border-y border-[#e7e5e2]">{selectedOptions.map(({ group, option }) => <div key={group.id} className="flex justify-between gap-3 py-3 font-sans text-xs"><span className="text-[#89857f]">{group.name}</span><span>{option.name}</span></div>)}{resolved.fabric && <div className="flex justify-between gap-3 py-3 font-sans text-xs"><span className="text-[#89857f]">Fabric</span><span>{resolved.fabric.name}</span></div>}{waistcoatPrice > 0 && <div className="flex justify-between gap-3 py-3 font-sans text-xs"><span className="text-[#89857f]">Waistcoat add-on</span><span>{formatCurrency(waistcoatPrice)}</span></div>}{embroideryActive && <div className="flex justify-between gap-3 py-3 font-sans text-xs"><span className="text-[#89857f]">Embroidery</span><span>{embroidery.text}</span></div>}</div>
           <p className="mt-5 font-sans text-xs text-[#89857f]">Estimated total</p><p className="font-sans text-3xl font-light">{formatCurrency(price)}</p>
         </section>
       </div>}

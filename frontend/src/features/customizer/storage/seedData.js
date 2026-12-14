@@ -7622,14 +7622,16 @@ return {
               "paint-model-front": {
                 "type": "position",
                 "geometry": {
-                  "x": 344,
-                  "width": 326,
+                  "x": 342,
+                  "width": 328,
                   "height": 711
                 }
               }
             }
           },
-          "lockedNodeIds": []
+          "lockedNodeIds": [
+            "paint-model-front"
+          ]
         }
       ]
     },
@@ -7914,16 +7916,16 @@ return {
           "name": "Center Vent",
           "priceDelta": 0,
           "updates": {
-            "coat-back-2": {
-              "type": "position",
-              "visible": false
-            },
             "coat-back": {
               "type": "position",
               "geometry": {
                 "y": 201,
                 "height": 562
               }
+            },
+            "coat-back-2": {
+              "type": "position",
+              "visible": false
             }
           }
         },
