@@ -439,7 +439,13 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
       fabricSpaceX: node.x,
       fabricSpaceY: node.y,
     })) : [];
-    return { canvas, nodes: [...frontScene, ...waistcoatScene], hasWaistcoat };
+    return {
+      canvas,
+      nodes: [...frontScene, ...waistcoatScene],
+      outfitCanvas: template.canvas,
+      outfitNodes: frontScene,
+      hasWaistcoat,
+    };
   }, [configuredNodes, template.canvas]);
 
   const waistcoatPreview = useMemo(() => {
@@ -670,7 +676,12 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
   };
 
   const selectedName = (g) => g.options.find((o) => o.id === resolved.selections[g.id])?.name ?? "";
-  const ratio = (activeView === "final" && finalGarment === "waistcoat" ? waistcoatPreview.canvas.width : activeView === "final" ? finalPreview.canvas.width : template.canvas.width) / template.canvas.height;
+  const previewCanvas = activeView === "final" && finalGarment === "waistcoat"
+    ? waistcoatPreview.canvas
+    : activeView === "final"
+      ? finalPreview.outfitCanvas
+      : template.canvas;
+  const ratio = previewCanvas.width / previewCanvas.height;
 
   const renderGroup = (g, showLabel) => {
     if (g.dependsOn && !Object.values(resolved.selections).includes(g.dependsOn)) return null;
@@ -1217,7 +1228,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
   };
 
   return (
-    <div className="customizer-scrollbar relative flex h-[calc(100dvh-var(--header-h,0px))] min-h-[520px] overflow-hidden bg-[#f4f3f1] text-[#242424]">
+    <div className="customizer-scrollbar relative flex h-[calc(100dvh-var(--header-h,0px))] min-h-0 w-full max-w-[100vw] overflow-hidden bg-[#f4f3f1] text-[#242424]">
       <style>{".customizer-scrollbar *::-webkit-scrollbar{width:5px;height:5px}.customizer-scrollbar *::-webkit-scrollbar-track{background:transparent}.customizer-scrollbar *::-webkit-scrollbar-thumb{background:#c6c3bf;border-radius:8px}"}</style>
       {optionsOpen && <>
         <button type="button" aria-label="Close options" onClick={() => setOptionsOpen(false)} className="absolute inset-0 z-30 bg-black/25 lg:hidden" />
@@ -1269,7 +1280,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
         </aside>
       </>}
 
-      <section className="relative flex min-w-0 flex-1 flex-col">
+      <section className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {activeView !== "final" && <nav className="customizer-scrollbar absolute bottom-2 left-1 top-[84px] z-20 hidden flex-col justify-center gap-2 overflow-y-auto lg:flex" aria-label="Customizer sections">
           {optionPanelGroups.map((group) => <button key={group.id} type="button" onClick={() => selectOptionGroup(group.id)} aria-pressed={activeOptionGroup?.id === group.id} className={`flex w-[64px] shrink-0 flex-col items-center gap-0.5 rounded-md px-0.5 py-1 transition-colors ${activeOptionGroup?.id === group.id ? "text-[#171717]" : "text-[#8b8883] hover:text-[#393733]"}`}>
             <SectionIllustration id={group.id} title={group.title} />
@@ -1281,13 +1292,13 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
           <div className="min-w-0 flex-1"><p className="truncate font-sans text-xl font-semibold tracking-tight sm:text-[25px]">Levelline</p><p className="hidden truncate font-sans text-[10px] uppercase tracking-[0.14em] text-[#85817c] sm:block">{product.name}</p></div>
           <button type="button" onClick={() => setMobileDetailsOpen(true)} aria-label="Product details" className="rounded-sm p-2 text-[#555] hover:bg-[#eceae6] lg:hidden"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-8h.01" /></svg></button>
         </header>
-        <main className={`relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-0 pt-2 sm:px-7 ${activeView === "final" ? (finalTab === "photo" ? "pb-[128px] sm:pb-[96px] lg:pb-[72px]" : "pb-[72px] sm:pb-16 lg:pb-16") : "pb-[84px] sm:pb-20 lg:pb-4"}`}>
+        <main className={`relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-0 sm:px-7 ${activeView === "final" && finalTab === "photo" ? "pt-2 pb-2" : activeView === "final" ? "" : "pt-2 pb-[84px] sm:pb-20 lg:pb-4"}`}>
           {activeView === "paint" && <div className="absolute left-4 top-4 z-20 flex items-center gap-1 rounded-full border border-[#e3e0dc] bg-white/90 p-1 shadow-sm">{["front", "back"].map((side) => <button key={side} type="button" onClick={() => setPaintSide(side)} aria-pressed={paintSide === side} className={"rounded-full px-3 py-1.5 font-sans text-[10px] font-semibold uppercase " + (paintSide === side ? "bg-[#252525] text-white" : "text-[#77736e]")}>{side}</button>)}</div>}
-          {activeView === "final" && <div className="absolute left-2 right-2 top-2 z-20 flex max-w-[calc(100%-1rem)] flex-col items-start gap-1 rounded-2xl border border-[#e3e0dc] bg-white/95 p-1 shadow-sm sm:left-4 sm:right-auto sm:top-3 sm:flex-row sm:items-center">
+          {activeView === "final" && <div className="absolute left-2 right-2 top-2 z-20 flex max-w-[calc(100%-1rem)] flex-col items-start gap-1 rounded-2xl border border-[#e3e0dc] bg-white/95 p-1 shadow-sm sm:left-4 sm:right-auto sm:top-3 2xl:flex-row 2xl:items-center">
             {finalPreview.hasWaistcoat && <div className="flex items-center gap-1">{[["outfit", "Full outfit"], ["waistcoat", "Waistcoat"]].map(([garment, label]) => <button key={garment} type="button" onClick={() => setFinalGarment(garment)} aria-pressed={finalGarment === garment} className={`whitespace-nowrap rounded-full px-2.5 py-1.5 font-sans text-[10px] font-semibold ${finalGarment === garment ? "bg-[#252525] text-white" : "text-[#77736e]"}`}>{label}</button>)}</div>}
             <div className="flex items-center gap-1">{[["studio", "AI model"], ["photo", "Your photo"]].map(([tab, label]) => <button key={tab} type="button" onClick={() => setFinalTab(tab)} aria-pressed={finalTab === tab} className={`whitespace-nowrap rounded-full px-2.5 py-1.5 font-sans text-[10px] font-semibold ${finalTab === tab ? "bg-[#252525] text-white" : "text-[#77736e]"}`}>{label}</button>)}</div>
           </div>}
-          {activeView === "final" && finalTab === "studio" && <div role="status" aria-live="polite" className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-full bg-white/90 px-3 py-1 font-sans text-[10px] text-[#77736e] shadow-sm">{finalStatusText}</div>}
+          {/* {activeView === "final" && finalTab === "studio" && <div role="status" aria-live="polite" className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-full bg-white/90 px-3 py-1 font-sans text-[10px] text-[#77736e] shadow-sm">{finalStatusText}</div>} */}
           {activeView === "final" && <div className="fixed -left-[10000px] top-0 pointer-events-none" aria-hidden="true">
             <div ref={finalCaptureRef} style={{ width: 900, aspectRatio: `${finalPreview.canvas.width} / ${finalPreview.canvas.height}` }}>
               <GarmentCanvas canvas={finalPreview.canvas} nodes={finalPreview.nodes} className="h-full w-full" />
@@ -1296,21 +1307,21 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
               <GarmentCanvas canvas={waistcoatPreview.canvas} nodes={waistcoatPreview.nodes} className="h-full w-full" />
             </div>}
           </div>}
-          <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden"><div
-            className="relative h-auto w-full max-h-full shrink-0 transition-transform duration-300 ease-out lg:h-[min(76vh,760px)] lg:w-auto lg:max-w-[86%]"
-            style={{ aspectRatio: ratio, transform: "scale(" + zoom + ")" }}
-          >{activeView === "final" && selectedFinalEnhancement.key === selectedFinalEnhancementKey && selectedFinalEnhancement.status === "ready"
-              ? <img src={selectedFinalEnhancement.image} alt={finalGarment === "waistcoat" ? (finalTab === "photo" ? "AI waistcoat preview on your photo" : "AI waistcoat preview") : (finalTab === "photo" ? "AI suit preview on your photo" : "AI generated suit preview")} className="h-full w-full object-contain" />
-              : <GarmentCanvas canvas={activeView === "final" && finalGarment === "waistcoat" ? waistcoatPreview.canvas : activeView === "final" ? finalPreview.canvas : template.canvas} nodes={activeView === "final" && finalGarment === "waistcoat" ? waistcoatPreview.nodes : displayNodes} className="h-full w-full" onRenderPendingChange={handleRenderPendingChange} />}
-            {(fabricChangePending || pendingRenderNodes.size > 0) && <CustomizerCanvasLoader label="Rendering your fabric" />}
-          </div></div>
-          {activeView === "final" && finalTab === "photo" && <div className="absolute bottom-2 left-1/2 z-20 flex w-[calc(100%-1rem)] max-w-max -translate-x-1/2 flex-col items-center gap-1 rounded-2xl border border-[#e3e0dc] bg-white/95 px-3 py-2 shadow-md sm:bottom-3 sm:w-auto sm:flex-row sm:gap-2 sm:px-4">
+          <div className="relative flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden [container-type:size]">
+            <div className="relative max-h-full max-w-full shrink-0 transition-transform duration-200 ease-out" style={{ width: `min(100cqw, ${ratio * 100}cqh)`, height: `min(100cqh, ${(100 / ratio).toFixed(3)}cqw)`, aspectRatio: ratio, transform: "scale(" + zoom + ")", transformOrigin: "center center" }}>
+              {activeView === "final" && selectedFinalEnhancement.key === selectedFinalEnhancementKey && selectedFinalEnhancement.status === "ready"
+                ? <img src={selectedFinalEnhancement.image} alt={finalGarment === "waistcoat" ? (finalTab === "photo" ? "AI waistcoat preview on your photo" : "AI waistcoat preview") : (finalTab === "photo" ? "AI suit preview on your photo" : "AI generated suit preview")} className="h-full w-full object-contain" />
+                : <GarmentCanvas canvas={previewCanvas} nodes={activeView === "final" && finalGarment === "waistcoat" ? waistcoatPreview.nodes : activeView === "final" ? finalPreview.outfitNodes : displayNodes} className="h-full w-full" onRenderPendingChange={handleRenderPendingChange} />}
+              {(fabricChangePending || pendingRenderNodes.size > 0) && <CustomizerCanvasLoader label="Rendering your fabric" />}
+            </div>
+          </div>
+          {activeView === "final" && finalTab === "photo" && <div className="z-20 mt-2 flex max-w-[calc(100%-1rem)] items-center gap-2 self-start rounded-xl border border-[#e3e0dc] bg-white/95 px-2.5 py-1.5 shadow-md sm:ml-4 sm:gap-2.5 sm:px-3">
             <input ref={studioPhotoInputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={selectUserPhoto} />
             <input ref={cameraInputRef} type="file" accept="image/*" capture="user" className="hidden" onChange={selectUserPhoto} />
-            <span aria-live="polite" className="max-w-full text-center font-sans text-[10px] leading-relaxed text-[#77736e]">{userPhoto ? finalStatusText : "Use a full-length photo, face and feet visible."}</span>
-            <div className="flex items-center gap-1.5">
-              <button type="button" onClick={() => studioPhotoInputRef.current?.click()} className="rounded-full bg-[#252525] px-3 py-1.5 font-sans text-[10px] font-semibold text-white">{userPhoto ? "Upload another" : "Upload photo"}</button>
-              <button type="button" onClick={() => cameraInputRef.current?.click()} className="rounded-full border border-[#d7d3cd] px-3 py-1.5 font-sans text-[10px] font-semibold text-[#393733]">Take photo</button>
+            <span aria-live="polite" className="max-w-[110px] text-left font-sans text-[9px] leading-tight text-[#77736e]">{userPhoto ? finalStatusText : "Full-length photo, face and feet visible."}</span>
+            <div className="flex shrink-0 items-center gap-1">
+              <button type="button" onClick={() => studioPhotoInputRef.current?.click()} className="whitespace-nowrap rounded-full bg-[#252525] px-2.5 py-1.5 font-sans text-[9px] font-semibold text-white">{userPhoto ? "Upload again" : "Upload photo"}</button>
+              <button type="button" onClick={() => cameraInputRef.current?.click()} className="whitespace-nowrap rounded-full border border-[#d7d3cd] px-2.5 py-1.5 font-sans text-[9px] font-semibold text-[#393733]">Take photo</button>
             </div>
             {userPhotoPreview && <img src={userPhotoPreview} alt="Selected full-length photo" className="hidden size-8 rounded-full object-cover sm:block" />}
             {userPhotoError && <span role="alert" className="font-sans text-[10px] text-red-700">{userPhotoError}</span>}

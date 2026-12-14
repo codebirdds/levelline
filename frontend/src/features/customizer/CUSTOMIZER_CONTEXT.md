@@ -36,7 +36,7 @@ The local customizer cart is a separate demo path. `CartPage.jsx` explicitly say
 
 | Area | Route / files | Responsibility |
 |---|---|---|
-| Customer catalog | `/customize` — `customer/CustomizerShop.jsx` | Lists published browser-local templates and displays backend category + lowest linked fabric starting price. |
+| Customer catalog | `/customize` — `customer/CustomizerShop.jsx` | Uses backend custom categories as the catalog source, excludes standalone waistcoat, and displays category + lowest linked fabric starting price. Supported category cards still route to the existing browser-local garment templates. |
 | Customer editor | `/customize/:productId` — `customer/ProductCustomizer.jsx`, `components/ConfiguratorView.jsx` | Loads published template, backend fabrics/prices, renders options, captures final preview, address and payment, posts the order. |
 | Local demo cart | `/cart` — `customer/CartPage.jsx`, `storage/cartStorage.js` | Browser-local preview/cart only; not wired to checkout. |
 | Admin template list | `/admin/customizer` — `admin/CustomizerProducts.jsx` | Creates/opens/duplicates/deletes local templates. |

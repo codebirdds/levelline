@@ -3385,14 +3385,14 @@ return {
       "id": "coat-back",
       "name": "Suit Coat Back",
       "image": "/customizer/suit-coat-back.png",
-      "x": 267,
+      "x": 262,
       "y": 200,
-      "width": 480,
-      "height": 573,
+      "width": 485,
+      "height": 568,
       "rotation": 0,
-      "visible": false,
+      "visible": true,
       "zIndex": 1,
-      "locked": true,
+      "locked": false,
       "fabric": "main",
       "view": "back",
       "useVariants": false,
@@ -3407,7 +3407,7 @@ return {
       "width": 487,
       "height": 569,
       "rotation": 0,
-      "visible": true,
+      "visible": false,
       "zIndex": 2,
       "locked": true,
       "fabric": "main",
@@ -7063,7 +7063,10 @@ return {
               "pants-front": {
                 "type": "position",
                 "geometry": {
-                  "x": 311
+                  "x": 317,
+                  "y": 601,
+                  "width": 370,
+                  "height": 703
                 },
                 "zIndex": 2
               }
@@ -7082,8 +7085,48 @@ return {
               "pants-front": {
                 "type": "position",
                 "geometry": {
-                  "x": 318,
+                  "x": 315,
+                  "width": 375
+                },
+                "zIndex": 2
+              }
+            },
+            "lapel-notch:notch-2": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 315,
+                  "width": 374
+                },
+                "zIndex": 2
+              }
+            },
+            "lapel-notch:single-breasted-notch-wide": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
                   "width": 372
+                },
+                "zIndex": 2
+              }
+            },
+            "lapel-notch:single-breasted-shawl-standard": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "y": 602,
+                  "width": 373
+                },
+                "zIndex": 2
+              }
+            },
+            "lapel-notch:single-breasted-shawl-wide": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 316,
+                  "y": 602,
+                  "width": 376
                 },
                 "zIndex": 2
               }
@@ -7159,10 +7202,10 @@ return {
               "pants-front": {
                 "type": "position",
                 "geometry": {
-                  "x": 317,
-                  "y": 638,
-                  "width": 389,
-                  "height": 674
+                  "x": 320,
+                  "y": 621,
+                  "width": 386,
+                  "height": 691
                 }
               }
             },
@@ -7171,9 +7214,9 @@ return {
                 "type": "position",
                 "geometry": {
                   "x": 326,
-                  "y": 610,
+                  "y": 608,
                   "width": 382,
-                  "height": 706
+                  "height": 708
                 }
               }
             },
@@ -7182,7 +7225,7 @@ return {
                 "type": "position",
                 "geometry": {
                   "x": 322,
-                  "width": 378
+                  "width": 379
                 }
               }
             },
@@ -7192,6 +7235,7 @@ return {
                 "geometry": {
                   "x": 324,
                   "y": 623,
+                  "width": 378,
                   "height": 694
                 }
               }
@@ -7200,7 +7244,8 @@ return {
               "pants-front": {
                 "type": "position",
                 "geometry": {
-                  "x": 321
+                  "x": 321,
+                  "width": 381
                 }
               }
             },
@@ -7208,10 +7253,10 @@ return {
               "pants-front": {
                 "type": "position",
                 "geometry": {
-                  "x": 321,
-                  "y": 627,
-                  "width": 384,
-                  "height": 686
+                  "x": 323,
+                  "y": 617,
+                  "width": 382,
+                  "height": 696
                 }
               }
             },
@@ -7231,9 +7276,18 @@ return {
                 "type": "position",
                 "geometry": {
                   "x": 322,
-                  "y": 616,
+                  "y": 613,
                   "width": 383,
-                  "height": 694
+                  "height": 702
+                }
+              }
+            },
+            "lapel-notch:notch-3": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 322,
+                  "width": 380
                 }
               }
             }
@@ -7306,7 +7360,10 @@ return {
               "pants-front": {
                 "type": "position",
                 "geometry": {
-                  "height": 663
+                  "x": 323,
+                  "y": 631,
+                  "width": 366,
+                  "height": 682
                 }
               }
             },
@@ -7374,6 +7431,15 @@ return {
                   "y": 623,
                   "width": 359,
                   "height": 690
+                }
+              },
+              "paint-model-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 323,
+                  "y": 586,
+                  "width": 358,
+                  "height": 701
                 }
               }
             }
@@ -7447,9 +7513,10 @@ return {
               "pants-front": {
                 "type": "position",
                 "geometry": {
-                  "x": 343,
-                  "y": 655,
-                  "width": 338
+                  "x": 342,
+                  "y": 640,
+                  "width": 339,
+                  "height": 669
                 },
                 "zIndex": 2
               }
@@ -7549,6 +7616,16 @@ return {
                   "height": 691
                 },
                 "zIndex": 2
+              }
+            },
+            "lapel-shawl:shawl-1": {
+              "paint-model-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 344,
+                  "width": 326,
+                  "height": 711
+                }
               }
             }
           },
@@ -7837,13 +7914,16 @@ return {
           "name": "Center Vent",
           "priceDelta": 0,
           "updates": {
-            "coat-back": {
-              "type": "position",
-              "visible": true
-            },
             "coat-back-2": {
               "type": "position",
               "visible": false
+            },
+            "coat-back": {
+              "type": "position",
+              "geometry": {
+                "y": 201,
+                "height": 562
+              }
             }
           }
         },
@@ -12184,9 +12264,8 @@ return {
             "pants-front": {
               "type": "position",
               "geometry": {
-                "x": 317,
-                "width": 369,
-                "height": 694
+                "y": 615,
+                "height": 697
               }
             }
           },
