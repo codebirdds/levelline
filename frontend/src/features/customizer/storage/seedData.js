@@ -13394,6 +13394,8 @@ return {
 }
 }
 
+
+
 export const PRESETS = {
 suit: { label: "Suit", build: (id) => alignProductViewToFront(suitTemplate(id)) },
   shirt: { label: "Shirt layout (Model)", build: (id, fabric) => ensureShirtPantsOverlay(shirtTemplate(id, fabric)) },
