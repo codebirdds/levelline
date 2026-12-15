@@ -1,83 +1,149 @@
-import { clone, StorageError } from "./storageCore.js";
-import {
-  buildSeed,
-  ensureRealFrontShirtPocketBodyEditable,
-  ensureShirtPantsOverlay,
-  ensureSuitWaistcoatView,
-  ensureTrouserPaintView,
-} from "./seedData.js";
+import { read, write, remove, clearNamespace, uid, slug, clone, stableStringify, SCHEMA_VERSION, StorageError } from "./storageCore.js";
+import { buildSeed, PRESETS, ensureSuitWaistcoatView, ensureTrouserPaintView, ensureRealFrontShirtPocketBodyEditable, ensureShirtPantsOverlay } from "./seedData.js";
 import { validateTemplate } from "../engine/configurationValidator.js";
 import { assetExists, assetMeta } from "./assetStorage.js";
 
-// Templates are source-controlled. Build once so every browser reads the same
-// product list and published versions from seedData.js.
-let seed;
-let productsById;
-let draftsById;
-let versionsById;
-
-function getSeedState() {
-  if (!seed) {
-    seed = buildSeed();
-    productsById = new Map(seed.products.map((product) => [product.id, product]));
-    draftsById = new Map(Object.entries(seed.drafts));
-    versionsById = new Map(Object.values(seed.versions).map((version) => [version.id, version]));
+let ready = false;
+function init() {
+  if (ready) return;
+  ready = true;
+  const meta = read("meta");
+  if (meta?.schema === SCHEMA_VERSION && read("products")) {
+    ensureTrouserDemoProduct();
+    return;
   }
-  return seed;
+  seed();
 }
 
-function prepareTemplate(productId, template) {
-  if (!template) return null;
-  let prepared = clone(template);
-  if (productId === "custom-suit") prepared = ensureSuitWaistcoatView(prepared);
-  else prepared = ensureRealFrontShirtPocketBodyEditable(ensureShirtPantsOverlay(ensureTrouserPaintView(prepared)));
-  return prepared;
+function ensureTrouserDemoProduct() {
+  const productId = "custom-trousers";
+  const existingProducts = read("products", []);
+  if (existingProducts.some((product) => product.id === productId)) return;
+
+  const now = new Date().toISOString();
+  const versionId = `ver_${productId}_1`;
+  const template = PRESETS.trousers.build(productId, "charcoal");
+  const version = { id: versionId, productId, number: 1, publishedAt: now, template: clone(template) };
+  write("drafts", { ...read("drafts", {}), [productId]: template });
+  write("versions", { ...read("versions", {}), [versionId]: version });
+  write("products", [...existingProducts, {
+    id: productId,
+    name: "Customized Trousers",
+    description: "Custom trousers with front and back paint views.",
+    category: "Trousers",
+    basePrice: 8000,
+    status: "published",
+    publishedVersionId: versionId,
+    hasFlatView: false,
+    createdAt: now,
+    updatedAt: now,
+  }]);
+}
+function seed() {
+  clearNamespace();
+  const s = buildSeed();
+  write("products", s.products);
+  write("drafts", s.drafts);
+  write("versions", s.versions);
+  write("meta", { schema: SCHEMA_VERSION, seededAt: new Date().toISOString() });
 }
 
-export const listProducts = () => clone(getSeedState().products);
-export const listPublishedProducts = () => listProducts();
-export const getProduct = (id) => {
-  getSeedState();
-  const product = productsById.get(id);
-  return product ? clone(product) : null;
-};
+const products = () => (init(), read("products", []));
+const drafts = () => (init(), read("drafts", {}));
+const versions = () => (init(), read("versions", {}));
+
+export const listProducts = () => products();
+export const listPublishedProducts = () => products().filter((p) => p.status === "published" && p.publishedVersionId && versions()[p.publishedVersionId]);
+export const getProduct = (id) => products().find((p) => p.id === id) ?? null;
 export const getDraft = (id) => {
-  getSeedState();
-  return prepareTemplate(id, draftsById.get(id));
+  const template = drafts()[id] ?? null;
+  if (id === "custom-suit") return ensureSuitWaistcoatView(template);
+  return ensureRealFrontShirtPocketBodyEditable(ensureShirtPantsOverlay(ensureTrouserPaintView(template)));
 };
 export const getVersion = (versionId) => {
-  getSeedState();
-  const version = versionsById.get(versionId);
-  return version ? { ...version, template: prepareTemplate(version.productId, version.template) } : null;
+  const version = versions()[versionId] ?? null;
+  if (!version) return version;
+  if (version.productId === "custom-suit") return { ...version, template: ensureSuitWaistcoatView(version.template) };
+  return {
+    ...version,
+    template: ensureRealFrontShirtPocketBodyEditable(ensureShirtPantsOverlay(ensureTrouserPaintView(version.template))),
+  };
 };
 export const getPublished = (productId) => {
-  getSeedState();
-  const product = productsById.get(productId);
-  return product?.publishedVersionId ? getVersion(product.publishedVersionId) : null;
+  const p = getProduct(productId);
+  return p?.publishedVersionId ? getVersion(p.publishedVersionId) : null;
 };
-export const listVersions = (productId) => {
-  getSeedState();
-  return clone(
-    [...versionsById.values()]
-      .filter((version) => version.productId === productId)
-      .sort((a, b) => b.number - a.number),
-  );
+export const listVersions = (productId) => Object.values(versions()).filter((v) => v.productId === productId).sort((a, b) => b.number - a.number);
+export const isDraftDirty = (productId) => {
+  const pub = getPublished(productId), draft = getDraft(productId);
+  return !pub || stableStringify(pub.template) !== stableStringify(draft);
 };
-export const isDraftDirty = () => false;
+
+export function createProduct(meta, presetKey = "blank") {
+  const list = products();
+  let id = slug(meta.name);
+  if (list.some((p) => p.id === id)) id = `${id}-${uid("p").slice(-4)}`;
+  const now = new Date().toISOString();
+  const product = { id, name: meta.name.trim(), description: meta.description?.trim() ?? "", category: meta.category?.trim() || "Shirts", basePrice: Number(meta.basePrice) || 0, status: "draft", publishedVersionId: null, hasFlatView: !!meta.hasFlatView, createdAt: now, updatedAt: now };
+  const template = (PRESETS[presetKey] ?? PRESETS.blank).build(id);
+  if (meta.canvas?.width > 0 && meta.canvas?.height > 0) template.canvas = { width: Number(meta.canvas.width), height: Number(meta.canvas.height) };
+  const d = drafts();
+  write("drafts", { ...d, [id]: template });
+  write("products", [...list, product]);
+  return product;
+}
+
+export function updateProduct(id, patch) {
+  const list = products();
+  if (!list.some((p) => p.id === id)) throw new StorageError("Product not found.");
+  write("products", list.map((p) => (p.id === id ? { ...p, ...patch, id, updatedAt: new Date().toISOString() } : p)));
+}
+
+export function deleteProduct(id) {
+  const { [id]: _d, ...restDrafts } = drafts();
+  const restVersions = Object.fromEntries(Object.entries(versions()).filter(([, v]) => v.productId !== id));
+  write("products", products().filter((p) => p.id !== id));
+  write("drafts", restDrafts);
+  write("versions", restVersions);
+}
+
+export function duplicateProduct(id) {
+  const src = getProduct(id), draft = getDraft(id);
+  if (!src || !draft) throw new StorageError("Product not found.");
+  const copy = createProduct({ name: `${src.name} (Copy)`, description: src.description, category: src.category, basePrice: src.basePrice, hasFlatView: src.hasFlatView }, "blank");
+  const template = { ...clone(draft), productId: copy.id };
+  write("drafts", { ...drafts(), [copy.id]: template });
+  return copy;
+}
+
+export function saveDraft(productId, template) {
+  if (!getProduct(productId)) throw new StorageError("Product not found.");
+  write("drafts", { ...drafts(), [productId]: { ...clone(template), productId } });
+  updateProduct(productId, {});
+}
 
 export const validateDraft = (productId) => validateTemplate(getDraft(productId), { assetExists, assetMeta });
 
-const readOnly = () => {
-  throw new StorageError("Customizer templates come from seedData.js. Edit that file and rebuild the frontend to change them.");
-};
+export function publish(productId) {
+  const draft = getDraft(productId);
+  if (!draft) throw new StorageError("Nothing to publish.");
+  const validation = validateTemplate(draft, { assetExists, assetMeta });
+  if (!validation.valid) return { ok: false, validation };
+  const all = versions();
+  const number = Math.max(0, ...Object.values(all).filter((v) => v.productId === productId).map((v) => v.number)) + 1;
+  const id = `ver_${productId}_${number}`;
+  write("versions", { ...all, [id]: { id, productId, number, publishedAt: new Date().toISOString(), template: clone(draft) } });
+  updateProduct(productId, { status: "published", publishedVersionId: id });
+  return { ok: true, versionId: id, validation };
+}
 
-// Keep these exports for old editor modules, but never persist template changes
-// to browser storage.
-export const createProduct = readOnly;
-export const updateProduct = readOnly;
-export const deleteProduct = readOnly;
-export const duplicateProduct = readOnly;
-export const saveDraft = readOnly;
-export const publish = readOnly;
-export const unpublish = readOnly;
-export const resetDemoData = readOnly;
+export function unpublish(productId) {
+  updateProduct(productId, { status: "draft", publishedVersionId: null });
+}
+
+export function resetDemoData() {
+  ready = true;
+  seed();
+}
+
+export { remove };

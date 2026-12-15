@@ -31,6 +31,7 @@ import CustomizerShop from "../features/customizer/customer/CustomizerShop"; // 
 import ProductCustomizer from "../features/customizer/customer/ProductCustomizer";
 import CartPage from "../features/customizer/customer/CartPage"; // ✅ Import
 import CustomizerProducts from "../features/customizer/admin/CustomizerProducts";
+import CustomizerEditor from "../features/customizer/admin/editor/CustomizerEditor"; // ✅ Import
 import CustomProductCategoriesPage from "../features/admin/customProducts/CustomProductCategoriesPage";
 import CustomFabricsPage from "../features/admin/customFabrics/CustomFabricsPage";
 
@@ -69,8 +70,6 @@ export default function AppRouter() {
             <Route path={ROUTES.ADMIN_PRODUCTS}   element={<ProductsPage />} />
             <Route path={ROUTES.ADMIN_CUSTOM_PRODUCT_CATEGORIES} element={<CustomProductCategoriesPage />} />
             <Route path={ROUTES.ADMIN_CUSTOM_FABRICS} element={<CustomFabricsPage />} />
-            <Route path="/admin/customizer" element={<CustomizerProducts />} />
-            <Route path="/admin/customizer/:productId" element={<Navigate to="/admin/customizer" replace />} />
             <Route path={ROUTES.ADMIN_CATEGORIES} element={<CategoriesPage />} />
             {/* <Route path={ROUTES.ADMIN_VARIANTS}   element={<VariantsPage />} /> */}
             <Route path={ROUTES.ADMIN_ORDERS}     element={<OrdersPage />} />
@@ -85,6 +84,12 @@ export default function AppRouter() {
   <Route path="/customize/:productId" element={<ProductCustomizer />} />
   <Route path="/cart" element={<CartPage />} />
 </Route>
+
+// Admin list: inside AdminLayout
+<Route path="/admin/customizer" element={<CustomizerProducts />} />
+
+// Admin editor: full screen, so put it OUTSIDE AdminLayout, inside your admin PrivateRoute
+<Route path="/admin/customizer/:productId" element={<CustomizerEditor />} />
 
         <Route path="*" element={<div className="p-8 text-center">404</div>} />
       </Routes>
