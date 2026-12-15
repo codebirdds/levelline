@@ -14,7 +14,6 @@ import { createRazorpayOrder, verifyRazorpayPayment } from "../../checkout/media
 import { ROUTES } from "../../../routes/routePaths";
 import { selectIsAuthed } from "../../auth/authSlice";
 import { getProduct, getPublished } from "../storage/productStorage.js";
-import { subscribe } from "../storage/storageCore.js";
 import { resolveImageSrc } from "../storage/assetStorage.js";
 import api from "../../../api/axiosInstance";
 import { formatCurrency } from "../../../utils/formatCurrency";
@@ -69,10 +68,8 @@ export default function ProductCustomizer() {
   const address = useSelector(selectSelectedAddress);
   const isAuthed = useSelector(selectIsAuthed);
   const [resumeCustomization] = useState(() => readCustomizationResume(productId));
-  const [localTemplateState, setLocalTemplateState] = useState(() => ({
-    product: getProduct(productId),
-    version: getPublished(productId),
-  }));
+  const product = useMemo(() => getProduct(productId), [productId]);
+  const version = useMemo(() => getPublished(productId), [productId]);
   const [categories, setCategories] = useState([]);
   const [fabrics, setFabrics] = useState([]);
   const [customDataLoaded, setCustomDataLoaded] = useState(false);
@@ -83,22 +80,6 @@ export default function ProductCustomizer() {
   const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [orderError, setOrderError] = useState("");
-
-  useEffect(() => {
-    const refreshLocalTemplate = () => setLocalTemplateState({
-      product: getProduct(productId),
-      version: getPublished(productId),
-    });
-    refreshLocalTemplate();
-    return subscribe(refreshLocalTemplate);
-  }, [productId]);
-
-  const product = localTemplateState.product?.id === productId
-    ? localTemplateState.product
-    : getProduct(productId);
-  const version = localTemplateState.product?.id === productId
-    ? localTemplateState.version
-    : (product ? getPublished(productId) : null);
 
   useEffect(() => { if (isAuthed) dispatch(fetchAddressesThunk()); }, [dispatch, isAuthed]);
 

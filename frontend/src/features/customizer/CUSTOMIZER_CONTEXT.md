@@ -1,6 +1,6 @@
 # Levelline customizer: agent context
 
-Last checked against the repository: **2026-12-03**. Treat source code as authoritative if this document and the code differ. Re-check the named files before changing behavior.
+Last checked against the repository: **2026-12-15**. Treat source code as authoritative if this document and the code differ. Re-check the named files before changing behavior.
 
 This file is a handoff guide for agents working on the customizer. It summarizes the frontend editor, customer flow, garment views, backend catalog and order integration, and important product decisions from the conversation.
 
@@ -9,20 +9,18 @@ This file is a handoff guide for agents working on the customizer. It summarizes
 - Do not run build, lint, or test commands. The user explicitly asked not to run them and has said they are out of quota. This includes the customizer engine test file.
 - Make a focused change. The suit customizer has many interacting views, node layers, option patches, and saved order snapshots; a small change can affect admin previews, customer previews, and order tracking.
 - Before editing seeded geometry or asset paths, inspect the actual template and its selected view/option. Do not “normalize” or replace geometry just to make it look consistent.
-- Never reset customizer demo data as a debugging shortcut. Reset deletes browser-local drafts, versions, assets, and demo cart data.
-- Current worktree already has changes in `admin/editor/PatchPanel.jsx` and `storage/seedData.js` when this document was written. Review the diff before touching or reverting either file; do not assume those changes are disposable.
+- Customizer templates now come directly from `storage/seedData.js`; do not add browser persistence for templates or editor changes.
 
 ## Architecture at a glance
 
 There are two separate data systems:
 
-1. **Customizer templates and editor assets are browser-local.** Product templates, drafts, published snapshots, and uploaded editor images live in `localStorage` under `levelline:*`. They are not synchronized through a backend customizer-template API.
+1. **Customizer templates are source-controlled.** `storage/productStorage.js` builds products and published snapshots from `storage/seedData.js`. Customer pages ignore old browser-saved templates. Edit the seed file and rebuild to update templates for all visitors. The browser-based template editor and save/publish route are disabled.
 2. **Custom garment categories, fabric catalog, and placed custom-fabric orders use the backend.** Customer order creation posts a full design snapshot to `/api/v1/order/fabric-order`; the server validates category/fabric membership and recalculates the price.
 
 ```mermaid
 flowchart LR
-  Admin[Admin template editor] --> Local[Browser localStorage: products, drafts, versions, assets]
-  Local --> Published[Published template snapshot]
+  Seed[storage/seedData.js] --> Published[Built-in published templates]
   Published --> Customer[Customer customizer]
   Catalog[Backend custom categories and fabrics] --> Customer
   Customer -->|POST fabric-order + design snapshot| Order[Backend Order.items JSON]
@@ -36,35 +34,26 @@ The local customizer cart is a separate demo path. `CartPage.jsx` explicitly say
 
 | Area | Route / files | Responsibility |
 |---|---|---|
-| Customer catalog | `/customize` — `customer/CustomizerShop.jsx` | Uses backend custom categories as the catalog source, excludes standalone waistcoat, and displays category + lowest linked fabric starting price. Supported category cards still route to the existing browser-local garment templates. |
+| Customer catalog | `/customize` — `customer/CustomizerShop.jsx` | Uses backend custom categories for the catalog and routes supported category cards to templates from `storage/seedData.js`. |
 | Customer editor | `/customize/:productId` — `customer/ProductCustomizer.jsx`, `components/ConfiguratorView.jsx` | Loads published template, backend fabrics/prices, renders options, captures final preview, address and payment, posts the order. |
 | Local demo cart | `/cart` — `customer/CartPage.jsx`, `storage/cartStorage.js` | Browser-local preview/cart only; not wired to checkout. |
-| Admin template list | `/admin/customizer` — `admin/CustomizerProducts.jsx` | Creates/opens/duplicates/deletes local templates. |
-| Admin template editor | `/admin/customizer/:productId` — `admin/editor/CustomizerEditor.jsx` | Edits local draft views, nodes, option patches, fabrics and rules; validates and publishes snapshots. |
+| Admin template list | `/admin/customizer` — `admin/CustomizerProducts.jsx` | Read-only list of seeded templates with storefront previews and instructions to edit `storage/seedData.js` and rebuild. |
 | Backend custom categories | `/admin/custom-product-categories` — `features/admin/customProducts/CustomProductCategoriesPage.jsx` | Reads categories and changes category base price. |
 | Backend fabric catalog | `/admin/custom-fabrics` — `features/admin/customFabrics/CustomFabricsPage.jsx` | Creates, edits, deletes fabrics and associates them with one or more backend categories. |
 | Customer orders | `/orders/track` — `features/trackOrder/TrackOrder.jsx`, `components/OrderCard.jsx` | Lists/tracks orders, shows saved custom design preview/details, supports cancel and pending Razorpay payment. |
 | Admin orders | `features/admin/orders/OrdersPage.jsx` | Admin order list and items modal; custom items use the same saved-preview renderer. |
 
-### Route protection caveat
+The `/admin/customizer` page is nested under `PrivateRoute allowedRoles={["admin"]}` and `AdminLayout`. Old `/admin/customizer/:productId` editor URLs redirect to the list.
 
-In `frontend/src/routes/AppRouter.jsx`, the standard admin pages are nested under `PrivateRoute allowedRoles={["admin"]}`. The `/admin/customizer` and `/admin/customizer/:productId` route declarations currently appear outside that wrapper, despite a JSX comment saying the editor should be inside an admin `PrivateRoute`. Verify and guard them if changing routes or preparing this flow for production.
-
-## Local template storage and publishing
+## Seed templates
 
 Key files:
 
-- `storage/storageCore.js`: `levelline:` namespace, JSON read/write, custom storage events, quota errors, schema version.
-- `storage/productStorage.js`: product/draft/version CRUD, publish/validation, seed initialization and reset.
-- `storage/assetStorage.js`: image upload, compression, local asset data URLs, `asset:` and `seed:` resolution.
+- `storage/productStorage.js`: read-only product/draft/version access built from `buildSeed()`; mutation calls direct developers to the seed file.
 - `storage/seedData.js`: local presets and the suit template/migrations.
 - `storage/seedAssets.js`: built-in data-URL seed imagery.
 
-The first call initializes demo data if the namespace is absent or schema version differs. A publish validates the draft and creates an immutable version like `ver_<productId>_<number>`; the product points to that version. Customer pages use `getPublished`, so an unpublished or missing local product is unavailable.
-
-`resetDemoData()` clears the entire `levelline:` namespace before reseeding. That removes drafts, versions, stored local images, and local cart state. Existing browser storage does not automatically receive fresh seed content just because `seedData.js` changed; `ensureSuitWaistcoatView()` is an explicit custom-suit migration applied when draft/version data is loaded.
-
-Local assets uploaded by the editor are compressed (up to 1400px, then WebP where supported, with a per-file storage cap) and saved in localStorage. That makes local storage/quota and browser identity part of the current admin-template behavior. It is not a shared backend media store.
+`buildSeed()` creates the built-in product metadata, drafts, and published versions. Existing `levelline:products`, `drafts`, `versions`, or asset entries in a browser are ignored. The separate demo cart remains browser-local and is not part of template loading. Seed helpers prepare the built-in templates when read.
 
 ## Template and node model
 
@@ -122,24 +111,9 @@ For texture issues, inspect the original image URL, alpha/mask image, `textureSp
 
 `fabricRender.js` composites garment alpha/shading with the uploaded texture, caches image/shading/result work, and limits output dimensions. `OptionThumb.jsx` disables fabric rendering in option thumbnails to reduce work. Performance regressions may come from recomputing those composites or too much synchronous canvas processing; investigate before adding broad UI changes.
 
-## Admin editor flow
+## Template changes
 
-Important files under `admin/editor/`:
-
-- `CustomizerEditor.jsx`: view selection, canvas preview, tabs, draft save, validation/publish, option-targeted layout patch dispatch.
-- `PatchPanel.jsx`: selected option name/price, per-node update type, replacement image, geometry, layer/visibility and lock controls; special button/pocket layouts.
-- `OptionsPanel.jsx`: group and option selection/editing.
-- `NodesPanel.jsx`, `PropertiesPanel.jsx`: base nodes/properties and layout.
-- `FabricsPanel.jsx`: local template fabrics.
-- `RulesPanel.jsx`: requires/excludes compatibility rules.
-- `editorUtils.js`: option/node/group mutations, option layout helpers.
-- `GarmentCanvas.jsx`: node rendering, selection, pointer drag/resize and editor handles.
-
-Option editing must be tested mentally against the resolver: selecting an option should show the saved option geometry in the canvas, and dragging/resizing should write back to that same option/count/lapel target. Base geometry editing and option override editing are different paths. A saved patch that changes state but does not change the resolved/rendered node is not a working edit.
-
-The editor runs `validateTemplate` before publishing. The validator checks IDs, geometry, image refs, option update types and semantic conflicts. Fix the actual data/ownership mismatch rather than weakening validation to hide an error.
-
-There is a `debugger` statement in the current `CustomizerEditor.jsx` publish handler. There are also unrelated debugger statements in checkout/API code; do not remove them as part of an unrelated customizer task.
+Edit the appropriate template or preset in `storage/seedData.js`, then build and deploy the frontend. `/admin/customizer` is intentionally read-only. The lower-level editor source files remain in the repository but are not routed in the app.
 
 ## Backend custom categories and fabric catalog
 
@@ -228,11 +202,11 @@ The order is therefore a **snapshot**, not a link that re-resolves the latest se
 
 ## Important implementation cautions and known gaps
 
-- Admin-edited customizer templates are not currently stored in the backend. They are browser-local. Do not describe admin publishing as a cross-user/server publish pipeline.
+- Customizer templates are read only from `storage/seedData.js`. The admin page does not edit or publish them; change the source file and rebuild.
 - Customer catalog and customer customizer both load backend category/fabric data. Keep category-name mapping and category ID association in sync.
 - The standalone customizer `CartPage` is a demo and its checkout is not connected; custom product ordering takes a separate direct path.
 - Local seed prices and backend category/fabric prices are different systems. For mapped customer products, backend category/fabric prices replace local product/fabric price inputs in the actual custom-order total.
-- `ensureSuitWaistcoatView()` is a migration function for local suit drafts/versions. Understand its merge/filter behavior before editing its node/group normalization.
+- `ensureSuitWaistcoatView()` prepares the built-in suit template. Understand its merge/filter behavior before editing its node/group normalization.
 - `buttonLayouts` belongs to an individual lapel option and button-count option. `pocketLayouts` belongs to an individual pocket option and lapel option. Keep those relationships independent.
 - The fabric field spelling `coller` is present across API/model/UI; do not silently “correct” one layer.
 - Order images are generated from a selected view. For the suit final step, preserve the final review node set so the customer/admin sees the same final design.
@@ -241,7 +215,7 @@ The order is therefore a **snapshot**, not a link that re-resolves the latest se
 ## Suggested files to inspect first for a future task
 
 1. Customer/view issue: `components/ConfiguratorView.jsx`, `components/GarmentCanvas.jsx`, `components/NodeImage.jsx`, then `storage/seedData.js`.
-2. Admin option edit/drag/lock issue: `admin/editor/CustomizerEditor.jsx`, `admin/editor/PatchPanel.jsx`, `admin/editor/editorUtils.js`, `engine/configurationResolver.js`, `engine/patchMerger.js`, `components/GarmentCanvas.jsx`.
+2. Legacy admin editor source (if the editor feature is restored): `admin/editor/CustomizerEditor.jsx`, `admin/editor/PatchPanel.jsx`, `admin/editor/editorUtils.js`, `engine/configurationResolver.js`, `engine/patchMerger.js`, `components/GarmentCanvas.jsx`.
 3. Texture issue: `engine/fabricRender.js`, `components/NodeImage.jsx`, `components/ConfiguratorView.jsx`, plus the exact node mask/texture space in `seedData.js`.
 4. Category/fabric admin issue: `features/admin/customProducts/CustomProductCategoriesPage.jsx`, `features/admin/customFabrics/CustomFabricsPage.jsx`, backend custom routes/controllers/services/models.
 5. Order/preview issue: `customer/ProductCustomizer.jsx`, `backend/src/routes/order_route.js`, `backend/src/services/order_service.js`, `components/CustomFabricOrderPreview.jsx`, `trackOrder/components/OrderCard.jsx`, admin `OrdersPage.jsx`.
