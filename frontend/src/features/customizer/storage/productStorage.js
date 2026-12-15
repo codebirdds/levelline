@@ -21,27 +21,44 @@ function init() {
 function ensureSeededDemoProducts() {
   const seeded = getBuiltSeed();
   const existingProducts = read("products", []);
-  const existingIds = new Set(existingProducts.map((product) => product.id));
-  const missingProducts = seeded.products.filter((product) => !existingIds.has(product.id));
-  if (!missingProducts.length) return;
-
   const existingDrafts = read("drafts", {});
   const existingVersions = read("versions", {});
-  const draftsToAdd = {};
-  const versionsToAdd = {};
+  const seededIds = new Set(seeded.products.map((product) => product.id));
+  const seededById = new Map(seeded.products.map((product) => [product.id, product]));
+  const existingById = new Map(existingProducts.map((product) => [product.id, product]));
 
-  for (const product of missingProducts) {
-    if (!Object.prototype.hasOwnProperty.call(existingDrafts, product.id)) {
-      draftsToAdd[product.id] = seeded.drafts[product.id];
-    }
-    if (!existingVersions[product.publishedVersionId]) {
-      versionsToAdd[product.publishedVersionId] = seeded.versions[product.publishedVersionId];
-    }
+  // seedData is canonical for built-in demo products. Refresh matching IDs so
+  // browsers with an older local seed receive the current published template.
+  const syncedProducts = existingProducts.map((product) => {
+    const seedProduct = seededById.get(product.id);
+    if (!seedProduct) return product;
+    return {
+      ...seedProduct,
+      createdAt: product.createdAt || seedProduct.createdAt,
+      updatedAt: product.updatedAt || seedProduct.updatedAt,
+    };
+  });
+  for (const product of seeded.products) {
+    if (!existingById.has(product.id)) syncedProducts.push(product);
   }
 
-  if (Object.keys(draftsToAdd).length) write("drafts", { ...existingDrafts, ...draftsToAdd });
-  if (Object.keys(versionsToAdd).length) write("versions", { ...existingVersions, ...versionsToAdd });
-  write("products", [...existingProducts, ...missingProducts]);
+  const syncedDrafts = { ...existingDrafts, ...seeded.drafts };
+  const syncedVersions = Object.fromEntries(
+    Object.entries(existingVersions).filter(([, version]) => !seededIds.has(version?.productId))
+  );
+  for (const product of seeded.products) {
+    const versionId = product.publishedVersionId;
+    const version = seeded.versions[versionId];
+    const previousVersion = existingVersions[versionId];
+    syncedVersions[versionId] = {
+      ...version,
+      publishedAt: previousVersion?.publishedAt || version.publishedAt,
+    };
+  }
+
+  if (stableStringify(existingProducts) !== stableStringify(syncedProducts)) write("products", syncedProducts);
+  if (stableStringify(existingDrafts) !== stableStringify(syncedDrafts)) write("drafts", syncedDrafts);
+  if (stableStringify(existingVersions) !== stableStringify(syncedVersions)) write("versions", syncedVersions);
 }
 function seed() {
   clearNamespace();

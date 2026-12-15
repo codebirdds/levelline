@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
+import { axiosConfig } from "../../../api/axiosConfig.js";
 import GarmentCanvas from "./GarmentCanvas.jsx";
 import EmbroideryPanel from "./EmbroideryPanel.jsx";
 import CustomizerCanvasLoader from "../customer/CustomizerCanvasLoader.jsx";
@@ -491,7 +492,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
     form.append("image", imageBlob, "suit-preview.png");
     form.append("previewType", garment);
     if (photoFile) form.append("userPhoto", photoFile, photoFile.name || "full-length-photo.png");
-    const baseUrl = (import.meta.env.VITE_API_URL || "http://localhost:3000/api").replace(/\/$/, "");
+    const baseUrl = axiosConfig.baseURL.replace(/\/$/, "");
     const token = localStorage.getItem("auth_token");
     const response = await fetch(`${baseUrl}/v1/customizer-preview/enhance`, {
       method: "POST",
