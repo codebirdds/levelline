@@ -1236,7 +1236,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
   };
 
   return (
-    <div className={`customizer-root customizer-scrollbar relative flex h-[calc(100dvh-var(--header-h,0px))] min-h-0 w-full max-w-[100vw] overflow-hidden bg-[#f4f3f1] text-[#242424] ${activeView === "final" ? "customizer-root--final" : ""} ${optionsOpen ? "customizer-root--options-open" : ""}`}>
+    <div className={`customizer-root customizer-scrollbar relative flex min-h-0 w-full max-w-[100vw] overflow-hidden bg-[#f4f3f1] text-[#242424] ${activeView === "final" ? "customizer-root--final" : ""} ${optionsOpen ? "customizer-root--options-open" : ""}`}>
       {optionsOpen && <>
         <button type="button" aria-label="Close options" onClick={() => setOptionsOpen(false)} className="mobile-options-backdrop absolute inset-0 z-30 bg-black/25 lg:hidden" />
         <aside className="mobile-options-panel absolute inset-y-0 left-0 z-40 flex w-[min(88vw,390px)] flex-col border-r border-[#e4e2df] bg-[#faf9f7] shadow-xl lg:relative lg:z-10 lg:w-[clamp(300px,24vw,460px)] lg:shadow-none">
@@ -1307,16 +1307,22 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
           <button type="button" onClick={() => setMobileDetailsOpen(true)} aria-label="Product details" className="rounded-sm p-2 text-[#555] hover:bg-[#eceae6] lg:hidden"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-8h.01" /></svg></button>
         </header>
         <main className={`customizer-main relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-0 sm:px-7 ${activeView === "final" ? `customizer-main--final ${finalTab === "photo" ? "customizer-main--final-photo pt-2 pb-2" : ""}` : "pt-2 pb-[84px] sm:pb-20 lg:pb-4"}`}>
-          {activeView === "paint" && <div className="paint-side-tabs absolute left-4 top-4 z-20 flex items-center gap-1 rounded-full border border-[#e3e0dc] bg-white/90 p-1 shadow-sm">{["front", "back"].map((side) => <button key={side} type="button" onClick={() => setPaintSide(side)} aria-pressed={paintSide === side} className={"rounded-full px-3 py-1.5 font-sans text-[10px] font-semibold uppercase " + (paintSide === side ? "bg-[#252525] text-white" : "text-[#77736e]")}>{side}</button>)}</div>}
+          {activeView === "paint" && <div className="paint-side-tabs absolute left-4 top-4 z-20 hidden items-center gap-1 rounded-full border border-[#e3e0dc] bg-white/90 p-1 shadow-sm lg:flex">{["front", "back"].map((side) => <button key={side} type="button" onClick={() => setPaintSide(side)} aria-pressed={paintSide === side} className={"rounded-full px-3 py-1.5 font-sans text-[10px] font-semibold uppercase " + (paintSide === side ? "bg-[#252525] text-white" : "text-[#77736e]")}>{side}</button>)}</div>}
           {activeView === "final" && <div className="final-preview-tabs absolute left-2 right-2 top-2 z-20 flex max-w-[calc(100%-1rem)] flex-col items-start gap-1 rounded-2xl border border-[#e3e0dc] bg-white/95 p-1 shadow-sm sm:left-4 sm:right-auto sm:top-3 2xl:flex-row 2xl:items-center">
             {finalPreview.hasWaistcoat && <div className="desktop-waistcoat-tabs flex items-center gap-1">{[["outfit", "Full outfit"], ["waistcoat", "Waistcoat"]].map(([garment, label]) => <button key={garment} type="button" onClick={() => setFinalGarment(garment)} aria-pressed={finalGarment === garment} className={`whitespace-nowrap rounded-full px-2.5 py-1.5 font-sans text-[10px] font-semibold ${finalGarment === garment ? "bg-[#252525] text-white" : "text-[#77736e]"}`}>{label}</button>)}</div>}
             {hasWaistcoatView && <div className="mobile-waistcoat-tabs hidden items-center gap-1 lg:hidden">{[["outfit", "Full outfit"], ["waistcoat", "Waistcoat"]].map(([garment, label]) => <button key={garment} type="button" onClick={() => setFinalGarment(garment)} aria-pressed={finalGarment === garment} className={`whitespace-nowrap rounded-full px-2.5 py-1.5 font-sans text-[10px] font-semibold ${finalGarment === garment ? "bg-[#252525] text-white" : "text-[#77736e]"}`}>{label}</button>)}</div>}
             <div className="ai-photo-tabs flex items-center gap-1">{[["studio", "AI model"], ["photo", "Your photo"]].map(([tab, label]) => <button key={tab} type="button" onClick={() => setFinalTab(tab)} aria-pressed={finalTab === tab} className={`whitespace-nowrap rounded-full px-2.5 py-1.5 font-sans text-[10px] font-semibold ${finalTab === tab ? "bg-[#252525] text-white" : "text-[#77736e]"}`}>{label}</button>)}</div>
           </div>}
           <div className="mobile-preview-controls lg:hidden" aria-label="Preview controls">
-          {views.length > 1 && <button type="button" aria-label="Previous view" onClick={() => setViewIndex((index) => (index - 1 + views.length) % views.length)}><svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m15 18-6-6 6-6" /></svg></button>}
-            {views.length > 1 && <span className="mobile-view-label">{activeView}{activeView === "paint" ? ` / ${paintSide}` : ""}</span>}
-          {views.length > 1 && <button type="button" aria-label="Next view" onClick={() => setViewIndex((index) => (index + 1) % views.length)}><svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m9 18 6-6-6-6" /></svg></button>}
+          {views.length > 1 && <button type="button" aria-label="Previous view" onClick={() => { setViewIndex((index) => (index - 1 + views.length) % views.length); setZoom(1); }}><svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m15 18-6-6 6-6" /></svg></button>}
+            {views.length > 1 && <span className="mobile-view-label">{activeView}</span>}
+          {views.length > 1 && <button type="button" aria-label="Next view" onClick={() => { setViewIndex((index) => (index + 1) % views.length); setZoom(1); }}><svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m9 18 6-6-6-6" /></svg></button>}
+            {activeView === "paint" && <>
+              <span className="mobile-control-divider" />
+              <div className="mobile-paint-side-toggle" role="group" aria-label="Paint side">
+                {["front", "back"].map((side) => <button key={side} type="button" onClick={() => { setPaintSide(side); setZoom(1); }} aria-pressed={paintSide === side}>{side}</button>)}
+              </div>
+            </>}
             <span className="mobile-control-divider" />
             <button type="button" onClick={() => setZoom((value) => Math.max(0.6, +(value - 0.2).toFixed(1)))} aria-label="Zoom out"><svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5M7.8 10.8h6" /></svg></button>
             <span className="mobile-view-label">{Math.round(zoom * 100)}%</span>
@@ -1335,7 +1341,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
             </div>}
           </div>}
           <div className="customizer-preview-stage relative flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden [container-type:size]">
-            <div className="relative max-h-full max-w-full shrink-0 transition-transform duration-200 ease-out" style={{ width: `min(100cqw, ${ratio * 100}cqh)`, height: `min(100cqh, ${(100 / ratio).toFixed(3)}cqw)`, aspectRatio: ratio, transform: "scale(" + zoom + ")", transformOrigin: "center center" }}>
+            <div className="mobile-preview-canvas relative max-h-full max-w-full shrink-0 transition-transform duration-200 ease-out" style={{ width: `min(100cqw, ${ratio * 100}cqh)`, height: `min(100cqh, ${(100 / ratio).toFixed(3)}cqw)`, aspectRatio: ratio, transform: "scale(" + zoom + ")", transformOrigin: "center center" }}>
               {activeView === "final" && selectedFinalEnhancement.key === selectedFinalEnhancementKey && selectedFinalEnhancement.status === "ready"
                 ? <img src={selectedFinalEnhancement.image} alt={finalGarment === "waistcoat" ? (finalTab === "photo" ? "AI waistcoat preview on your photo" : "AI waistcoat preview") : (finalTab === "photo" ? "AI suit preview on your photo" : "AI generated suit preview")} className="h-full w-full object-contain" />
                 : <GarmentCanvas canvas={previewCanvas} nodes={activeView === "final" && finalGarment === "waistcoat" ? waistcoatPreview.nodes : activeView === "final" ? finalPreview.outfitNodes : displayNodes} className="h-full w-full" onRenderPendingChange={handleRenderPendingChange} />}

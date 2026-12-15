@@ -84,7 +84,7 @@
   }
 
   .customizer-main--final .customizer-preview-stage {
-    padding: 118px 0 12px;
+    padding: 84px 0 8px;
   }
 
   .customizer-main:not(.customizer-main--final) {
@@ -282,6 +282,31 @@
     color: #555;
   }
 
+  .mobile-paint-side-toggle {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 1px;
+    padding: 2px;
+    border: 1px solid #e3e0dc;
+    border-radius: 999px;
+    background: #f7f6f4;
+  }
+
+  .mobile-preview-controls .mobile-paint-side-toggle button {
+    min-width: 34px;
+    min-height: 24px;
+    padding: 0 5px;
+    color: #77736e;
+    font: 600 7px/1 ui-sans-serif, system-ui, sans-serif;
+    text-transform: uppercase;
+  }
+
+  .mobile-preview-controls .mobile-paint-side-toggle button[aria-pressed="true"] {
+    background: #252525;
+    color: white;
+  }
+
   .customizer-root--final .mobile-preview-controls {
     position: absolute;
     inset: 60px 10px auto auto;
@@ -421,6 +446,13 @@
   .customizer-preview-stage {
     min-height: 0;
     touch-action: pan-y;
+  }
+
+  @supports not (height: 1cqh) {
+    .mobile-preview-canvas {
+      width: auto !important;
+      height: 100% !important;
+    }
   }
 
   .mobile-bottom-stack {
