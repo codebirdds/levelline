@@ -4,40 +4,44 @@ import { validateTemplate } from "../engine/configurationValidator.js";
 import { assetExists, assetMeta } from "./assetStorage.js";
 
 let ready = false;
+let cachedSeed = null;
+const getBuiltSeed = () => (cachedSeed ??= buildSeed());
+
 function init() {
   if (ready) return;
   ready = true;
   const meta = read("meta");
   if (meta?.schema === SCHEMA_VERSION && read("products")) {
-    ensureTrouserDemoProduct();
+    ensureSeededDemoProducts();
     return;
   }
   seed();
 }
 
-function ensureTrouserDemoProduct() {
-  const productId = "custom-trousers";
+function ensureSeededDemoProducts() {
+  const seeded = getBuiltSeed();
   const existingProducts = read("products", []);
-  if (existingProducts.some((product) => product.id === productId)) return;
+  const existingIds = new Set(existingProducts.map((product) => product.id));
+  const missingProducts = seeded.products.filter((product) => !existingIds.has(product.id));
+  if (!missingProducts.length) return;
 
-  const now = new Date().toISOString();
-  const versionId = `ver_${productId}_1`;
-  const template = PRESETS.trousers.build(productId, "charcoal");
-  const version = { id: versionId, productId, number: 1, publishedAt: now, template: clone(template) };
-  write("drafts", { ...read("drafts", {}), [productId]: template });
-  write("versions", { ...read("versions", {}), [versionId]: version });
-  write("products", [...existingProducts, {
-    id: productId,
-    name: "Customized Trousers",
-    description: "Custom trousers with front and back paint views.",
-    category: "Trousers",
-    basePrice: 8000,
-    status: "published",
-    publishedVersionId: versionId,
-    hasFlatView: false,
-    createdAt: now,
-    updatedAt: now,
-  }]);
+  const existingDrafts = read("drafts", {});
+  const existingVersions = read("versions", {});
+  const draftsToAdd = {};
+  const versionsToAdd = {};
+
+  for (const product of missingProducts) {
+    if (!Object.prototype.hasOwnProperty.call(existingDrafts, product.id)) {
+      draftsToAdd[product.id] = seeded.drafts[product.id];
+    }
+    if (!existingVersions[product.publishedVersionId]) {
+      versionsToAdd[product.publishedVersionId] = seeded.versions[product.publishedVersionId];
+    }
+  }
+
+  if (Object.keys(draftsToAdd).length) write("drafts", { ...existingDrafts, ...draftsToAdd });
+  if (Object.keys(versionsToAdd).length) write("versions", { ...existingVersions, ...versionsToAdd });
+  write("products", [...existingProducts, ...missingProducts]);
 }
 function seed() {
   clearNamespace();
