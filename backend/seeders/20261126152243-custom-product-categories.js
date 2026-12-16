@@ -2,8 +2,8 @@
 'use strict';
 
 module.exports = {
-  async up(queryInterface) {
-    await queryInterface.bulkInsert('custom_product_categories', [
+  async up(queryInterface, Sequelize) {
+    const categories = [
       {
         name: 'Customized Waist Coat',
         description: 'Customized waist coat tailored to individual preferences.',
@@ -32,7 +32,21 @@ module.exports = {
         createdAt: new Date(),
         updatedAt: new Date()
       }
-    ]);
+    ];
+
+    const existingCategories = await queryInterface.sequelize.query(
+      'SELECT `name` FROM `custom_product_categories` WHERE `name` IN (:names)',
+      {
+        replacements: { names: categories.map(({ name }) => name) },
+        type: Sequelize.QueryTypes.SELECT
+      }
+    );
+    const existingNames = new Set(existingCategories.map(({ name }) => name));
+    const missingCategories = categories.filter(({ name }) => !existingNames.has(name));
+
+    if (missingCategories.length > 0) {
+      await queryInterface.bulkInsert('custom_product_categories', missingCategories);
+    }
   },
 
   async down(queryInterface, Sequelize) {
