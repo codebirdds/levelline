@@ -96,7 +96,7 @@ The editor computes patches relative to a base node. `configurationResolver.js` 
 - `product`, `front`, `back` are the normal views.
 - `paint` appears when the local product has `hasFlatView` (the seeded suit does).
 - `waistcoat` appears when the template has waistcoat nodes.
-- The seeded custom suit has a final-review view after waistcoat. It lays out the front suit and, if selected, the waistcoat beside it. This final view is used for the order preview.
+- The seeded custom suit has a final-review view after waistcoat. It lays out the front suit and, if selected, the waistcoat beside it. Standalone shirts and trousers also expose the final AI try-on before order; their AI prompt pairs the selected garment with plain supporting clothing and prevents garment clipping.
 
 Nodes render only when their `view` matches. In Paint, nodes are additionally filtered by `paintSide`, so Front and Back display their own model base and corresponding paint overlay. Do not combine both sides into one paint scene.
 
@@ -176,7 +176,7 @@ The frontend maps only local IDs `custom-suit` → `Customized Suit` and `real-f
 2. It loads categories and up to 100 backend fabrics via `api.get("v1/custom-product/...")`.
 3. It resolves the backend category by the local product-to-name map and filters fabrics by `category_id`.
 4. Backend fabric options replace local demo fabric choices for mapped products. The exact backend `fabric.image` is assigned as the texture; current code comments explicitly say not to sample, crop, recolor, or re-encode it.
-5. For a custom suit, the user can proceed through Product → Front → Back → Paint (Front/Back) → Waistcoat → Final Review. The final review shows the front suit and selected waistcoat side by side.
+5. For a custom suit, the user can proceed through Product → Front → Back → Paint (Front/Back) → Waistcoat → Final Review. The final review shows the front suit and selected waistcoat side by side. Standalone shirts and trousers can proceed to their own AI review before placing an order.
 6. If unauthenticated, CTA redirects to login. Placing an order requires an address, a selected backend fabric, a payment method (COD or Razorpay), and explicit design/address confirmation.
 7. Customizer submits directly to `POST /api/v1/order/fabric-order`; it does not add to `CartPage`.
 
@@ -203,7 +203,7 @@ Frontend sends exactly one `items[0]` item with `custom_fabric: true`, product/c
 
 The real snapshot has the full visible resolved nodes. Image/texture refs are resolved and converted for rendering; preview texture refs are tokenized into `preview_textures` so they can be restored by the order preview renderer.
 
-Frontend display may include local option/fabric `priceDelta` and embroidery in `ConfiguratorView`. **The custom-fabric order submit currently calculates only backend category price + selected backend fabric price** (quantity 1). Backend recalculates this as `category.price + fabric.price`, checks that the fabric belongs to the chosen category, and ignores client-provided unit/total amounts. Do not assume local option deltas are charged in custom-fabric orders unless this logic is deliberately extended on both client and server.
+Frontend display may include local option/fabric `priceDelta` and embroidery in `ConfiguratorView`. Custom-fabric orders are recalculated by the backend from the category price + selected fabric price, with the waistcoat add-on applied only to eligible suit/waistcoat orders and the trouser add-on applied only to the `Customized Trousers` category. The backend checks that the fabric belongs to the chosen category and ignores client-provided unit/total amounts. Other local option deltas and embroidery are not included in custom-fabric order totals.
 
 COD success navigates to Track Order. Razorpay creates payment for the already-created internal order, verifies the result, and then navigates to Track Order. Failure after the order was created also navigates to Track Order so the user can see the pending order/payment.
 
@@ -235,7 +235,7 @@ The order is therefore a **snapshot**, not a link that re-resolves the latest se
 - `ensureSuitWaistcoatView()` is a migration function for local suit drafts/versions. Understand its merge/filter behavior before editing its node/group normalization.
 - `buttonLayouts` belongs to an individual lapel option and button-count option. `pocketLayouts` belongs to an individual pocket option and lapel option. Keep those relationships independent.
 - The fabric field spelling `coller` is present across API/model/UI; do not silently “correct” one layer.
-- Order images are generated from a selected view. For the suit final step, preserve the final review node set so the customer/admin sees the same final design.
+- Order images are generated from a selected view. Preserve the final review node set for suits and the standalone shirt/trouser front layers so the customer/admin sees the selected design.
 - Current seed/template correctness should be judged in each view and relevant option combination. Do not alter existing geometry as collateral cleanup.
 
 ## Suggested files to inspect first for a future task

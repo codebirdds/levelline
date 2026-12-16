@@ -1,6 +1,6 @@
 export default function CustomizerCanvasLoader({ label = "Preparing your design" }) {
   return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center overflow-hidden bg-[#f4f2ee]/84 px-4 backdrop-blur-[20px]" role="status" aria-live="polite" aria-label={label}>
+    <div className="absolute inset-0 z-30 flex items-center justify-center overflow-hidden bg-[#f4f2ee] px-4" role="status" aria-live="polite" aria-label={label}>
       <div className="relative flex w-[min(290px,90%)] flex-col items-center overflow-hidden rounded-2xl border border-white/90 bg-[linear-gradient(145deg,rgba(255,255,255,.97),rgba(250,248,244,.94))] px-7 pb-7 pt-6 shadow-[0_18px_60px_rgba(47,39,26,.14)]">
         <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#d7b46c]/80 to-transparent" />
         <div className="absolute -right-10 -top-12 size-28 rounded-full bg-[#f0b66a]/10 blur-2xl" />

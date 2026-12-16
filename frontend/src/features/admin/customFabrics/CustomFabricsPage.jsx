@@ -3,7 +3,7 @@ import api from "../../../api/axiosInstance";
 import Modal from "../../../components/common/Modal";
 import { formatCurrency } from "../../../utils/formatCurrency";
 
-const EMPTY_FORM = { name: "", price: "", waistcoatPrice: "", categoryIds: [], isCollar: false, image: null };
+const EMPTY_FORM = { name: "", price: "", waistcoatPrice: "", trouserPrice: "", categoryIds: [], isCollar: false, image: null };
 
 export default function CustomFabricsPage() {
   const [fabrics, setFabrics] = useState([]);
@@ -50,6 +50,7 @@ export default function CustomFabricsPage() {
       name: fabric.name || "",
       price: String(fabric.price ?? ""),
       waistcoatPrice: fabric.waistcoat_price == null ? "" : String(fabric.waistcoat_price),
+      trouserPrice: fabric.trouser_price == null ? "" : String(fabric.trouser_price),
       categoryIds: (fabric.category_id || []).map(String),
       isCollar: !!fabric.is_available_for_coller,
       image: null,
@@ -80,6 +81,7 @@ export default function CustomFabricsPage() {
     payload.append("name", form.name.trim());
     payload.append("price", form.price);
     payload.append("waistcoat_price", waistcoatCategorySelected ? form.waistcoatPrice : "");
+    payload.append("trouser_price", trouserCategorySelected ? form.trouserPrice : "");
     payload.append("category_id", JSON.stringify(form.categoryIds.map(Number)));
     payload.append("is_available_for_coller", String(form.isCollar));
     if (form.image) payload.append("image", form.image);
@@ -130,6 +132,10 @@ export default function CustomFabricsPage() {
     .filter((item) => ["Customized Suit", "Customized Waist Coat"].includes(item.name))
     .map((item) => String(item.id));
   const waistcoatCategorySelected = form.categoryIds.some((id) => waistcoatCategoryIds.includes(id));
+  const trouserCategoryIds = categories
+    .filter((item) => item.name === "Customized Trousers")
+    .map((item) => String(item.id));
+  const trouserCategorySelected = form.categoryIds.some((id) => trouserCategoryIds.includes(id));
 
   return (
     <section className="space-y-5">
@@ -147,7 +153,7 @@ export default function CustomFabricsPage() {
         {loading ? <p className="p-8 text-center text-sm text-muted">Loading fabrics…</p> : (
           <table className="w-full min-w-[900px] text-left text-sm">
             <thead className="border-b border-border bg-bg text-xs uppercase text-muted">
-              <tr><th className="px-4 py-3">Image</th><th className="px-4 py-3">Fabric</th><th className="px-4 py-3">Categories</th><th className="px-4 py-3">Price</th><th className="px-4 py-3">Waistcoat add-on</th><th className="px-4 py-3">Collar</th><th className="px-4 py-3">Actions</th></tr>
+              <tr><th className="px-4 py-3">Image</th><th className="px-4 py-3">Fabric</th><th className="px-4 py-3">Categories</th><th className="px-4 py-3">Price</th><th className="px-4 py-3">Waistcoat add-on</th><th className="px-4 py-3">Trouser add-on</th><th className="px-4 py-3">Collar</th><th className="px-4 py-3">Actions</th></tr>
             </thead>
             <tbody className="divide-y divide-border">
               {fabrics.map((fabric) => (
@@ -157,11 +163,12 @@ export default function CustomFabricsPage() {
                   <td className="px-4 py-3 text-muted">{(fabric.categories || []).map((item) => item.name).join(", ") || "—"}</td>
                   <td className="px-4 py-3 text-ink">{formatCurrency(fabric.price)}</td>
                   <td className="px-4 py-3 text-ink">{fabric.waistcoat_price == null ? "—" : formatCurrency(fabric.waistcoat_price)}</td>
+                  <td className="px-4 py-3 text-ink">{fabric.trouser_price == null ? "—" : formatCurrency(fabric.trouser_price)}</td>
                   <td className="px-4 py-3 text-muted">{fabric.is_available_for_coller ? "Yes" : "No"}</td>
                   <td className="px-4 py-3"><div className="flex gap-2"><button type="button" onClick={() => openEdit(fabric)} className="rounded border border-border px-3 py-1.5 hover:bg-hover">Edit</button><button type="button" onClick={() => remove(fabric)} className="rounded border border-red-200 px-3 py-1.5 text-red-700 hover:bg-red-50">Delete</button></div></td>
                 </tr>
               ))}
-              {!fabrics.length && <tr><td colSpan="7" className="px-4 py-8 text-center text-muted">No custom fabrics yet.</td></tr>}
+              {!fabrics.length && <tr><td colSpan="8" className="px-4 py-8 text-center text-muted">No custom fabrics yet.</td></tr>}
             </tbody>
           </table>
         )}
@@ -178,6 +185,7 @@ export default function CustomFabricsPage() {
           <label className="block"><span className="mb-1 block text-xs font-medium text-muted">Fabric name</span><input required maxLength={150} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} className="w-full rounded-md border border-border px-3 py-2 text-sm outline-none focus:border-brand" /></label>
           <label className="block"><span className="mb-1 block text-xs font-medium text-muted">Price</span><input required type="number" min="0" step="0.01" value={form.price} onChange={(event) => setForm((current) => ({ ...current, price: event.target.value }))} className="w-full rounded-md border border-border px-3 py-2 text-sm outline-none focus:border-brand" /></label>
           {waistcoatCategorySelected && <label className="block"><span className="mb-1 block text-xs font-medium text-muted">Waistcoat add-on price</span><input type="number" min="0" step="0.01" value={form.waistcoatPrice} onChange={(event) => setForm((current) => ({ ...current, waistcoatPrice: event.target.value }))} className="w-full rounded-md border border-border px-3 py-2 text-sm outline-none focus:border-brand" /></label>}
+          {trouserCategorySelected && <label className="block"><span className="mb-1 block text-xs font-medium text-muted">Trouser add-on price</span><input type="number" min="0" step="0.01" value={form.trouserPrice} onChange={(event) => setForm((current) => ({ ...current, trouserPrice: event.target.value }))} className="w-full rounded-md border border-border px-3 py-2 text-sm outline-none focus:border-brand" /></label>}
           <fieldset className="space-y-2"><legend className="mb-1 text-xs font-medium text-muted">Categories (select one or more)</legend>{categories.map((item) => <label key={item.id} className="flex items-center gap-2 text-sm text-ink"><input type="checkbox" checked={form.categoryIds.includes(String(item.id))} onChange={() => toggleCategory(item.id)} />{item.name}</label>)}{!categories.length && <p className="text-xs text-red-700">Create a custom category before adding fabrics.</p>}</fieldset>
           <label className="flex items-center gap-2 text-sm text-ink"><input type="checkbox" checked={form.isCollar} onChange={(event) => setForm((current) => ({ ...current, isCollar: event.target.checked }))} />Available for collar</label>
           <label className="block"><span className="mb-1 block text-xs font-medium text-muted">Fabric image {editing ? "(choose a new image to replace the current one)" : "(required)"}</span><input type="file" accept="image/png,image/jpeg,image/webp" required={!editing} onChange={(event) => { const file = event.target.files?.[0] || null; setForm((current) => ({ ...current, image: file })); if (file) setImagePreview(URL.createObjectURL(file)); }} className="w-full text-sm file:mr-3 file:rounded file:border-0 file:bg-brand file:px-3 file:py-1 file:text-xs file:font-semibold file:text-white" />{imagePreview && <img src={imagePreview} alt="Fabric preview" className="mt-3 h-32 w-32 rounded border border-border object-cover" />}</label>

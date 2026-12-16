@@ -383,7 +383,10 @@ class OrderService {
                 const waistcoatPrice = isStandaloneWaistcoat || hasSuitWaistcoat
                     ? (Number(fabric.waistcoat_price) || 0)
                     : 0;
-                const unitPrice = Number(category.price) + Number(fabric.price) + waistcoatPrice;
+                const trouserPrice = category.name === 'Customized Trousers'
+                    ? (Number(fabric.trouser_price) || 0)
+                    : 0;
+                const unitPrice = Number(category.price) + Number(fabric.price) + waistcoatPrice + trouserPrice;
                 const subtotal = Number((unitPrice * quantity).toFixed(2));
                 totalAmount += subtotal;
                 orderItems.push({
@@ -398,6 +401,8 @@ class OrderService {
                     fabric_price: Number(fabric.price),
                     waistcoat_price: waistcoatPrice,
                     waistcoat_addon_total: waistcoatPrice,
+                    trouser_price: trouserPrice,
+                    trouser_addon_total: trouserPrice,
                     quantity,
                     unit_price: unitPrice,
                     subtotal,

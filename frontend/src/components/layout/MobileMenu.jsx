@@ -23,9 +23,10 @@ const ANIM_CSS = `
 }
 `;
 
-export default function MobileMenu({ open, onClose }) {
+export default function MobileMenu({ open, onClose, side = "left" }) {
   const user = useSelector(selectUser);
   const [bookingOpen, setBookingOpen] = useState(false);
+  const isRightSide = side === "right";
 
   // mount/unmount orchestration so exit animation plays
   const [mounted, setMounted] = useState(open);
@@ -98,25 +99,25 @@ export default function MobileMenu({ open, onClose }) {
           }}
         />
 
-        {/* Panel  LEFT side drawer with Glassmorphism effect */}
+        {/* Side drawer with the shared site navigation */}
         <aside
-          className="mm-panel absolute left-0 top-0 flex h-full w-[75%] max-w-sm flex-col bg-black/40 p-6 text-white shadow-2xl backdrop-blur-xl border-r border-white/10"
+          className={`mm-panel absolute ${isRightSide ? "right-0 border-l" : "left-0 border-r"} top-0 flex h-full w-[75%] max-w-sm flex-col border-white/10 bg-black/40 p-6 text-white shadow-2xl backdrop-blur-xl`}
           style={{
             transitionProperty: "transform",
             transitionDuration: `${visible ? ENTER_MS : EXIT_MS}ms`,
             transitionTimingFunction: visible
               ? "cubic-bezier(0.22, 1, 0.36, 1)"
               : "cubic-bezier(0.4, 0, 1, 1)",
-            transform: visible ? "translate3d(0,0,0)" : "translate3d(-100%,0,0)", // Slide from LEFT
+            transform: visible ? "translate3d(0,0,0)" : `translate3d(${isRightSide ? "100%" : "-100%"},0,0)`,
             willChange: "transform",
             backfaceVisibility: "hidden",
           }}
         >
-          {/* Close button (Top Left) */}
+          {/* Close button */}
           <button
             onClick={onClose}
             aria-label="Close menu"
-            className="mm-item absolute left-6 top-6 z-10 p-2 text-gray-300 transition-colors hover:text-white"
+            className={`mm-item absolute ${isRightSide ? "right-6" : "left-6"} top-6 z-10 p-2 text-gray-300 transition-colors hover:text-white`}
             style={{ animationDelay: "120ms" }}
           >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round">
@@ -124,7 +125,7 @@ export default function MobileMenu({ open, onClose }) {
             </svg>
           </button>
 
-          {/* Nav items  Right aligned INSIDE the left drawer */}
+          {/* Nav items aligned to the drawer edge */}
           <nav className="flex h-full flex-col items-end justify-center gap-7 text-right">
             {navItems.map((l, i) =>
               l.external ? (

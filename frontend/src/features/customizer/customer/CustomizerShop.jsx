@@ -93,7 +93,8 @@ export default function CustomizerShop() {
               ? fabrics.filter((fabric) => belongsToCategory(fabric, backendCategory.id))
               : [];
             const startingFabricPrice = categoryFabrics.length
-              ? Math.min(...categoryFabrics.map((fabric) => Number(fabric.price) || 0))
+              ? Math.min(...categoryFabrics.map((fabric) => (Number(fabric.price) || 0)
+                + (backendCategory.name === "Customized Trousers" ? Number(fabric.trouser_price) || 0 : 0)))
               : 0;
             const price = backendCategory
               ? Number(backendCategory.price) + startingFabricPrice

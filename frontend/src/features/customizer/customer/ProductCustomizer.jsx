@@ -54,6 +54,7 @@ const backendFabricOption = (fabric) => ({
   texture: fabric.texture,
   tile: Number(fabric.tile) || 0.14, // ek swatch = canvas width ka 14%
   waistcoatPrice: fabric.waistcoat_price == null ? 0 : Number(fabric.waistcoat_price) || 0,
+  trouserPrice: fabric.trouser_price == null ? 0 : Number(fabric.trouser_price) || 0,
   mirror: true,                      // seamless repeat
   blend: "multiply",
   color: null,                       // IMPORTANT: color null hi rakho
@@ -173,7 +174,8 @@ export default function ProductCustomizer() {
   const pendingHasWaistcoat = pendingStandaloneWaistcoat || (productId === "custom-suit"
     && ["single-breasted", "double-breasted"].includes(pendingCustomization?.selections?.["waistcoat-style"]));
   const pendingWaistcoatPrice = pendingHasWaistcoat ? Number(pendingFabric?.waistcoat_price) || 0 : 0;
-  const pendingOrderTotal = (Number(category?.price) || 0) + (Number(pendingFabric?.price) || 0) + pendingWaistcoatPrice;
+  const pendingTrouserPrice = category?.name === "Customized Trousers" ? Number(pendingFabric?.trouser_price) || 0 : 0;
+  const pendingOrderTotal = (Number(category?.price) || 0) + (Number(pendingFabric?.price) || 0) + pendingWaistcoatPrice + pendingTrouserPrice;
 
   const placeCustomOrder = async () => {
     if (!pendingCustomization || !address?.id || !confirmed || submitting || !category) return;
@@ -190,7 +192,8 @@ export default function ProductCustomizer() {
     const hasSuitWaistcoat = productId === "custom-suit"
       && ["single-breasted", "double-breasted"].includes(customization.selections?.["waistcoat-style"]);
     const waistcoatPrice = isStandaloneWaistcoat || hasSuitWaistcoat ? Number(fabric.waistcoat_price) || 0 : 0;
-    const totalAmount = Number((categoryPrice + fabricPrice + waistcoatPrice).toFixed(2));
+    const trouserPrice = category.name === "Customized Trousers" ? Number(fabric.trouser_price) || 0 : 0;
+    const totalAmount = Number((categoryPrice + fabricPrice + waistcoatPrice + trouserPrice).toFixed(2));
     const toBackendFabricId = (id) => selectedBackendFabric(id)?.id ?? null;
     const selectedFabrics = {
       main: fabric.id,
@@ -250,6 +253,8 @@ export default function ProductCustomizer() {
       fabric_price: fabricPrice,
       waistcoat_price: waistcoatPrice,
       waistcoat_addon_total: waistcoatPrice,
+      trouser_price: trouserPrice,
+      trouser_addon_total: trouserPrice,
       unit_price: totalAmount,
       subtotal: totalAmount,
       quantity: 1,
@@ -408,7 +413,7 @@ export default function ProductCustomizer() {
             </div>
           </div>
           <div className="flex items-center justify-between border-t border-border pt-3 font-sans text-sm">
-            <span>{pendingWaistcoatPrice ? "Category + fabric + waistcoat" : "Category + selected fabric"}</span>
+            <span>{pendingWaistcoatPrice ? "Category + fabric + waistcoat" : pendingTrouserPrice ? "Category + fabric + trouser" : "Category + selected fabric"}</span>
             <strong>{formatCurrency(pendingOrderTotal)}</strong>
           </div>
           <label className="flex cursor-pointer items-start gap-2 text-xs text-[#414141]">

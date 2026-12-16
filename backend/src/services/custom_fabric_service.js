@@ -37,7 +37,7 @@ class CustomFabricService {
 
     // VALIDATE FABRIC DATA
     validateFabricData(data) {
-        const { name, price, waistcoat_price } = data;
+        const { name, price, waistcoat_price, trouser_price } = data;
 
         if (name !== undefined && (
             typeof name !== 'string' || !name.trim()
@@ -59,9 +59,22 @@ class CustomFabricService {
                 throw new Error('Waistcoat price must be a valid non-negative number');
             }
         }
+
+        if (trouser_price !== undefined && trouser_price !== null && trouser_price !== '') {
+            const parsedPrice = Number(trouser_price);
+            if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+                throw new Error('Trouser price must be a valid non-negative number');
+            }
+        }
     }
 
     normalizeWaistcoatPrice(value) {
+        if (value === undefined) return undefined;
+        if (value === null || value === '') return null;
+        return Number(value);
+    }
+
+    normalizeTrouserPrice(value) {
         if (value === undefined) return undefined;
         if (value === null || value === '') return null;
         return Number(value);
@@ -73,6 +86,12 @@ class CustomFabricService {
         }
     }
 
+    validateTrouserCategoryPrice(price, categories) {
+        if (price != null && !categories.some((category) => category.name === 'Customized Trousers')) {
+            throw new Error('Trouser price can only be set for fabrics linked to a trousers category');
+        }
+    }
+
     // CREATE CUSTOM FABRIC
     async create(data, userId) {
         const {
@@ -80,6 +99,7 @@ class CustomFabricService {
             image,
             price,
             waistcoat_price,
+            trouser_price,
             category_id,
             is_available_for_coller
         } = data;
@@ -101,12 +121,15 @@ class CustomFabricService {
         const categories = await this.validateCategories(category_id);
         const waistcoatPrice = this.normalizeWaistcoatPrice(waistcoat_price);
         this.validateWaistcoatCategoryPrice(waistcoatPrice, categories);
+        const trouserPrice = this.normalizeTrouserPrice(trouser_price);
+        this.validateTrouserCategoryPrice(trouserPrice, categories);
 
         return await CustomFabric.create({
             name: name.trim(),
             image: image || null,
             price,
             waistcoat_price: waistcoatPrice ?? null,
+            trouser_price: trouserPrice ?? null,
             category_id: categories.map(category => category.id),
             is_available_for_coller: is_available_for_coller ?? false
         });
@@ -232,6 +255,7 @@ class CustomFabricService {
             image,
             price,
             waistcoat_price,
+            trouser_price,
             category_id,
             is_available_for_coller
         } = data;
@@ -256,11 +280,20 @@ class CustomFabricService {
                 : undefined;
         this.validateWaistcoatCategoryPrice(nextWaistcoatPrice, effectiveCategories);
 
+        const normalizedTrouserPrice = this.normalizeTrouserPrice(trouser_price);
+        const nextTrouserPrice = normalizedTrouserPrice !== undefined
+            ? normalizedTrouserPrice
+            : categoryIds !== undefined && !effectiveCategories.some((category) => category.name === 'Customized Trousers')
+                ? null
+                : undefined;
+        this.validateTrouserCategoryPrice(nextTrouserPrice, effectiveCategories);
+
         await fabric.update({
             ...(name !== undefined && { name: name.trim() }),
             ...(image !== undefined && { image }),
             ...(price !== undefined && { price }),
             ...(nextWaistcoatPrice !== undefined && { waistcoat_price: nextWaistcoatPrice }),
+            ...(nextTrouserPrice !== undefined && { trouser_price: nextTrouserPrice }),
             ...(categoryIds !== undefined && { category_id: categoryIds }),
             ...(is_available_for_coller !== undefined && {
                 is_available_for_coller

@@ -23,6 +23,9 @@ export function buildCartItem(product, version, selections, fabricId, embroidery
   const buttonCount = buttonOption.includes("6") ? 6 : buttonOption.includes("4") ? 4 : buttonOption.includes("2") ? 2 : 1;
   const emb = embroidery && embroidery.text ? embroidery : null;
   const embPrice = emb ? (Number(t.embroidery?.price) || 0) : 0;
+  const trouserPrice = (product.id === "custom-trousers" || t.productId === "custom-trousers")
+    ? (Number(r.fabric?.trouserPrice) || 0)
+    : 0;
   const embSig = emb ? `|emb:${emb.text}:${emb.fontId || ""}:${emb.threadColorId || ""}` : "";
   return {
     productId: product.id,
@@ -35,6 +38,7 @@ export function buildCartItem(product, version, selections, fabricId, embroidery
     embroidery: emb,
     summary: [
       ...(r.fabric ? [{ group: "Fabric", option: r.fabric.name }] : []),
+      ...(trouserPrice ? [{ group: "Trouser fabric add-on", option: `₹${trouserPrice.toLocaleString("en-IN", { maximumFractionDigits: 2 })}` }] : []),
       ...t.groups
         .filter((g) => !g.dependsOn || Object.values(sel).includes(g.dependsOn))
         .map((g) => ({ group: g.name, option: getGroup(t, g.id).options.find((o) => o.id === sel[g.id])?.name ?? "" })),
@@ -49,7 +53,7 @@ export function buildCartItem(product, version, selections, fabricId, embroidery
     paintSide,
     buttonColor,
     canvas: t.canvas,
-    price: product.basePrice + r.priceDelta + embPrice,
+    price: product.basePrice + r.priceDelta + embPrice + trouserPrice,
     quantity: 1,
     signature: `${product.id}|${version.id}|${fid}|collar:${collarFabricId ?? "shirt"}|layers:${stableStringify(resolvedNodeFabricIds)}|${stableStringify(sel)}|buttons:${buttonColor}${embSig}`,
   };
