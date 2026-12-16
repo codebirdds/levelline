@@ -28,12 +28,12 @@ function PanelImage({ src, fallbackSrc, alt = "", className = "", imageClassName
   const hasFailed = failedSource === activeSrc;
 
   return (
-    <span className={`relative inline-grid shrink-0 place-items-center ${className}`} aria-hidden={alt ? undefined : "true"}>
+    <span className={`relative grid min-w-0 shrink-0 place-items-center overflow-hidden ${className}`} aria-hidden={alt ? undefined : "true"}>
       {!isLoaded && !hasFailed && <span className="pointer-events-none absolute inset-0 z-[1] grid place-items-center" aria-hidden="true"><span className="size-3 animate-spin rounded-full border-2 border-[#dedbd6] border-t-[#f58216]" /></span>}
       {activeSrc && !hasFailed && <img
         src={activeSrc}
         alt={alt}
-        className={`h-full w-full object-contain ${imageClassName}`}
+        className={`h-full w-full max-h-full max-w-full object-contain ${imageClassName}`}
         style={isLoaded ? undefined : { opacity: 0 }}
         onLoad={() => setLoadedSource(activeSrc)}
         onError={() => {
@@ -93,6 +93,7 @@ const COLLAR_CUSTOMIZER_FALLBACKS = {
   "buttondown-collar": "/customizer/buttondown-collar.png",
   "shallow-collar": "/customizer/shallow-collar.png",
 };
+const OPTION_PANEL_IMAGE_CLASS = "mx-auto h-[48px] w-[72px] max-w-full";
 const SUIT_PANTS_FABRIC_NODES = ["product-pant", "pants-front", "pants-back", "pants-waistcoat", "paint-model-front", "paint-model-back"];
 const SUIT_WAISTCOAT_FABRIC_NODES = ["waistcoat-single", "waistcoat-double"];
 const SUIT_INSIDE_FABRIC_NODES = ["coat-product-middle", "coat-product-bottom"];
@@ -145,21 +146,21 @@ function OptionIllustration({ group, option }) {
   const id = `${group.id} ${option.id} ${option.name}`.toLowerCase();
   if (group.id === "paint-style") {
     const image = TROUSER_STYLE_PANEL_IMAGES[option.id];
-    return image ? <PanelImage src={image} className="h-[64px] w-full" /> : null;
+    return image ? <PanelImage src={image} className={OPTION_PANEL_IMAGE_CLASS} /> : null;
   }
   if (group.id === "collar-style") {
     const image = COLLAR_PANEL_IMAGES[option.id];
-    return image ? <PanelImage src={image} fallbackSrc={COLLAR_CUSTOMIZER_FALLBACKS[option.id]} className="h-[64px] w-full" /> : null;
+    return image ? <PanelImage src={image} fallbackSrc={COLLAR_CUSTOMIZER_FALLBACKS[option.id]} className={OPTION_PANEL_IMAGE_CLASS} /> : null;
   }
   if (group.id === "back-coat-style") {
     const image = BACK_STYLE_PANEL_IMAGES[option.id];
-    return image ? <PanelImage src={image} className="h-[64px] w-full" /> : null;
+    return image ? <PanelImage src={image} className={OPTION_PANEL_IMAGE_CLASS} /> : null;
   }
   if (group.id === "waistcoat-style") {
     const image = WAISTCOAT_PANEL_IMAGES[option.id];
     if (!image) return null;
     return (
-      <span className="relative mx-auto block h-[64px] w-full">
+      <span className="relative mx-auto block h-[48px] w-[72px] max-w-full">
         <PanelImage src={image} className={`h-full w-full ${option.id === "no-waistcoat" ? "opacity-35" : ""}`} />
         {option.id === "no-waistcoat" && <svg viewBox="0 0 100 82" className="absolute inset-0 h-full w-full" fill="none" stroke="#77736e" strokeWidth="2.5" aria-hidden="true"><path d="m25 17 50 48M75 17 25 65" /></svg>}
       </span>
@@ -168,7 +169,7 @@ function OptionIllustration({ group, option }) {
   if (group.id.toLowerCase().includes("pocket")) {
     if (option.id === "no-pocket") {
       return (
-        <span className="relative block h-[64px] w-full" aria-hidden="true">
+        <span className="relative mx-auto block h-[48px] w-[72px] max-w-full" aria-hidden="true">
           <PanelImage src={POCKET_PANEL_IMAGES["pocket-square"]} className="h-full w-full opacity-40" />
           <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" aria-hidden="true">
             <path d="M0 100 100 0" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
@@ -178,8 +179,8 @@ function OptionIllustration({ group, option }) {
     }
     const pocketImage = POCKET_PANEL_IMAGES[option.id];
     return pocketImage
-      ? <PanelImage src={pocketImage} className="h-[64px] w-full" />
-      : <span className="block h-[64px] w-full" aria-hidden="true" />;
+      ? <PanelImage src={pocketImage} className={OPTION_PANEL_IMAGE_CLASS} />
+      : <span className={`${OPTION_PANEL_IMAGE_CLASS} block`} aria-hidden="true" />;
   }
   const stroke = "#333333";
   const isPocket = id.includes("pocket");
@@ -189,7 +190,7 @@ function OptionIllustration({ group, option }) {
   const buttonCount = Number(id.match(/\b(1|2|4|6)\s*button/)?.[1]) || (id.includes("single") ? 1 : 2);
 
   return (
-    <svg viewBox="0 0 100 82" className="h-[64px] w-full" fill="none" stroke={stroke} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 100 82" className={`${OPTION_PANEL_IMAGE_CLASS} block`} fill="none" stroke={stroke} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {isPocket ? (
         id.includes("no-pocket") ? (
           <><path d="M29 18h42v48H29z" stroke="#c4c1bb" strokeDasharray="3 4" /><path d="M38 43h24" stroke="#a49f97" /></>
@@ -806,10 +807,10 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
             const st = getOptionState(template, selections, g.id, o.id);
             return (
               <button key={o.id} type="button" onClick={() => choose(g.id, o.id)} aria-pressed={active} title={st.disabled ? st.reason : st.hint}
-                className={`relative min-w-0 text-center transition-opacity ${st.disabled ? "opacity-40" : "hover:opacity-75"}`}>
+                className={`relative flex min-w-0 flex-col items-center gap-1 text-center transition-opacity ${st.disabled ? "opacity-40" : "hover:opacity-75"}`}>
                 <OptionIllustration group={g} option={o} />
                 {active && <span className="absolute right-1 top-0 flex size-5 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}
-                <span className="mt-1 block min-h-8 text-center font-sans text-[11px] leading-tight text-[#525252]">{o.name}</span>
+                <span className="block min-h-8 w-full break-words px-1 text-center font-sans text-[11px] leading-tight text-[#525252]">{o.name}</span>
                 {o.priceDelta ? <span className="block text-center font-sans text-[10px] text-[#808080]">{delta(o.priceDelta)}</span> : null}
               </button>
             );
@@ -1090,18 +1091,18 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
     sectionKind: "style",
     value: "",
     content: (
-      <div className="grid grid-cols-2 gap-x-4 gap-y-5">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-4">
         {SUIT_COAT_STYLE_CHOICES.map((choice) => {
           const active = resolved.selections["coat-style"] === choice.coatStyleId
             && (!choice.countGroupId || resolved.selections[choice.countGroupId] === choice.countOptionId);
           return (
             <button key={choice.id} type="button" onClick={() => chooseSuitCoatStyle(choice)} aria-pressed={active}
-              className="relative min-w-0 text-center">
-              <span className="relative mx-auto flex h-[92px] w-full items-center justify-center">
-                <PanelImage src={choice.image} className="h-[76px] w-[76px]" />
+              className="relative flex min-w-0 flex-col items-center gap-1 text-center">
+              <span className="relative mx-auto flex h-[56px] w-full items-center justify-center">
+                <PanelImage src={choice.image} className="h-[48px] w-[72px] max-w-full" />
                 {active && <span className="absolute left-9 top-3 flex size-5 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}
               </span>
-              <span className="mt-1 block min-h-8 font-sans text-[11px] leading-tight text-[#858078]">{choice.name}</span>
+              <span className="block min-h-8 w-full break-words px-1 font-sans text-[11px] leading-tight text-[#858078]">{choice.name}</span>
             </button>
           );
         })}
@@ -1119,7 +1120,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
           <div className="lapel-option-grid grid grid-cols-3 gap-3">
             {["Notch", "Peak", "Shawl"].map((style) => (
               <button key={style} type="button" onClick={() => changeLapelStyle("lapel-shawl", DOUBLE_BREASTED_LAPEL_WIDTHS, style, setDoubleBreastedLapelStyle)} aria-pressed={doubleBreastedLapelStyle === style} className="lapel-option-card text-center">
-                <span className="lapel-option-image relative mx-auto block h-[64px] w-[64px]"><PanelImage src={`/panel-image/${style.toLowerCase()}-lapel.png`} className="lapel-option-thumbnail h-full w-full" />{doubleBreastedLapelStyle === style && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
+                <span className="lapel-option-image relative mx-auto block h-[48px] w-[72px]"><PanelImage src={`/panel-image/${style.toLowerCase()}-lapel.png`} className="lapel-option-thumbnail h-full w-full" />{doubleBreastedLapelStyle === style && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
                 <span className="mt-1 block font-sans text-[11px] text-[#858078]">{style}</span>
               </button>
             ))}
@@ -1132,7 +1133,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
               const active = resolved.selections["lapel-shawl"] === optionId;
               return (
                 <button key={optionId} type="button" onClick={() => choose("lapel-shawl", optionId)} aria-pressed={active} className="lapel-option-card text-center">
-                  <span className="lapel-option-image relative mx-auto block h-[64px] w-[64px]"><PanelImage src={`/panel-image/${label.toLowerCase()}-lapel.png`} className="lapel-option-thumbnail h-full w-full" />{active && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
+                  <span className="lapel-option-image relative mx-auto block h-[48px] w-[72px]"><PanelImage src={`/panel-image/${label.toLowerCase()}-lapel.png`} className="lapel-option-thumbnail h-full w-full" />{active && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
                   <span className="mt-1 block font-sans text-[11px] text-[#858078]">{label}</span>
                 </button>
               );
@@ -1153,7 +1154,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
           <div className="lapel-option-grid grid grid-cols-3 gap-3">
             {["Notch", "Peak", "Shawl"].map((style) => (
               <button key={style} type="button" onClick={() => changeLapelStyle("lapel-notch", SINGLE_BREASTED_LAPEL_WIDTHS, style, setSingleBreastedLapelStyle)} aria-pressed={singleBreastedLapelStyle === style} className="lapel-option-card text-center">
-                <span className="lapel-option-image relative mx-auto block h-[64px] w-[64px]"><PanelImage src={`/panel-image/${style.toLowerCase()}-lapel.png`} className="lapel-option-thumbnail h-full w-full" />{singleBreastedLapelStyle === style && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
+                <span className="lapel-option-image relative mx-auto block h-[48px] w-[72px]"><PanelImage src={`/panel-image/${style.toLowerCase()}-lapel.png`} className="lapel-option-thumbnail h-full w-full" />{singleBreastedLapelStyle === style && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
                 <span className="mt-1 block font-sans text-[11px] text-[#858078]">{style}</span>
               </button>
             ))}
@@ -1166,7 +1167,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
               const active = resolved.selections["lapel-notch"] === optionId;
               return (
                 <button key={optionId} type="button" onClick={() => choose("lapel-notch", optionId)} aria-pressed={active} className="lapel-option-card text-center">
-                  <span className="lapel-option-image relative mx-auto block h-[64px] w-[64px]"><PanelImage src={`/panel-image/${label.toLowerCase()}-lapel.png`} className="lapel-option-thumbnail h-full w-full" />{active && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
+                  <span className="lapel-option-image relative mx-auto block h-[48px] w-[72px]"><PanelImage src={`/panel-image/${label.toLowerCase()}-lapel.png`} className="lapel-option-thumbnail h-full w-full" />{active && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
                   <span className="mt-1 block font-sans text-[11px] text-[#858078]">{label}</span>
                 </button>
               );

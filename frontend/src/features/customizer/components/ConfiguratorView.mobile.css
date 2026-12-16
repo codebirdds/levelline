@@ -137,8 +137,8 @@
   }
 
   .mobile-options-panel .lapel-option-image {
-    width: min(100%, 56px);
-    height: clamp(40px, 14vw, 56px);
+    width: min(100%, 72px);
+    height: 48px;
   }
 
   .mobile-options-panel .lapel-option-thumbnail {
@@ -166,12 +166,12 @@
   }
 
   .mobile-options-panel .space-y-7 > div:first-child .grid.grid-cols-2 > button > span:first-child {
-    height: 72px;
+    height: 56px;
   }
 
-  .mobile-options-panel .space-y-7 > div:first-child .grid.grid-cols-2 > button > span:first-child > img {
-    width: 60px;
-    height: 60px;
+  .mobile-options-panel .space-y-7 > div:first-child .grid.grid-cols-2 > button > span:first-child > span > img {
+    width: 48px;
+    height: 48px;
   }
 
   .mobile-options-panel .space-y-7 > div:first-child .grid.grid-cols-2 > button[aria-pressed="true"] > span:first-child > span {
