@@ -13,8 +13,8 @@
 }
 
 .customizer-root {
-  height: calc(100vh - var(--header-h, 0px));
-  height: calc(100dvh - var(--header-h, 0px));
+  height: 100vh;
+  height: 100dvh;
 }
 
 @media (max-width: 1023px) {

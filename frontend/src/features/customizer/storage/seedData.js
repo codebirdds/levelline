@@ -2197,7 +2197,7 @@ const SUIT_PRODUCT_PANT_NODE = {
 const SUIT_PAINT_STYLE_GROUP = {
   id: "paint-style",
   name: "Trouser Style",
-  defaultOptionId: "paint-style-1",
+  defaultOptionId: "paint-style-2",
   options: [1, 2, 3, 4].map((number) => ({
     id: `paint-style-${number}`,
     groupId: "paint-style",
@@ -2958,6 +2958,46 @@ export function ensureSuitWaistcoatView(template) {
       }),
     };
   });
+  const notchWidthImages = {
+    "lapel-notch": {
+      "single-breasted-notch-slim": "/customizer/single-breasted-notch-slim.png",
+      "notch-2": "/customizer/single-breasted-notch-standard.png",
+      "single-breasted-notch-wide": "/customizer/single-breasted-notch-wide.png",
+    },
+    "lapel-shawl": {
+      "shawl-7": "/customizer/double-breasted-notch-slim.png",
+      "double-breasted-notch-standard": "/customizer/double-breasted-notch-standard.png",
+      "double-breasted-notch-wide": "/customizer/double-breasted-notch-wide.png",
+    },
+  };
+  const groupsWithNotchWidthImages = groupsWithMandarinProductPockets.map((group) => {
+    const groupWidthImages = notchWidthImages[group.id];
+    if (!groupWidthImages) return group;
+    const standardOptionId = group.id === "lapel-notch" ? "notch-2" : "double-breasted-notch-standard";
+    const standardOption = group.options.find((option) => option.id === standardOptionId);
+    return {
+      ...group,
+      options: group.options.map((option) => {
+        const image = groupWidthImages[option.id];
+        if (!image) return option;
+        const updates = { ...(option.updates || {}) };
+        for (const nodeId of ["coat-front", "coat-product"]) {
+          const referenceUpdate = standardOption?.updates?.[nodeId];
+          const currentUpdate = updates[nodeId];
+          if (currentUpdate) {
+            updates[nodeId] = {
+              ...currentUpdate,
+              image,
+              ...(referenceUpdate?.geometry && { geometry: { ...referenceUpdate.geometry } }),
+            };
+          } else if (referenceUpdate) {
+            updates[nodeId] = { ...referenceUpdate, image };
+          }
+        }
+        return { ...option, updates };
+      }),
+    };
+  });
   const sectionsWithBackStyleAfterPockets = (() => {
     const ordered = sectionsWithPockets.filter((section) => section.id !== "back-coat-customization");
     const pocketIndex = ordered.findIndex((section) => section.id === SUIT_POCKET_SECTION.id);
@@ -2973,7 +3013,7 @@ export function ensureSuitWaistcoatView(template) {
     sections: sectionsWithBackStyleAfterPockets.some((section) => section.id === SUIT_WAISTCOAT_SECTION.id)
       ? sectionsWithBackStyleAfterPockets
       : [...sectionsWithBackStyleAfterPockets, JSON.parse(JSON.stringify(SUIT_WAISTCOAT_SECTION))],
-    groups: groupsWithMandarinProductPockets,
+    groups: groupsWithNotchWidthImages,
   };
 }
 export const PRODUCT_VIEW_DEFAULTS = {
@@ -7011,7 +7051,7 @@ return {
     {
       "id": "paint-style",
       "name": "Trouser Style",
-      "defaultOptionId": "paint-style-1",
+      "defaultOptionId": "paint-style-2",
       "options": [
         {
           "id": "paint-style-1",

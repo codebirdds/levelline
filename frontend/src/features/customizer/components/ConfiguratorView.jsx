@@ -75,14 +75,14 @@ const SUIT_COAT_STYLE_CHOICES = [
 ];
 const DOUBLE_BREASTED_LAPEL_WIDTHS = {
   Peak: [
-    { label: "Wide", optionId: "shawl-1" },
-    { label: "Standard", optionId: "shawl-6" },
     { label: "Slim", optionId: "shawl-2" },
+    { label: "Standard", optionId: "shawl-6" },
+    { label: "Wide", optionId: "shawl-1" },
   ],
   Shawl: [
-    { label: "Wide", optionId: "shawl-3" },
-    { label: "Standard", optionId: "shawl-4" },
     { label: "Slim", optionId: "shawl-5" },
+    { label: "Standard", optionId: "shawl-4" },
+    { label: "Wide", optionId: "shawl-3" },
   ],
   Notch: [
     { label: "Slim", optionId: "shawl-7" },
@@ -92,9 +92,9 @@ const DOUBLE_BREASTED_LAPEL_WIDTHS = {
 };
 const SINGLE_BREASTED_LAPEL_WIDTHS = {
   Peak: [
-    { label: "Wide", optionId: "notch-1" },
-    { label: "Standard", optionId: "notch-4" },
     { label: "Slim", optionId: "notch-5" },
+    { label: "Standard", optionId: "notch-4" },
+    { label: "Wide", optionId: "notch-1" },
   ],
   Notch: [
     { label: "Slim", optionId: "single-breasted-notch-slim" },
@@ -107,6 +107,8 @@ const SINGLE_BREASTED_LAPEL_WIDTHS = {
     { label: "Wide", optionId: "single-breasted-shawl-wide" },
   ],
 };
+const getLapelStyleForOption = (widthOptions, optionId) =>
+  Object.entries(widthOptions).find(([, options]) => options.some((option) => option.optionId === optionId))?.[0] || "Peak";
 
 function OptionIllustration({ group, option }) {
   const id = `${group.id} ${option.id} ${option.name}`.toLowerCase();
@@ -247,8 +249,14 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
   const [insideFabricPickerOpen, setInsideFabricPickerOpen] = useState(false);
   const [collarFabricPickerOpen, setCollarFabricPickerOpen] = useState(false);
   const [buttonColor, setButtonColor] = useState(() => initialCustomization?.buttonColor || "#292929");
-  const [doubleBreastedLapelStyle, setDoubleBreastedLapelStyle] = useState("Peak");
-  const [singleBreastedLapelStyle, setSingleBreastedLapelStyle] = useState("Peak");
+  const [doubleBreastedLapelStyle, setDoubleBreastedLapelStyle] = useState(() => {
+    const initialSelections = initialCustomization?.selections || defaultSelections(template);
+    return getLapelStyleForOption(DOUBLE_BREASTED_LAPEL_WIDTHS, initialSelections["lapel-shawl"]);
+  });
+  const [singleBreastedLapelStyle, setSingleBreastedLapelStyle] = useState(() => {
+    const initialSelections = initialCustomization?.selections || defaultSelections(template);
+    return getLapelStyleForOption(SINGLE_BREASTED_LAPEL_WIDTHS, initialSelections["lapel-notch"]);
+  });
   const [notices, setNotices] = useState([]);
   const [blocked, setBlocked] = useState("");
   const [zoom, setZoom] = useState(1);
@@ -322,6 +330,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
   const views = template.viewMode === "paint-only"
     ? ["paint"]
     : ["product", "front", "back", ...(product.hasFlatView ? ["paint"] : []), ...(hasWaistcoatView ? ["waistcoat"] : []), ...(hasFinalReview && isAuthed ? ["final"] : [])];
+  const navigationViews = views.filter((view) => !["paint", "waistcoat"].includes(view));
   const [viewIndex, setViewIndex] = useState(() => Math.max(0, views.indexOf(initialCustomization?.view || "product")));
   const [paintSide, setPaintSide] = useState("front");
 
@@ -619,6 +628,20 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
     const nextIndex = views.indexOf(view);
     if (nextIndex >= 0) setViewIndex(nextIndex);
   };
+  const navigateView = (direction, wrap = false) => {
+    if (navigationViews.length < 2) return;
+    const currentIndex = Math.max(0, views.indexOf(activeView));
+    for (let step = 1; step <= views.length; step += 1) {
+      let nextIndex = currentIndex + direction * step;
+      if (wrap) nextIndex = (nextIndex + views.length) % views.length;
+      else if (nextIndex < 0 || nextIndex >= views.length) break;
+      if (navigationViews.includes(views[nextIndex])) {
+        setViewIndex(nextIndex);
+        setZoom(1);
+        return;
+      }
+    }
+  };
   const choose = (groupId, optionId) => {
     const r = selectOption(template, selections, groupId, optionId);
     setBlocked(r.blocked?.message ?? "");
@@ -635,6 +658,16 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
       if (["coat-style", "lapel-shawl", "lapel-notch"].includes(groupId) && activeView !== "product") openView("front");
       if (targetView) openView(targetView);
     }
+  };
+  const changeLapelStyle = (groupId, widthOptions, nextStyle, setLapelStyle) => {
+    const selectedOptionId = resolved.selections[groupId];
+    const selectedWidth = Object.values(widthOptions).flat()
+      .find(({ optionId }) => optionId === selectedOptionId)?.label || "Standard";
+    const nextWidth = widthOptions[nextStyle]?.find(({ label }) => label === selectedWidth)
+      || widthOptions[nextStyle]?.find(({ label }) => label === "Standard")
+      || widthOptions[nextStyle]?.[0];
+    setLapelStyle(nextStyle);
+    if (nextWidth) choose(groupId, nextWidth.optionId);
   };
   const chooseSuitCoatStyle = (choice) => {
     const styleResult = selectOption(template, selections, "coat-style", choice.coatStyleId);
@@ -1013,7 +1046,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
         <div>
           <div className="lapel-option-grid grid grid-cols-3 gap-3">
             {["Notch", "Peak", "Shawl"].map((style) => (
-              <button key={style} type="button" onClick={() => setDoubleBreastedLapelStyle(style)} aria-pressed={doubleBreastedLapelStyle === style} className="lapel-option-card text-center">
+              <button key={style} type="button" onClick={() => changeLapelStyle("lapel-shawl", DOUBLE_BREASTED_LAPEL_WIDTHS, style, setDoubleBreastedLapelStyle)} aria-pressed={doubleBreastedLapelStyle === style} className="lapel-option-card text-center">
                 <span className="lapel-option-image relative mx-auto block h-[64px] w-[64px]"><img src={`/panel-image/${style.toLowerCase()}-lapel.png`} alt="" className="lapel-option-thumbnail h-full w-full object-contain" />{doubleBreastedLapelStyle === style && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
                 <span className="mt-1 block font-sans text-[11px] text-[#858078]">{style}</span>
               </button>
@@ -1047,7 +1080,7 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
         <div>
           <div className="lapel-option-grid grid grid-cols-3 gap-3">
             {["Notch", "Peak", "Shawl"].map((style) => (
-              <button key={style} type="button" onClick={() => setSingleBreastedLapelStyle(style)} aria-pressed={singleBreastedLapelStyle === style} className="lapel-option-card text-center">
+              <button key={style} type="button" onClick={() => changeLapelStyle("lapel-notch", SINGLE_BREASTED_LAPEL_WIDTHS, style, setSingleBreastedLapelStyle)} aria-pressed={singleBreastedLapelStyle === style} className="lapel-option-card text-center">
                 <span className="lapel-option-image relative mx-auto block h-[64px] w-[64px]"><img src={`/panel-image/${style.toLowerCase()}-lapel.png`} alt="" className="lapel-option-thumbnail h-full w-full object-contain" />{singleBreastedLapelStyle === style && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full border border-[#222] bg-white text-[#222]"><Check /></span>}</span>
                 <span className="mt-1 block font-sans text-[11px] text-[#858078]">{style}</span>
               </button>
@@ -1315,9 +1348,9 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
             <div className="ai-photo-tabs flex items-center gap-1">{[["studio", "AI model"], ["photo", "Your photo"]].map(([tab, label]) => <button key={tab} type="button" onClick={() => setFinalTab(tab)} aria-pressed={finalTab === tab} className={`whitespace-nowrap rounded-full px-2.5 py-1.5 font-sans text-[10px] font-semibold ${finalTab === tab ? "bg-[#252525] text-white" : "text-[#77736e]"}`}>{label}</button>)}</div>
           </div>}
           <div className="mobile-preview-controls lg:hidden" aria-label="Preview controls">
-          {views.length > 1 && <button type="button" aria-label="Previous view" onClick={() => { setViewIndex((index) => (index - 1 + views.length) % views.length); setZoom(1); }}><svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m15 18-6-6 6-6" /></svg></button>}
-            {views.length > 1 && <span className="mobile-view-label">{activeView}</span>}
-          {views.length > 1 && <button type="button" aria-label="Next view" onClick={() => { setViewIndex((index) => (index + 1) % views.length); setZoom(1); }}><svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m9 18 6-6-6-6" /></svg></button>}
+          {navigationViews.length > 1 && <button type="button" aria-label="Previous view" onClick={() => navigateView(-1, true)}><svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m15 18-6-6 6-6" /></svg></button>}
+            {navigationViews.length > 1 && <span className="mobile-view-label">{activeView}</span>}
+          {navigationViews.length > 1 && <button type="button" aria-label="Next view" onClick={() => navigateView(1, true)}><svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m9 18 6-6-6-6" /></svg></button>}
             {activeView === "paint" && <>
               <span className="mobile-control-divider" />
               <div className="mobile-paint-side-toggle" role="group" aria-label="Paint side">
@@ -1361,10 +1394,10 @@ export default function ConfiguratorView({ product, template, onAddToCart, onReq
             {userPhotoError && <span role="alert" className="font-sans text-[10px] text-red-700">{userPhotoError}</span>}
           </div>}
           <div className="absolute right-2 top-2 z-20 hidden max-w-[calc(100%-1rem)] items-center gap-0.5 rounded-full border border-[#e1dfdc] bg-white/90 px-1.5 py-1 shadow-sm backdrop-blur-sm lg:flex lg:gap-1 lg:px-2">
-            {views.length > 1 && <button type="button" aria-label="Previous view" onClick={() => setViewIndex((index) => Math.max(0, index - 1))} className="rounded-full p-1 text-[#555] hover:bg-[#efeeeb]"><svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m15 18-6-6 6-6" /></svg></button>}
-            {views.length > 1 && <span className="min-w-12 text-center font-sans text-[9px] font-semibold uppercase tracking-[0.12em] text-[#555]">{activeView}{activeView === "paint" ? " / " + paintSide : ""}</span>}
-            {views.length > 1 && <button type="button" aria-label="Next view" onClick={() => setViewIndex((index) => Math.min(views.length - 1, index + 1))} className="rounded-full p-1 text-[#555] hover:bg-[#efeeeb]"><svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m9 18 6-6-6-6" /></svg></button>}
-            {views.length > 1 && <span className="mx-1 h-4 w-px bg-[#e2dfdb]" />}<button type="button" onClick={() => setZoom((value) => Math.max(0.6, +(value - 0.2).toFixed(1)))} aria-label="Zoom out" className="rounded-full p-1 text-[#555] hover:bg-[#efeeeb]"><svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M5 12h14" /></svg></button>
+            {navigationViews.length > 1 && <button type="button" aria-label="Previous view" onClick={() => navigateView(-1)} className="rounded-full p-1 text-[#555] hover:bg-[#efeeeb]"><svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m15 18-6-6 6-6" /></svg></button>}
+            {navigationViews.length > 1 && <span className="min-w-12 text-center font-sans text-[9px] font-semibold uppercase tracking-[0.12em] text-[#555]">{activeView}{activeView === "paint" ? " / " + paintSide : ""}</span>}
+            {navigationViews.length > 1 && <button type="button" aria-label="Next view" onClick={() => navigateView(1)} className="rounded-full p-1 text-[#555] hover:bg-[#efeeeb]"><svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m9 18 6-6-6-6" /></svg></button>}
+            {navigationViews.length > 1 && <span className="mx-1 h-4 w-px bg-[#e2dfdb]" />}<button type="button" onClick={() => setZoom((value) => Math.max(0.6, +(value - 0.2).toFixed(1)))} aria-label="Zoom out" className="rounded-full p-1 text-[#555] hover:bg-[#efeeeb]"><svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M5 12h14" /></svg></button>
             <span className="min-w-8 text-center font-sans text-[9px] text-[#77736e]">{Math.round(zoom * 100)}%</span><button type="button" onClick={() => setZoom((value) => Math.min(2, +(value + 0.2).toFixed(1)))} aria-label="Zoom in" className="rounded-full p-1 text-[#555] hover:bg-[#efeeeb]"><svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 5v14M5 12h14" /></svg></button>
           </div>
         </main>
