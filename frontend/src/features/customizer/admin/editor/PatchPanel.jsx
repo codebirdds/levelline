@@ -1,8 +1,8 @@
 import { ImageField, NumField } from "../../ui/Fields.jsx";
 import { btnCls, iconBtn, inputCls, labelCls } from "../../ui/controls";
-import { touchesImage, UPDATE_TYPES } from "../../engine/patchMerger.js";
+import { touchesImage, UPDATE_TYPES, retypeUpdate } from "../../engine/patchMerger.js";
 import { getPocketLayoutKey } from "../../engine/configurationResolver.js";
-import { setButtonLayoutUpdate, setPocketLayoutUpdate, setUpdateType, updateOption } from "./editorUtils.js";
+import { setButtonLayoutUpdate, setLapelLayoutUpdate, setLapelPaintLayoutUpdate, setPocketLayoutUpdate, setUpdateType, updateOption } from "./editorUtils.js";
 import Icon from "../../ui/Icon.jsx";
 
 const HELP = {
@@ -29,6 +29,21 @@ export default function PatchPanel({ draft, target, baseline, resolved, selected
   const buttonLapelOption = buttonLapelGroup?.options.find((item) => item.id === selectedLapelOptionId);
   const buttonCountOption = draft.groups.find((item) => item.id === buttonCountGroupId)?.options.find((item) => item.id === selectedCountOptionId);
   const buttonLayoutUpdate = node?.svgButton && buttonLapelOption?.buttonLayouts?.[selectedCountOptionId]?.[node.id];
+  const paintLapelGroupId = group.id === "lapel-notch" || group.id === "lapel-shawl"
+    ? group.id
+    : resolved.selections?.["coat-style"] === "notch" ? "lapel-notch"
+      : resolved.selections?.["coat-style"] === "shawl" ? "lapel-shawl" : null;
+  const paintLapelOptionId = group.id === paintLapelGroupId ? option.id : resolved.selections?.[paintLapelGroupId];
+  const paintFitOptionId = resolved.selections?.["paint-style"];
+  const paintLapelOption = draft.groups.find((item) => item.id === paintLapelGroupId)
+    ?.options.find((item) => item.id === paintLapelOptionId);
+  const legacyPaintOption = draft.groups.find((item) => item.id === "paint-style")
+    ?.options.find((item) => item.id === paintFitOptionId);
+  const isLapelPaintNode = (nodeId) => !!paintLapelGroupId
+    && ["paint-style", "lapel-notch", "lapel-shawl"].includes(group.id)
+    && (nodeId?.startsWith("pants-") || nodeId?.startsWith("paint-model-"));
+  const lapelPaintUpdateFor = (nodeId) => paintLapelOption?.paintLayouts?.[paintFitOptionId]?.[nodeId]
+    || legacyPaintOption?.lapelLayouts?.[`${paintLapelGroupId}:${paintLapelOptionId}`]?.[nodeId];
   const groupEditsButtonLayouts = ["coat-style", "lapel-notch", "lapel-shawl", "single-button-count", "double-button-count"].includes(group.id);
   const buttonPositionEditing = !!node?.svgButton && groupEditsButtonLayouts;
   const pocketLapelKey = getPocketLayoutKey(resolved.selections);
@@ -37,7 +52,9 @@ export default function PatchPanel({ draft, target, baseline, resolved, selected
   const pocketLayoutUpdate = (node?.pocketLayer || shirtPocketLayoutNode)
     && pocketLapelKey && option.pocketLayouts?.[pocketLapelKey]?.[node.id];
   const upd = node
-    ? (group.id === "pocket-style" && pocketLayoutUpdate?.image !== undefined ? pocketLayoutUpdate : updates[node.id])
+    ? isLapelPaintNode(node.id)
+      ? lapelPaintUpdateFor(node.id)
+      : (group.id === "pocket-style" && pocketLayoutUpdate?.image !== undefined ? pocketLayoutUpdate : updates[node.id])
     : null;
   const type = upd?.type ?? "none";
   const pocketLayoutLabel = resolved.selections?.["collar-style"]
@@ -48,15 +65,28 @@ export default function PatchPanel({ draft, target, baseline, resolved, selected
   const pocketPositionEditing = !!(node?.pocketLayer || shirtPocketLayoutNode)
     && ["coat-pocket-style", "pocket-style"].includes(group.id)
     && !(group.id === "pocket-style" && option.id === "no-pocket");
-  const setType = (nodeId, t) => edit((d) => setUpdateType(d, group.id, option.id, nodeId, t));
+  const setType = (nodeId, t) => edit((d) => {
+    if (!isLapelPaintNode(nodeId)) return setUpdateType(d, group.id, option.id, nodeId, t);
+    const currentLapelOption = d.groups.find((item) => item.id === paintLapelGroupId)
+      ?.options.find((item) => item.id === paintLapelOptionId);
+    const currentPaintOption = d.groups.find((item) => item.id === "paint-style")
+      ?.options.find((item) => item.id === paintFitOptionId);
+    const legacyLayout = currentPaintOption?.lapelLayouts?.[`${paintLapelGroupId}:${paintLapelOptionId}`];
+    const current = currentLapelOption?.paintLayouts?.[paintFitOptionId]?.[nodeId] || legacyLayout?.[nodeId] || {};
+    let next = setLapelPaintLayoutUpdate(d, paintLapelGroupId, paintLapelOptionId, paintFitOptionId, nodeId, retypeUpdate(current, t));
+    if (legacyLayout?.[nodeId]) {
+      next = setLapelLayoutUpdate(next, "paint-style", paintFitOptionId, `${paintLapelGroupId}:${paintLapelOptionId}`, nodeId, null);
+    }
+    return next;
+  });
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="space-y-3 border-b border-ink-4 p-3">
         <p className={`${labelCls} mb-0`}>Patch  {group.name}</p>
-        {["lapel-notch", "lapel-shawl"].includes(group.id) && <p className="rounded-sm border border-ink-4 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-subtle">Front View Pants is selected first. Its position and size are saved for the selected trouser fit and this lapel option. Select the coat node in the list below to adjust the lapel image.</p>}
-        {group.name?.toLowerCase().includes("trouser") && <p className="rounded-sm border border-gold/40 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-gold">Trouser coordinates are saved for this fit and the currently selected lapel option. Choose a lapel above, then adjust Front View Pants; every Notch Lapel and trouser fit keeps its own placement.</p>}
-        {group.id === "paint-style" && <p className="rounded-sm border border-ink-4 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-subtle">This style saves Front and Back image positions separately. Use the Front/Back switch above, then drag or resize the selected image.</p>}
+        {["lapel-notch", "lapel-shawl"].includes(group.id) && <p className="rounded-sm border border-ink-4 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-subtle">Front View Pants position and size are saved for this lapel and the selected trouser fit, and stay consistent across pocket styles. Select the coat node below to adjust the lapel image.</p>}
+        {group.name?.toLowerCase().includes("trouser") && <p className="rounded-sm border border-gold/40 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-gold">Trouser coordinates are saved for this fit and the selected lapel option. Choose a lapel above, then adjust Front View Pants; each lapel option keeps its own placement.</p>}
+        {group.id === "paint-style" && <p className="rounded-sm border border-ink-4 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-subtle">The selected fit controls the trouser artwork. Front View Pants placement is stored on the selected lapel, separately for each fit.</p>}
         {group.id === "waistcoat-style" && <p className="rounded-sm border border-ink-4 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-subtle">Single and Double images are edited separately. Select one waistcoat option, then drag or resize only its image.</p>}
         <p className="rounded-sm border border-ink-4 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-subtle">Use the lock beside a node below to keep it fixed for this option only.</p>
         {["single-button-count", "double-button-count"].includes(group.id) && <p className="rounded-sm border border-ink-4 bg-ink px-2 py-2 font-sans text-xs leading-relaxed text-subtle">Button positions are saved for the selected lapel and button count. Pick the lapel option you want first, then choose a count and adjust each visible button.</p>}
@@ -80,7 +110,7 @@ export default function PatchPanel({ draft, target, baseline, resolved, selected
 
       <ul className="max-h-[42%] shrink-0 overflow-y-auto border-b border-ink-4">
         {draft.nodes.map((n) => {
-          const t = updates[n.id]?.type ?? "none";
+          const t = (isLapelPaintNode(n.id) ? lapelPaintUpdateFor(n.id) : updates[n.id])?.type ?? "none";
           const lockedForOption = option.lockedNodeIds?.includes(n.id) ?? false;
           return (
             <li key={n.id} className={`flex items-center gap-2 border-l-2 px-3 py-1.5 ${n.id === selectedId ? "border-gold bg-ink-4/60" : "border-transparent"}`}>

@@ -23,7 +23,7 @@ import { buildLayoutPatch, touchesImage } from "../../engine/patchMerger.js";
 import { flattenCrop, extendCanvas } from "../../engine/extendImage.js";
 import { assetExists, assetMeta, saveImageFile } from "../../storage/assetStorage.js";
 import { getDraft, getProduct, isDraftDirty, publish, saveDraft } from "../../storage/productStorage.js";
-import { addNode, deleteNode, replaceFullGarment, setButtonLayoutUpdate, setLapelLayoutUpdate, setNodeUpdate, setPocketLayoutUpdate, uniqueId, updateNode, setCropShape } from "./editorUtils.js";
+import { addNode, deleteNode, replaceFullGarment, setButtonLayoutUpdate, setLapelLayoutUpdate, setLapelPaintLayoutUpdate, setNodeUpdate, setPocketLayoutUpdate, uniqueId, updateNode, setCropShape } from "./editorUtils.js";
 
 const TABS = [["nodes", "Nodes"], ["options", "Options"], ["fabrics", "Fabrics"], ["rules", "Rules"]];
 const PANE = (active, name, base) => `${active === name ? "flex" : "hidden"} lg:flex ${base}`;
@@ -150,10 +150,22 @@ export default function CustomizerEditor() {
           const base = resolveGarment(prev, sel, { skipGroupId: "paint-style", skipLapelLayout: true }).nodes.find((node) => node.id === nodeId);
           if (!eff || !base) return prev;
           const patch = buildLayoutPatch(base, { ...eff, ...fields });
+          const lapelOption = lapelGroup.options.find((option) => option.id === lapelOptionId);
           const trouserOption = trouserGroup.options.find((option) => option.id === trouserOptionId);
-          const saved = trouserOption?.lapelLayouts?.[lapelKey]?.[nodeId];
-          if (!Object.keys(patch).length) return saved ? setLapelLayoutUpdate(prev, "paint-style", trouserOptionId, lapelKey, nodeId, null) : prev;
-          return setLapelLayoutUpdate(prev, "paint-style", trouserOptionId, lapelKey, nodeId, { ...(saved || {}), type: saved?.type === "image" ? "both" : "position", ...patch });
+          const saved = lapelOption?.paintLayouts?.[trouserOptionId]?.[nodeId]
+            || trouserOption?.lapelLayouts?.[lapelKey]?.[nodeId];
+          const legacySaved = trouserOption?.lapelLayouts?.[lapelKey]?.[nodeId];
+          if (!Object.keys(patch).length) {
+            if (!saved) return prev;
+            let next = setLapelPaintLayoutUpdate(prev, lapelGroupId, lapelOptionId, trouserOptionId, nodeId, null);
+            if (legacySaved) next = setLapelLayoutUpdate(next, "paint-style", trouserOptionId, lapelKey, nodeId, null);
+            return next;
+          }
+          let next = setLapelPaintLayoutUpdate(prev, lapelGroupId, lapelOptionId, trouserOptionId, nodeId, {
+            ...(saved || {}), type: saved?.type === "image" ? "both" : "position", ...patch,
+          });
+          if (legacySaved) next = setLapelLayoutUpdate(next, "paint-style", trouserOptionId, lapelKey, nodeId, null);
+          return next;
         }
       }
       const shirtPocketLayoutNode = t.groupId === "pocket-style"

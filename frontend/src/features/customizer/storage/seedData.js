@@ -2878,6 +2878,78 @@ export function ensureSuitWaistcoatView(template) {
       return group;
     });
   })();
+  // Move per-lapel trouser placements out of trouser-fit options and onto the
+  // lapel option itself. Keep the trouser fit as the sub-key, preserving each
+  // existing lapel/fit placement while preventing pocket options from owning pants.
+  const groupsWithLapelPaintLayouts = (() => {
+    const layoutsByLapelOption = new Map();
+    const remainingByPaintOption = new Map();
+    const paintGroup = groupsWithNotchOverlayLayouts.find((group) => group.id === "paint-style");
+    for (const paintOption of paintGroup?.options || []) {
+      const remainingLayouts = { ...(paintOption.lapelLayouts || {}) };
+      for (const [lapelKey, layout] of Object.entries(paintOption.lapelLayouts || {})) {
+        const separator = lapelKey.indexOf(":");
+        if (separator < 0) continue;
+        const lapelGroupId = lapelKey.slice(0, separator);
+        const lapelOptionId = lapelKey.slice(separator + 1);
+        if (!["lapel-notch", "lapel-shawl"].includes(lapelGroupId)) continue;
+        const lapelGroup = groupsWithNotchOverlayLayouts.find((group) => group.id === lapelGroupId);
+        if (!lapelGroup?.options.some((option) => option.id === lapelOptionId)) continue;
+        const lapelOptionKey = `${lapelGroupId}:${lapelOptionId}`;
+        const paintLayouts = layoutsByLapelOption.get(lapelOptionKey) || {};
+        paintLayouts[paintOption.id] = { ...(paintLayouts[paintOption.id] || {}), ...layout };
+        layoutsByLapelOption.set(lapelOptionKey, paintLayouts);
+        delete remainingLayouts[lapelKey];
+      }
+      remainingByPaintOption.set(paintOption.id, remainingLayouts);
+    }
+
+    return groupsWithNotchOverlayLayouts.map((group) => {
+      if (group.id === "paint-style") {
+        return {
+          ...group,
+          options: group.options.map((option) => {
+            const lapelLayouts = remainingByPaintOption.get(option.id) || option.lapelLayouts || {};
+            return { ...option, lapelLayouts: Object.keys(lapelLayouts).length ? lapelLayouts : undefined };
+          }),
+        };
+      }
+      if (["lapel-notch", "lapel-shawl"].includes(group.id)) {
+        return {
+          ...group,
+          options: group.options.map((option) => {
+            const migratedLayouts = layoutsByLapelOption.get(`${group.id}:${option.id}`) || {};
+            const paintLayouts = { ...migratedLayouts };
+            for (const [paintOptionId, layout] of Object.entries(option.paintLayouts || {})) {
+              paintLayouts[paintOptionId] = { ...(paintLayouts[paintOptionId] || {}), ...layout };
+            }
+            return { ...option, paintLayouts: Object.keys(paintLayouts).length ? paintLayouts : undefined };
+          }),
+        };
+      }
+      if (group.id === "coat-pocket-style") {
+        return {
+          ...group,
+          options: group.options.map((option) => {
+            const updates = { ...(option.updates || {}) };
+            for (const nodeId of Object.keys(updates)) {
+              if (nodeId.startsWith("pants-") || nodeId.startsWith("paint-model-")) delete updates[nodeId];
+            }
+            const pocketLayouts = Object.fromEntries(Object.entries(option.pocketLayouts || {}).map(([key, layout]) => [
+              key,
+              Object.fromEntries(Object.entries(layout).filter(([nodeId]) => !nodeId.startsWith("pants-") && !nodeId.startsWith("paint-model-"))),
+            ]).filter(([, layout]) => Object.keys(layout).length));
+            return {
+              ...option,
+              updates,
+              pocketLayouts: Object.keys(pocketLayouts).length ? pocketLayouts : undefined,
+            };
+          }),
+        };
+      }
+      return group;
+    });
+  })();
   const sectionsWithButtons = sections.map((section) => section.id === "coat-customization"
     ? { ...section, groupIds: [...new Set([...(section.groupIds || []), "single-button-count", "double-button-count"])] }
     : section);
@@ -2890,7 +2962,7 @@ export function ensureSuitWaistcoatView(template) {
   const sectionsWithPockets = sectionsWithLayerFabrics.some((section) => section.id === SUIT_POCKET_SECTION.id)
     ? sectionsWithLayerFabrics.map((section) => section.id === SUIT_POCKET_SECTION.id ? { ...SUIT_POCKET_SECTION, ...section, ...SUIT_POCKET_SECTION } : section)
     : [...sectionsWithLayerFabrics, JSON.parse(JSON.stringify(SUIT_POCKET_SECTION))];
-  const groupsWithCleanShirtOptions = groupsWithNotchOverlayLayouts.map((group) => {
+  const groupsWithCleanShirtOptions = groupsWithLapelPaintLayouts.map((group) => {
     const shirtCanBeAdjustedHere = ["lapel-shawl", "lapel-notch"].includes(group.id);
     return {
       ...group,
@@ -3133,6 +3205,7 @@ const round = (v) => Math.round(v * 10) / 10;
     for (const o of g.options || []) {
       mirror(o.updates);
       Object.values(o.buttonLayouts || {}).forEach(mirror);
+      Object.values(o.paintLayouts || {}).forEach(mirror);
       Object.values(o.pocketLayouts || {}).forEach(mirror);
     }
   }
@@ -4443,7 +4516,32 @@ return {
           },
           "lockedNodeIds": [
             "coat-front"
-          ]
+          ],
+          "paintLayouts": {
+            "paint-style-2": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 315,
+                  "y": 630,
+                  "width": 401,
+                  "height": 683
+                }
+              }
+            },
+            "paint-style-1": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 316,
+                  "y": 602,
+                  "width": 375,
+                  "height": 696
+                },
+                "zIndex": 2
+              }
+            }
+          }
         },
         {
           "id": "shawl-2",
@@ -4678,7 +4776,31 @@ return {
               }
             }
           },
-          "lockedNodeIds": []
+          "lockedNodeIds": [],
+          "paintLayouts": {
+            "paint-style-3": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 319,
+                  "y": 643,
+                  "width": 369,
+                  "height": 671
+                }
+              }
+            },
+            "paint-style-4": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 346,
+                  "width": 330,
+                  "height": 711
+                },
+                "zIndex": 2
+              }
+            }
+          }
         },
         {
           "id": "shawl-3",
@@ -4887,7 +5009,20 @@ return {
               }
             }
           },
-          "lockedNodeIds": []
+          "lockedNodeIds": [],
+          "paintLayouts": {
+            "paint-style-3": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 323,
+                  "y": 609,
+                  "width": 362,
+                  "height": 702
+                }
+              }
+            }
+          }
         },
         {
           "id": "shawl-4",
@@ -5101,7 +5236,41 @@ return {
           },
           "lockedNodeIds": [
             "coat-front"
-          ]
+          ],
+          "paintLayouts": {
+            "paint-style-1": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 314,
+                  "y": 602,
+                  "width": 379,
+                  "height": 707
+                },
+                "zIndex": 2
+              }
+            },
+            "paint-style-3": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 325,
+                  "y": 630,
+                  "width": 362
+                }
+              }
+            },
+            "paint-style-4": {
+              "paint-model-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 343,
+                  "width": 327,
+                  "height": 708
+                }
+              }
+            }
+          }
         },
         {
           "id": "shawl-5",
@@ -5320,7 +5489,19 @@ return {
           },
           "lockedNodeIds": [
             "coat-front"
-          ]
+          ],
+          "paintLayouts": {
+            "paint-style-3": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 323,
+                  "y": 631,
+                  "width": 360
+                }
+              }
+            }
+          }
         },
         {
           "id": "shawl-6",
@@ -5541,7 +5722,19 @@ return {
           },
           "lockedNodeIds": [
             "coat-front"
-          ]
+          ],
+          "paintLayouts": {
+            "paint-style-3": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 324,
+                  "y": 622,
+                  "width": 359
+                }
+              }
+            }
+          }
         },
         {
           "id": "shawl-7",
@@ -5790,7 +5983,19 @@ return {
           },
           "lockedNodeIds": [
             "coat-front"
-          ]
+          ],
+          "paintLayouts": {
+            "paint-style-3": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 322,
+                  "y": 604,
+                  "width": 362
+                }
+              }
+            }
+          }
         },
         {
           "id": "double-breasted-notch-standard",
@@ -6035,7 +6240,19 @@ return {
               }
             }
           },
-          "lockedNodeIds": []
+          "lockedNodeIds": [],
+          "paintLayouts": {
+            "paint-style-3": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 325,
+                  "y": 614,
+                  "width": 359
+                }
+              }
+            }
+          }
         },
         {
           "id": "double-breasted-notch-wide",
@@ -6282,14 +6499,27 @@ return {
               }
             }
           },
-          "lockedNodeIds": []
+          "lockedNodeIds": [],
+          "paintLayouts": {
+            "paint-style-3": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 325,
+                  "y": 612,
+                  "width": 358,
+                  "height": 705
+                }
+              }
+            }
+          }
         }
       ]
     },
     {
       "id": "lapel-notch",
       "name": "Notch Lapels",
-      "defaultOptionId": "notch-1",
+      "defaultOptionId": "single-breasted-shawl-wide",
       "dependsOn": "notch",
       "options": [
         {
@@ -6482,7 +6712,21 @@ return {
           "lockedNodeIds": [
             "coat-back",
             "coat-back-2"
-          ]
+          ],
+          "paintLayouts": {
+            "paint-style-2": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 326,
+                  "y": 608,
+                  "width": 374,
+                  "height": 708
+                },
+                "visible": true
+              }
+            }
+          }
         },
         {
           "id": "notch-3",
@@ -6568,7 +6812,21 @@ return {
               }
             }
           },
-          "lockedNodeIds": []
+          "lockedNodeIds": [],
+          "paintLayouts": {
+            "paint-style-4": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 344,
+                  "y": 616,
+                  "width": 332,
+                  "height": 711
+                },
+                "zIndex": 2
+              }
+            }
+          }
         },
         {
           "id": "notch-4",
@@ -6968,7 +7226,20 @@ return {
           "lockedNodeIds": [
             "coat-back",
             "coat-back-2"
-          ]
+          ],
+          "paintLayouts": {
+            "paint-style-4": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 344,
+                  "y": 611,
+                  "width": 330
+                },
+                "zIndex": 2
+              }
+            }
+          }
         },
         {
           "id": "single-breasted-shawl-standard",
@@ -7057,7 +7328,51 @@ return {
               }
             }
           },
-          "lockedNodeIds": []
+          "lockedNodeIds": [],
+          "paintLayouts": {
+            "paint-style-4": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 345,
+                  "y": 612,
+                  "width": 330
+                },
+                "zIndex": 2
+              }
+            },
+            "paint-style-3": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 324,
+                  "y": 606,
+                  "width": 360
+                }
+              }
+            },
+            "paint-style-2": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 324,
+                  "y": 621,
+                  "width": 375,
+                  "height": 696
+                }
+              }
+            },
+            "paint-style-1": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "y": 614,
+                  "width": 371
+                },
+                "zIndex": 2
+              }
+            }
+          }
         },
         {
           "id": "single-breasted-shawl-wide",
@@ -7252,16 +7567,6 @@ return {
                 "zIndex": 2
               }
             },
-            "lapel-notch:single-breasted-shawl-standard": {
-              "pants-front": {
-                "type": "position",
-                "geometry": {
-                  "y": 602,
-                  "width": 373
-                },
-                "zIndex": 2
-              }
-            },
             "lapel-notch:single-breasted-shawl-wide": {
               "pants-front": {
                 "type": "position",
@@ -7269,6 +7574,15 @@ return {
                   "x": 316,
                   "y": 602,
                   "width": 376
+                },
+                "zIndex": 2
+              }
+            },
+            "lapel-shawl:shawl-2": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "width": 382
                 },
                 "zIndex": 2
               }
@@ -7304,10 +7618,8 @@ return {
               "type": "both",
               "image": "/customizer/pant-front2.png",
               "geometry": {
-                "x": 322,
-                "y": 608,
-                "width": 380,
-                "height": 706
+                "x": 353,
+                "y": 631
               }
             },
             "pants-back": {
@@ -7351,18 +7663,6 @@ return {
                 }
               }
             },
-            "lapel-notch:notch-2": {
-              "pants-front": {
-                "type": "position",
-                "geometry": {
-                  "x": 326,
-                  "y": 608,
-                  "width": 382,
-                  "height": 708
-                },
-                "visible": true
-              }
-            },
             "lapel-notch:notch-4": {
               "pants-front": {
                 "type": "position",
@@ -7399,17 +7699,6 @@ return {
                   "x": 323,
                   "y": 617,
                   "width": 382,
-                  "height": 696
-                }
-              }
-            },
-            "lapel-notch:single-breasted-shawl-standard": {
-              "pants-front": {
-                "type": "position",
-                "geometry": {
-                  "x": 324,
-                  "y": 621,
-                  "width": 380,
                   "height": 696
                 }
               }
@@ -7564,9 +7853,7 @@ return {
               "type": "both",
               "image": "/customizer/pant-front3.png",
               "geometry": {
-                "x": 326,
-                "y": 611,
-                "width": 357
+                "width": 351
               }
             },
             "pants-back": {
@@ -7693,6 +7980,17 @@ return {
                   "y": 588,
                   "width": 362,
                   "height": 704
+                }
+              }
+            },
+            "lapel-shawl:shawl-1": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 325,
+                  "y": 641,
+                  "width": 361,
+                  "height": 685
                 }
               }
             }
@@ -7829,27 +8127,7 @@ return {
                 "zIndex": 2
               }
             },
-            "lapel-notch:single-breasted-notch-wide": {
-              "pants-front": {
-                "type": "position",
-                "geometry": {
-                  "x": 341,
-                  "y": 611,
-                  "width": 336
-                },
-                "zIndex": 2
-              }
-            },
             "lapel-notch:single-breasted-shawl-standard": {
-              "pants-front": {
-                "type": "position",
-                "geometry": {
-                  "x": 345,
-                  "y": 612,
-                  "width": 330
-                },
-                "zIndex": 2
-              },
               "paint-model-front": {
                 "type": "position",
                 "geometry": {
@@ -7879,6 +8157,16 @@ return {
                   "width": 328,
                   "height": 711
                 }
+              },
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 342,
+                  "width": 335,
+                  "height": 697
+                },
+                "zIndex": 2,
+                "visible": true
               }
             },
             "lapel-shawl:double-breasted-notch-standard": {
@@ -7908,6 +8196,16 @@ return {
                   "y": 599,
                   "width": 327,
                   "height": 709
+                },
+                "zIndex": 2
+              }
+            },
+            "lapel-shawl:shawl-4": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 346,
+                  "width": 328
                 },
                 "zIndex": 2
               }
@@ -8136,7 +8434,7 @@ return {
             },
             "pants-front": {
               "type": "position",
-              "visible": false
+              "visible": true
             }
           },
           "lockedNodeIds": [
@@ -8329,6 +8627,15 @@ return {
               "geometry": {
                 "x": 201,
                 "y": 250
+              }
+            },
+            "pants-front": {
+              "type": "position",
+              "geometry": {
+                "x": 312,
+                "y": 634,
+                "width": 379,
+                "height": 683
               }
             }
           },
@@ -9344,6 +9651,15 @@ return {
                 "width": 110,
                 "height": 37.5
               }
+            },
+            "pants-front": {
+              "type": "position",
+              "geometry": {
+                "x": 311,
+                "y": 633,
+                "width": 379,
+                "height": 694
+              }
             }
           },
           "pocketLayouts": {
@@ -10356,6 +10672,15 @@ return {
                 "y": 648.8,
                 "width": 80,
                 "height": 95
+              }
+            },
+            "pants-front": {
+              "type": "position",
+              "geometry": {
+                "x": 315,
+                "y": 629,
+                "width": 371,
+                "height": 701
               }
             }
           },
@@ -11378,8 +11703,10 @@ return {
             "pants-front": {
               "type": "position",
               "geometry": {
-                "x": 334,
-                "y": 620
+                "x": 308,
+                "y": 641,
+                "width": 492,
+                "height": 675
               }
             }
           },
@@ -12580,7 +12907,8 @@ return {
             "pants-front": {
               "type": "position",
               "geometry": {
-                "x": 323
+                "x": 299,
+                "y": 636
               }
             }
           },

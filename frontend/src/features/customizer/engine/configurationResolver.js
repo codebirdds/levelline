@@ -1,5 +1,7 @@
 import { applyNodeUpdate } from "./patchMerger.js";
 
+const isTrouserNodeId = (nodeId = "") => nodeId.startsWith("pants-") || nodeId.startsWith("paint-model-");
+
 export const getGroup = (t, id) => t.groups.find((g) => g.id === id);
 export function findOption(t, optionId) {
   for (const group of t.groups) {
@@ -132,6 +134,10 @@ export function resolveGarment(t, selections, { skipGroupId, skipButtonLayout = 
     
     const ids = Object.keys(option.updates).sort((a, b) => order.indexOf(a) - order.indexOf(b));
     for (const nodeId of ids) {
+      // Suit pocket options own pocket layers only. Older saved options also
+      // contain pants geometry, which used to overwrite the selected lapel's
+      // trouser placement when a pocket style changed.
+      if (group.id === "coat-pocket-style" && isTrouserNodeId(nodeId)) continue;
       // In the admin editor, let the group being edited own the selected
       // node's geometry. Otherwise a dependent lapel patch can mask a trouser
       // drag: the patch is saved, but the canvas keeps rendering the child.
@@ -165,12 +171,28 @@ export function resolveGarment(t, selections, { skipGroupId, skipButtonLayout = 
     const trouserGroup = t.groups.find((group) => group.id === "paint-style");
     const trouserOption = trouserGroup?.options.find((option) => option.id === sel[trouserGroup.id]);
     const lapelKey = `${lapelGroupId}:${lapelOptionId}`;
-    for (const [nodeId, update] of Object.entries(trouserOption?.lapelLayouts?.[lapelKey] || {})) {
-      const node = state.get(nodeId);
-      if (!node) { missing.push({ optionId: trouserOption.id, nodeId }); continue; }
-      const { node: next, touched } = applyNodeUpdate(node, update);
-      for (const prop of touched) owner.set(`${nodeId}.${prop}`, trouserOption.id);
-      state.set(nodeId, next);
+    if (skipGroupId !== "paint-style" && skipGroupId !== lapelGroupId) {
+      for (const [nodeId, update] of Object.entries(trouserOption?.lapelLayouts?.[lapelKey] || {})) {
+        const node = state.get(nodeId);
+        if (!node) { missing.push({ optionId: trouserOption.id, nodeId }); continue; }
+        const { node: next, touched } = applyNodeUpdate(node, update);
+        for (const prop of touched) owner.set(`${nodeId}.${prop}`, trouserOption.id);
+        state.set(nodeId, next);
+      }
+
+      // Current templates keep paint/pants placement under the selected lapel,
+      // keyed by trouser fit. This runs after shared options so pocket selection
+      // cannot move it.
+      const lapelOption = t.groups.find((group) => group.id === lapelGroupId)
+        ?.options.find((option) => option.id === lapelOptionId);
+      const lapelPaintLayout = lapelOption?.paintLayouts?.[sel["paint-style"]] || {};
+      for (const [nodeId, update] of Object.entries(lapelPaintLayout)) {
+        const node = state.get(nodeId);
+        if (!node) { missing.push({ optionId: lapelOption.id, nodeId }); continue; }
+        const { node: next, touched } = applyNodeUpdate(node, update);
+        for (const prop of touched) owner.set(`${nodeId}.${prop}`, lapelOption.id);
+        state.set(nodeId, next);
+      }
     }
   }
 
@@ -180,6 +202,7 @@ export function resolveGarment(t, selections, { skipGroupId, skipButtonLayout = 
     const pocketOption = t.groups.find((group) => group.id === pocketGroupId)?.options.find((option) => option.id === sel[pocketGroupId]);
     const pocketUpdates = pocketOption?.pocketLayouts?.[pocketLayoutKey] || {};
     for (const [nodeId, update] of Object.entries(pocketUpdates)) {
+      if (pocketGroupId === "coat-pocket-style" && isTrouserNodeId(nodeId)) continue;
       const node = state.get(nodeId);
       if (!node) { missing.push({ optionId: pocketOption.id, nodeId }); continue; }
       const { node: next, touched } = applyNodeUpdate(node, update);
