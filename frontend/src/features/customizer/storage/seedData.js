@@ -7614,14 +7614,6 @@ return {
                 "height": 765
               }
             },
-            "pants-front": {
-              "type": "both",
-              "image": "/customizer/pant-front2.png",
-              "geometry": {
-                "x": 353,
-                "y": 631
-              }
-            },
             "pants-back": {
               "type": "both",
               "image": "/customizer/pant-back2.png",
@@ -7647,6 +7639,14 @@ return {
                 "y": 198,
                 "width": 483,
                 "height": 565
+              }
+            },
+            "pants-front": {
+              "type": "both",
+              "image": "/customizer/pant-front2.png",
+              "geometry": {
+                "x": 322,
+                "y": 635
               }
             }
           },
@@ -7849,13 +7849,6 @@ return {
                 "height": 769
               }
             },
-            "pants-front": {
-              "type": "both",
-              "image": "/customizer/pant-front3.png",
-              "geometry": {
-                "width": 351
-              }
-            },
             "pants-back": {
               "type": "both",
               "image": "/customizer/pant-back3.png",
@@ -7881,6 +7874,15 @@ return {
                 "y": 197,
                 "width": 482,
                 "height": 576
+              }
+            },
+            "pants-front": {
+              "type": "both",
+              "image": "/customizer/pant-front3.png",
+              "geometry": {
+                "x": 323,
+                "y": 644,
+                "width": 364
               }
             }
           },
@@ -8021,16 +8023,6 @@ return {
                 "height": 761
               }
             },
-            "pants-front": {
-              "type": "both",
-              "image": "/customizer/pant-front4.png",
-              "geometry": {
-                "x": 344,
-                "width": 329,
-                "height": 711
-              },
-              "zIndex": 2
-            },
             "pants-back": {
               "type": "both",
               "image": "/customizer/pant-back4.png",
@@ -8057,6 +8049,17 @@ return {
                 "x": 264,
                 "width": 483
               }
+            },
+            "pants-front": {
+              "type": "both",
+              "image": "/customizer/pant-front4.png",
+              "geometry": {
+                "x": 346,
+                "y": 601,
+                "width": 328,
+                "height": 711
+              },
+              "zIndex": 2
             }
           },
           "lapelLayouts": {
