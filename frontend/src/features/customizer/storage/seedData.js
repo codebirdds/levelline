@@ -2687,7 +2687,7 @@ export function ensureSuitWaistcoatView(template) {
       ["single-breasted-notch-slim", "Notch Slim", 0.94, "notch-2"],
       ["single-breasted-notch-wide", "Notch Wide", 1.08, "notch-2"],
       ["single-breasted-shawl-standard", "Shawl Standard", 1, "notch-3"],
-      ["single-breasted-shawl-wide", "Shawl Wide", 1.08, "notch-3"],
+      ["single-breasted-shawl-wide", "Shawl Wide", 1, "notch-3"],
     ]).filter(([id]) => !group.options.some((option) => option.id === id))
       .map(([id, name, scale, sourceId]) => {
         const reference = group.options.find((option) => option.id === sourceId) || group.options[0];
@@ -2701,21 +2701,45 @@ export function ensureSuitWaistcoatView(template) {
           geometry.width = nextWidth;
           if (Number.isFinite(geometry.x)) geometry.x -= (nextWidth - previousWidth) / 2;
         }
-        if (id === "single-breasted-shawl-standard") {
+        if (id === "single-breasted-shawl-standard" || id === "single-breasted-shawl-wide") {
           ["coat-front", "coat-product"].forEach((nodeId) => {
-            if (option.updates?.[nodeId]) option.updates[nodeId].image = "/customizer/single-breasted-shawl-standard.png";
+            if (option.updates?.[nodeId]) option.updates[nodeId].image = `/customizer/${id}.png`;
           });
         }
         return { ...option, id, groupId: group.id, name };
       }).filter(Boolean);
     return additions.length ? { ...group, options: [...group.options, ...additions] } : group;
   });
+  const groupsWithAlignedShawlWidths = groupsWithDoubleBreastedNotch.map((group) => {
+    if (group.id !== "lapel-notch") return group;
+    const standard = group.options.find((option) => option.id === "single-breasted-shawl-standard");
+    if (!standard) return group;
+    const sharedGeometry = Object.fromEntries(["coat-front", "coat-product", "pants-front"]
+      .map((nodeId) => [nodeId, standard.updates?.[nodeId]?.geometry])
+      .filter(([, geometry]) => geometry));
+    return {
+      ...group,
+      options: group.options.map((option) => {
+        if (!["single-breasted-shawl-standard", "single-breasted-shawl-wide"].includes(option.id)) return option;
+        const updates = { ...(option.updates || {}) };
+        for (const [nodeId, geometry] of Object.entries(sharedGeometry)) {
+          if (!updates[nodeId]) continue;
+          updates[nodeId] = {
+            ...updates[nodeId],
+            ...(nodeId.startsWith("coat-") && { image: `/customizer/${option.id}.png` }),
+            geometry: { ...geometry },
+          };
+        }
+        return { ...option, updates };
+      }),
+    };
+  });
   const buttonNodeIds = new Set(nodes.filter((node) => node.svgButton).map((node) => node.id));
   const buttonCountGroups = {
-    "lapel-notch": groupsWithDoubleBreastedNotch.find((group) => group.id === "single-button-count"),
-    "lapel-shawl": groupsWithDoubleBreastedNotch.find((group) => group.id === "double-button-count"),
+    "lapel-notch": groupsWithAlignedShawlWidths.find((group) => group.id === "single-button-count"),
+    "lapel-shawl": groupsWithAlignedShawlWidths.find((group) => group.id === "double-button-count"),
   };
-  const groupsWithLapelButtonLayouts = groupsWithDoubleBreastedNotch.map((group) => {
+  const groupsWithLapelButtonLayouts = groupsWithAlignedShawlWidths.map((group) => {
     if (!["lapel-notch", "lapel-shawl"].includes(group.id)) return group;
     const countGroup = buttonCountGroups[group.id];
     return {
