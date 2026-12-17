@@ -2727,7 +2727,7 @@ export function ensureSuitWaistcoatView(template) {
           updates[nodeId] = {
             ...updates[nodeId],
             ...(nodeId.startsWith("coat-") && { image: `/customizer/${option.id}.png` }),
-            geometry: { ...geometry },
+            geometry: { ...geometry, ...(updates[nodeId].geometry || {}) },
           };
         }
         return { ...option, updates };
@@ -3032,7 +3032,9 @@ export function ensureSuitWaistcoatView(template) {
             updates[nodeId] = {
               ...currentUpdate,
               image,
-              ...(referenceUpdate?.geometry && { geometry: { ...referenceUpdate.geometry } }),
+              ...(referenceUpdate?.geometry && {
+                geometry: { ...referenceUpdate.geometry, ...(currentUpdate.geometry || {}) },
+              }),
             };
           } else if (referenceUpdate) {
             updates[nodeId] = { ...referenceUpdate, image };
@@ -4259,14 +4261,14 @@ return {
                 "type": "position",
                 "geometry": {
                   "x": 440,
-                  "y": 687.5
+                  "y": 686.3
                 }
               },
               "button-product-double-2": {
                 "type": "position",
                 "geometry": {
                   "x": 535,
-                  "y": 685
+                  "y": 683.8
                 }
               }
             },
@@ -6388,10 +6390,10 @@ return {
               "type": "both",
               "image": "/customizer/single-breasted-notch-standard.png",
               "geometry": {
-                "x": 205,
-                "y": 248.8,
-                "width": 587.5,
-                "height": 693.8
+                "x": 212.5,
+                "y": 242.5,
+                "width": 568.8,
+                "height": 683.8
               }
             },
             "pocket-front-right-1": {
@@ -6472,7 +6474,7 @@ return {
                 "type": "position",
                 "geometry": {
                   "x": 487.5,
-                  "y": 645
+                  "y": 642.5
                 }
               }
             }
@@ -6750,16 +6752,6 @@ return {
           "name": "Notch Slim",
           "priceDelta": 0,
           "updates": {
-            "coat-product": {
-              "type": "both",
-              "image": "/customizer/single-breasted-notch-slim.png",
-              "geometry": {
-                "x": 205,
-                "y": 248.8,
-                "width": 587.5,
-                "height": 693.8
-              }
-            },
             "pocket-front-right-1": {
               "type": "position",
               "geometry": {
@@ -6787,10 +6779,20 @@ return {
               "type": "both",
               "image": "/customizer/single-breasted-notch-slim.png",
               "geometry": {
-                "x": 262,
-                "y": 209,
-                "width": 470,
-                "height": 555
+                "x": 265,
+                "y": 211,
+                "width": 465,
+                "height": 549
+              }
+            },
+            "coat-product": {
+              "type": "both",
+              "image": "/customizer/single-breasted-notch-slim.png",
+              "geometry": {
+                "x": 202,
+                "y": 242.5,
+                "width": 579,
+                "height": 699
               }
             }
           },
@@ -6807,24 +6809,23 @@ return {
               "button-front-single-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 492,
-                  "y": 541
+                  "x": 494,
+                  "y": 538
                 }
               },
               "button-product-single-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 491.3,
-                  "y": 708.8,
-                  "height": 28.8,
-                  "width": 22.5
+                  "x": 490,
+                  "y": 732.5,
+                  "height": 28.8
                 }
               },
               "button-product-single-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 487.5,
-                  "y": 631.3
+                  "x": 485,
+                  "y": 660
                 }
               }
             },
@@ -6839,8 +6840,8 @@ return {
               "button-product-single-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 487.5,
-                  "y": 632.5
+                  "x": 485,
+                  "y": 657.5
                 }
               }
             }
@@ -6860,10 +6861,10 @@ return {
               "type": "both",
               "image": "/customizer/single-breasted-notch-wide.png",
               "geometry": {
-                "x": 205,
-                "y": 248.8,
-                "width": 587.5,
-                "height": 693.8
+                "x": 212.5,
+                "y": 242.5,
+                "width": 568.8,
+                "height": 683.8
               }
             },
             "pocket-front-right-1": {
@@ -6893,10 +6894,17 @@ return {
               "type": "both",
               "image": "/customizer/single-breasted-notch-wide.png",
               "geometry": {
-                "x": 266,
-                "y": 200,
-                "width": 466,
-                "height": 549
+                "x": 274,
+                "y": 207,
+                "width": 455,
+                "height": 547
+              }
+            },
+            "pocket-front-left-2": {
+              "type": "position",
+              "geometry": {
+                "x": 396,
+                "y": 538
               }
             }
           },
@@ -6920,16 +6928,16 @@ return {
               "button-product-single-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 488.8,
-                  "y": 712.5,
+                  "x": 483.8,
+                  "y": 723.8,
                   "height": 28.8
                 }
               },
               "button-product-single-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 486.3,
-                  "y": 628.8
+                  "x": 482.5,
+                  "y": 646.3
                 }
               }
             },
@@ -6944,8 +6952,8 @@ return {
               "button-product-single-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 492.5,
-                  "y": 628.8
+                  "x": 482.5,
+                  "y": 648.8
                 }
               }
             }
@@ -6965,20 +6973,10 @@ return {
               "type": "both",
               "image": "/customizer/single-breasted-shawl-standard.png",
               "geometry": {
-                "x": 205,
-                "y": 242.5,
-                "width": 583.8,
-                "height": 700
-              }
-            },
-            "coat-front": {
-              "type": "both",
-              "image": "/customizer/single-breasted-shawl-standard.png",
-              "geometry": {
-                "x": 268,
-                "y": 207,
-                "width": 467,
-                "height": 560
+                "x": 103.8,
+                "y": 206.3,
+                "width": 780,
+                "height": 791.3
               }
             },
             "pants-front": {
@@ -6988,6 +6986,16 @@ return {
                 "width": 370,
                 "height": 703
               }
+            },
+            "coat-front": {
+              "type": "both",
+              "image": "/customizer/single-breasted-shawl-standard.png",
+              "geometry": {
+                "x": 187,
+                "y": 178,
+                "width": 624,
+                "height": 633
+              }
             }
           },
           "buttonLayouts": {
@@ -6995,31 +7003,33 @@ return {
               "button-front-single-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 493,
-                  "y": 588,
-                  "height": 23
+                  "x": 495,
+                  "y": 605,
+                  "height": 23,
+                  "width": 18
                 }
               },
               "button-front-single-1": {
                 "type": "position",
                 "geometry": {
                   "x": 492,
-                  "y": 521
+                  "y": 529
                 }
               },
               "button-product-single-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 486.3,
-                  "y": 718.8,
-                  "height": 28.8
+                  "x": 488.8,
+                  "y": 740,
+                  "height": 28.8,
+                  "width": 22.5
                 }
               },
               "button-product-single-1": {
                 "type": "position",
                 "geometry": {
                   "x": 485,
-                  "y": 635
+                  "y": 645
                 }
               }
             },
@@ -7028,14 +7038,14 @@ return {
                 "type": "position",
                 "geometry": {
                   "x": 492,
-                  "y": 520
+                  "y": 530
                 }
               },
               "button-product-single-1": {
                 "type": "position",
                 "geometry": {
                   "x": 485,
-                  "y": 633.8
+                  "y": 646.3
                 }
               }
             }
@@ -7052,27 +7062,28 @@ return {
               "type": "both",
               "image": "/customizer/single-breasted-shawl-wide.png",
               "geometry": {
-                "x": 206.3,
-                "y": 243.8,
-                "width": 581.3,
-                "height": 687.5
+                "x": 56.3,
+                "y": 160,
+                "width": 885,
+                "height": 867.5
+              }
+            },
+            "pants-front": {
+              "type": "position",
+              "geometry": {
+                "x": 316,
+                "width": 370,
+                "height": 703
               }
             },
             "coat-front": {
               "type": "both",
               "image": "/customizer/single-breasted-shawl-wide.png",
               "geometry": {
-                "x": 269,
-                "y": 208,
-                "width": 465,
-                "height": 550
-              }
-            },
-            "pants-front": {
-              "type": "position",
-              "geometry": {
-                "x": 318,
-                "height": 709
+                "x": 149,
+                "y": 141,
+                "width": 708,
+                "height": 694
               }
             }
           },
@@ -7081,31 +7092,33 @@ return {
               "button-front-single-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 492,
-                  "y": 584,
-                  "height": 23
+                  "x": 496,
+                  "y": 595,
+                  "height": 23,
+                  "width": 18
                 }
               },
               "button-front-single-1": {
                 "type": "position",
                 "geometry": {
                   "x": 492,
-                  "y": 518
+                  "y": 522
                 }
               },
               "button-product-single-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 485,
-                  "y": 713.8,
-                  "height": 28.8
+                  "x": 490,
+                  "y": 727.5,
+                  "height": 28.8,
+                  "width": 22.5
                 }
               },
               "button-product-single-1": {
                 "type": "position",
                 "geometry": {
                   "x": 485,
-                  "y": 631.3
+                  "y": 636.3
                 }
               }
             },
@@ -7113,15 +7126,15 @@ return {
               "button-front-single-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 492,
-                  "y": 518
+                  "x": 493,
+                  "y": 522
                 }
               },
               "button-product-single-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 485,
-                  "y": 631.3
+                  "x": 486.3,
+                  "y": 636.3
                 }
               }
             }
@@ -7411,7 +7424,8 @@ return {
                 "type": "position",
                 "geometry": {
                   "x": 322,
-                  "width": 380
+                  "width": 380,
+                  "height": 706
                 }
               }
             },
@@ -7426,6 +7440,90 @@ return {
                 },
                 "visible": true,
                 "zIndex": 2
+              }
+            },
+            "lapel-shawl:shawl-2": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 322,
+                  "y": 608,
+                  "width": 380,
+                  "height": 706
+                },
+                "visible": true
+              }
+            },
+            "lapel-shawl:shawl-3": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 322,
+                  "y": 608,
+                  "width": 380,
+                  "height": 706
+                },
+                "visible": true
+              }
+            },
+            "lapel-shawl:shawl-4": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 322,
+                  "y": 608,
+                  "width": 380,
+                  "height": 706
+                },
+                "visible": true
+              }
+            },
+            "lapel-shawl:shawl-5": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 322,
+                  "y": 608,
+                  "width": 380,
+                  "height": 706
+                },
+                "visible": true
+              }
+            },
+            "lapel-shawl:shawl-6": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 322,
+                  "y": 608,
+                  "width": 380,
+                  "height": 706
+                },
+                "visible": true
+              }
+            },
+            "lapel-shawl:shawl-7": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 322,
+                  "y": 608,
+                  "width": 380,
+                  "height": 706
+                },
+                "visible": true
+              }
+            },
+            "lapel-shawl:double-breasted-notch-wide": {
+              "pants-front": {
+                "type": "position",
+                "geometry": {
+                  "x": 322,
+                  "y": 608,
+                  "width": 380,
+                  "height": 706
+                },
+                "visible": true
               }
             }
           }
@@ -7949,12 +8047,6 @@ return {
           "name": "Single Breasted - 2 Buttons",
           "priceDelta": 0,
           "updates": {
-            "pocket-product-right-1": {
-              "type": "position",
-              "geometry": {
-                "x": 583.8
-              }
-            },
             "pocket-front-right-1": {
               "type": "position",
               "geometry": {
@@ -7971,6 +8063,13 @@ return {
               "type": "position",
               "geometry": {
                 "x": 350
+              }
+            },
+            "pocket-product-right-1": {
+              "type": "position",
+              "geometry": {
+                "x": 571,
+                "y": 727
               }
             }
           },
@@ -8219,9 +8318,12 @@ return {
                 "height": 57.5
               }
             },
-            "pants-front": {
+            "coat-product": {
               "type": "position",
-              "visible": false
+              "geometry": {
+                "x": 201,
+                "y": 250
+              }
             }
           },
           "pocketLayouts": {
@@ -8561,7 +8663,8 @@ return {
                   "y": 604,
                   "width": 59,
                   "height": 47
-                }
+                },
+                "visible": true
               },
               "pocket-front-left-2": {
                 "type": "position",
@@ -8580,13 +8683,14 @@ return {
                   "y": 597,
                   "width": 56,
                   "height": 47
-                }
+                },
+                "visible": true
               },
               "pocket-product-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 330,
-                  "y": 732.5,
+                  "x": 332.5,
+                  "y": 738.8,
                   "width": 73.8,
                   "height": 58.8
                 },
@@ -8605,8 +8709,8 @@ return {
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 592.5,
-                  "y": 717.5,
+                  "x": 582.5,
+                  "y": 730,
                   "width": 70,
                   "height": 58.8
                 },
@@ -8841,12 +8945,11 @@ return {
               "pocket-front-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 374,
+                  "x": 380,
                   "y": 596,
                   "width": 55,
                   "height": 48
-                },
-                "visible": true
+                }
               },
               "pocket-front-left-2": {
                 "type": "position",
@@ -8861,12 +8964,11 @@ return {
               "pocket-front-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 575,
-                  "y": 592,
+                  "x": 569,
+                  "y": 593,
                   "width": 56,
                   "height": 47
-                },
-                "visible": true
+                }
               },
               "pocket-product-left-1": {
                 "type": "position",
@@ -8891,24 +8993,22 @@ return {
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 588.8,
-                  "y": 723.8,
+                  "x": 582,
+                  "y": 733,
                   "width": 70,
                   "height": 58.8
-                },
-                "visible": true
+                }
               }
             },
             "lapel-notch:single-breasted-notch-wide": {
               "pocket-front-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 373,
-                  "y": 594,
+                  "x": 389,
+                  "y": 595,
                   "width": 55,
                   "height": 48
-                },
-                "visible": true
+                }
               },
               "pocket-front-left-2": {
                 "type": "position",
@@ -8923,7 +9023,7 @@ return {
               "pocket-front-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 570,
+                  "x": 567,
                   "y": 593,
                   "width": 56,
                   "height": 47
@@ -8932,12 +9032,11 @@ return {
               "pocket-product-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 336.3,
-                  "y": 726.3,
+                  "x": 353,
+                  "y": 729,
                   "width": 68.8,
                   "height": 60
-                },
-                "visible": true
+                }
               },
               "pocket-product-left-2": {
                 "type": "position",
@@ -8952,8 +9051,8 @@ return {
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 588.8,
-                  "y": 723.8,
+                  "x": 582.5,
+                  "y": 725,
                   "width": 70,
                   "height": 58.8
                 },
@@ -8984,9 +9083,9 @@ return {
               "pocket-front-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 575,
-                  "y": 592,
-                  "width": 56,
+                  "x": 569,
+                  "y": 597,
+                  "width": 55,
                   "height": 47
                 },
                 "visible": true
@@ -9014,9 +9113,9 @@ return {
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 588.8,
-                  "y": 723.8,
-                  "width": 70,
+                  "x": 581.3,
+                  "y": 730,
+                  "width": 68.8,
                   "height": 58.8
                 },
                 "visible": true
@@ -9026,7 +9125,7 @@ return {
               "pocket-front-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 374,
+                  "x": 377,
                   "y": 596,
                   "width": 55,
                   "height": 48
@@ -9046,8 +9145,8 @@ return {
               "pocket-front-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 575,
-                  "y": 592,
+                  "x": 571,
+                  "y": 593,
                   "width": 56,
                   "height": 47
                 },
@@ -9056,7 +9155,7 @@ return {
               "pocket-product-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 337.5,
+                  "x": 341.3,
                   "y": 728.8,
                   "width": 68.8,
                   "height": 60
@@ -9076,8 +9175,8 @@ return {
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 588.8,
-                  "y": 723.8,
+                  "x": 583.8,
+                  "y": 725,
                   "width": 70,
                   "height": 58.8
                 },
@@ -9233,10 +9332,6 @@ return {
                 "width": 110,
                 "height": 37.5
               }
-            },
-            "pants-front": {
-              "type": "position",
-              "visible": false
             }
           },
           "pocketLayouts": {
@@ -9576,7 +9671,8 @@ return {
                   "y": 595,
                   "width": 50,
                   "height": 26
-                }
+                },
+                "visible": true
               },
               "pocket-front-left-2": {
                 "type": "position",
@@ -9595,12 +9691,13 @@ return {
                   "y": 592,
                   "width": 57,
                   "height": 28
-                }
+                },
+                "visible": true
               },
               "pocket-product-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 337.5,
+                  "x": 341.3,
                   "y": 727.5,
                   "width": 62.5,
                   "height": 32.5
@@ -9620,8 +9717,8 @@ return {
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 591.3,
-                  "y": 721.3,
+                  "x": 576.3,
+                  "y": 723.8,
                   "width": 71.3,
                   "height": 35
                 },
@@ -9852,7 +9949,7 @@ return {
               "pocket-front-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 380,
+                  "x": 384,
                   "y": 596,
                   "width": 50,
                   "height": 26
@@ -9875,17 +9972,17 @@ return {
                   "y": 594,
                   "width": 57,
                   "height": 28
-                }
+                },
+                "visible": true
               },
               "pocket-product-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 338.8,
-                  "y": 728.8,
+                  "x": 349,
+                  "y": 729,
                   "width": 62.5,
                   "height": 32.5
-                },
-                "visible": true
+                }
               },
               "pocket-product-left-2": {
                 "type": "position",
@@ -9900,8 +9997,8 @@ return {
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 587.5,
-                  "y": 723.8,
+                  "x": 580,
+                  "y": 726.3,
                   "width": 71.3,
                   "height": 35
                 },
@@ -9912,8 +10009,8 @@ return {
               "pocket-front-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 377,
-                  "y": 596,
+                  "x": 389,
+                  "y": 599,
                   "width": 50,
                   "height": 26
                 }
@@ -9931,8 +10028,8 @@ return {
               "pocket-front-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 570,
-                  "y": 593,
+                  "x": 568,
+                  "y": 594,
                   "width": 55,
                   "height": 27
                 }
@@ -9940,12 +10037,11 @@ return {
               "pocket-product-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 338.8,
-                  "y": 728.8,
+                  "x": 358,
+                  "y": 733,
                   "width": 62.5,
                   "height": 32.5
-                },
-                "visible": true
+                }
               },
               "pocket-product-left-2": {
                 "type": "position",
@@ -9960,8 +10056,8 @@ return {
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 591.3,
-                  "y": 723.8,
+                  "x": 582.5,
+                  "y": 725,
                   "width": 68.8,
                   "height": 33.8
                 },
@@ -9972,10 +10068,10 @@ return {
               "pocket-front-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 375,
-                  "y": 596,
-                  "width": 50,
-                  "height": 26
+                  "x": 376,
+                  "y": 602,
+                  "width": 52,
+                  "height": 27
                 },
                 "visible": true
               },
@@ -9992,8 +10088,8 @@ return {
               "pocket-front-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 574,
-                  "y": 592,
+                  "x": 569,
+                  "y": 600,
                   "width": 57,
                   "height": 28
                 },
@@ -10002,10 +10098,10 @@ return {
               "pocket-product-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 338.8,
-                  "y": 728.8,
-                  "width": 62.5,
-                  "height": 32.5
+                  "x": 340,
+                  "y": 736.3,
+                  "width": 65,
+                  "height": 33.8
                 },
                 "visible": true
               },
@@ -10022,8 +10118,8 @@ return {
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 587.5,
-                  "y": 723.8,
+                  "x": 581.3,
+                  "y": 733.8,
                   "width": 71.3,
                   "height": 35
                 },
@@ -10034,7 +10130,7 @@ return {
               "pocket-front-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 375,
+                  "x": 381,
                   "y": 596,
                   "width": 50,
                   "height": 26
@@ -10054,7 +10150,7 @@ return {
               "pocket-front-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 574,
+                  "x": 565,
                   "y": 592,
                   "width": 57,
                   "height": 28
@@ -10064,7 +10160,7 @@ return {
               "pocket-product-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 338.8,
+                  "x": 346.3,
                   "y": 728.8,
                   "width": 62.5,
                   "height": 32.5
@@ -10084,7 +10180,7 @@ return {
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 587.5,
+                  "x": 576.3,
                   "y": 723.8,
                   "width": 71.3,
                   "height": 35
@@ -10583,7 +10679,8 @@ return {
                   "y": 609,
                   "width": 52,
                   "height": 68
-                }
+                },
+                "visible": true
               },
               "pocket-front-left-2": {
                 "type": "position",
@@ -10602,12 +10699,13 @@ return {
                   "y": 601,
                   "width": 53,
                   "height": 67
-                }
+                },
+                "visible": true
               },
               "pocket-product-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 328.8,
+                  "x": 341.3,
                   "y": 745,
                   "width": 65,
                   "height": 85
@@ -10627,8 +10725,8 @@ return {
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 602.5,
-                  "y": 732.5,
+                  "x": 593.8,
+                  "y": 735,
                   "width": 66.3,
                   "height": 83.8
                 },
@@ -10863,12 +10961,11 @@ return {
               "pocket-front-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 369,
-                  "y": 610,
+                  "x": 376,
+                  "y": 608,
                   "width": 52,
                   "height": 68
-                },
-                "visible": true
+                }
               },
               "pocket-front-left-2": {
                 "type": "position",
@@ -10883,22 +10980,20 @@ return {
               "pocket-front-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 583,
-                  "y": 600,
+                  "x": 578,
+                  "y": 602,
                   "width": 53,
                   "height": 67
-                },
-                "visible": true
+                }
               },
               "pocket-product-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 331.3,
-                  "y": 746.3,
+                  "x": 341,
+                  "y": 748,
                   "width": 65,
                   "height": 85
-                },
-                "visible": true
+                }
               },
               "pocket-product-left-2": {
                 "type": "position",
@@ -10913,24 +11008,22 @@ return {
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 598.8,
-                  "y": 733.8,
+                  "x": 590,
+                  "y": 737,
                   "width": 66.3,
                   "height": 83.8
-                },
-                "visible": true
+                }
               }
             },
             "lapel-notch:single-breasted-notch-wide": {
               "pocket-front-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 369,
+                  "x": 378,
                   "y": 610,
                   "width": 52,
                   "height": 68
-                },
-                "visible": true
+                }
               },
               "pocket-front-left-2": {
                 "type": "position",
@@ -10949,7 +11042,8 @@ return {
                   "y": 604,
                   "width": 53,
                   "height": 67
-                }
+                },
+                "visible": true
               },
               "pocket-product-left-1": {
                 "type": "position",
@@ -10974,8 +11068,8 @@ return {
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 598.8,
-                  "y": 733.8,
+                  "x": 593.8,
+                  "y": 738.8,
                   "width": 66.3,
                   "height": 83.8
                 },
@@ -11006,8 +11100,8 @@ return {
               "pocket-front-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 583,
-                  "y": 600,
+                  "x": 578,
+                  "y": 606,
                   "width": 53,
                   "height": 67
                 },
@@ -11036,8 +11130,8 @@ return {
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 598.8,
-                  "y": 733.8,
+                  "x": 592.5,
+                  "y": 741.3,
                   "width": 66.3,
                   "height": 83.8
                 },
@@ -11048,8 +11142,8 @@ return {
               "pocket-front-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 369,
-                  "y": 610,
+                  "x": 370,
+                  "y": 608,
                   "width": 52,
                   "height": 68
                 },
@@ -11068,9 +11162,9 @@ return {
               "pocket-front-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 583,
-                  "y": 600,
-                  "width": 53,
+                  "x": 579,
+                  "y": 599,
+                  "width": 52,
                   "height": 67
                 },
                 "visible": true
@@ -11078,8 +11172,8 @@ return {
               "pocket-product-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 331.3,
-                  "y": 746.3,
+                  "x": 332.5,
+                  "y": 743.8,
                   "width": 65,
                   "height": 85
                 },
@@ -11098,9 +11192,9 @@ return {
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 598.8,
-                  "y": 733.8,
-                  "width": 66.3,
+                  "x": 593.8,
+                  "y": 732.5,
+                  "width": 65,
                   "height": 83.8
                 },
                 "visible": true
@@ -11257,6 +11351,13 @@ return {
                 "y": 667.5,
                 "width": 110,
                 "height": 57.5
+              }
+            },
+            "pants-front": {
+              "type": "position",
+              "geometry": {
+                "x": 334,
+                "y": 620
               }
             }
           },
@@ -11723,7 +11824,8 @@ return {
                   "y": 605,
                   "width": 56,
                   "height": 40
-                }
+                },
+                "visible": true
               },
               "pocket-front-left-2": {
                 "type": "position",
@@ -11732,7 +11834,8 @@ return {
                   "y": 531,
                   "width": 56,
                   "height": 45
-                }
+                },
+                "visible": true
               },
               "pocket-front-right-1": {
                 "type": "position",
@@ -11741,13 +11844,14 @@ return {
                   "y": 599,
                   "width": 50,
                   "height": 44
-                }
+                },
+                "visible": true
               },
               "pocket-product-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 330,
-                  "y": 732.5,
+                  "x": 333.8,
+                  "y": 740,
                   "width": 70,
                   "height": 50
                 },
@@ -11756,8 +11860,8 @@ return {
               "pocket-product-left-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 342.5,
-                  "y": 660,
+                  "x": 351.3,
+                  "y": 647.5,
                   "width": 70,
                   "height": 56.3
                 },
@@ -11766,8 +11870,8 @@ return {
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 601.3,
-                  "y": 726.3,
+                  "x": 590,
+                  "y": 732.5,
                   "width": 62.5,
                   "height": 55
                 },
@@ -12018,8 +12122,8 @@ return {
               "pocket-front-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 371,
-                  "y": 606,
+                  "x": 376,
+                  "y": 607,
                   "width": 56,
                   "height": 40
                 }
@@ -12027,8 +12131,8 @@ return {
               "pocket-front-left-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 381,
-                  "y": 540,
+                  "x": 385,
+                  "y": 533,
                   "width": 56,
                   "height": 45
                 }
@@ -12036,8 +12140,8 @@ return {
               "pocket-front-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 582,
-                  "y": 601,
+                  "x": 578,
+                  "y": 603,
                   "width": 50,
                   "height": 44
                 }
@@ -12045,40 +12149,37 @@ return {
               "pocket-product-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 333.8,
-                  "y": 727.5,
+                  "x": 338,
+                  "y": 748,
                   "width": 70,
                   "height": 50
-                },
-                "visible": true
+                }
               },
               "pocket-product-left-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 346.3,
-                  "y": 652.5,
+                  "x": 352,
+                  "y": 656,
                   "width": 70,
                   "height": 56.3
-                },
-                "visible": true
+                }
               },
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 595,
-                  "y": 721.3,
+                  "x": 590,
+                  "y": 744,
                   "width": 62.5,
                   "height": 55
-                },
-                "visible": true
+                }
               }
             },
             "lapel-notch:single-breasted-notch-wide": {
               "pocket-front-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 370,
-                  "y": 604,
+                  "x": 380,
+                  "y": 610,
                   "width": 56,
                   "height": 40
                 }
@@ -12086,8 +12187,8 @@ return {
               "pocket-front-left-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 382,
-                  "y": 534,
+                  "x": 392,
+                  "y": 528,
                   "width": 56,
                   "height": 45
                 }
@@ -12099,45 +12200,43 @@ return {
                   "y": 598,
                   "width": 50,
                   "height": 44
-                }
+                },
+                "visible": true
               },
               "pocket-product-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 333.8,
-                  "y": 727.5,
+                  "x": 341,
+                  "y": 751,
                   "width": 70,
                   "height": 50
-                },
-                "visible": true
+                }
               },
               "pocket-product-left-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 346.3,
-                  "y": 652.5,
+                  "x": 360,
+                  "y": 649,
                   "width": 70,
                   "height": 56.3
-                },
-                "visible": true
+                }
               },
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 595,
-                  "y": 721.3,
+                  "x": 593,
+                  "y": 757,
                   "width": 62.5,
                   "height": 55
-                },
-                "visible": true
+                }
               }
             },
             "lapel-notch:single-breasted-shawl-standard": {
               "pocket-front-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 371,
-                  "y": 595,
+                  "x": 372,
+                  "y": 606,
                   "width": 56,
                   "height": 40
                 },
@@ -12146,18 +12245,18 @@ return {
               "pocket-front-left-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 381,
-                  "y": 535,
-                  "width": 56,
-                  "height": 45
+                  "x": 387,
+                  "y": 536,
+                  "width": 52,
+                  "height": 41
                 },
                 "visible": true
               },
               "pocket-front-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 580,
-                  "y": 590,
+                  "x": 576,
+                  "y": 600,
                   "width": 50,
                   "height": 44
                 },
@@ -12166,8 +12265,8 @@ return {
               "pocket-product-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 333.8,
-                  "y": 727.5,
+                  "x": 335,
+                  "y": 741.3,
                   "width": 70,
                   "height": 50
                 },
@@ -12176,18 +12275,18 @@ return {
               "pocket-product-left-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 346.3,
-                  "y": 652.5,
-                  "width": 70,
-                  "height": 56.3
+                  "x": 353.8,
+                  "y": 653.8,
+                  "width": 65,
+                  "height": 51.3
                 },
                 "visible": true
               },
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 595,
-                  "y": 721.3,
+                  "x": 590,
+                  "y": 733.8,
                   "width": 62.5,
                   "height": 55
                 },
@@ -12198,8 +12297,8 @@ return {
               "pocket-front-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 371,
-                  "y": 595,
+                  "x": 374,
+                  "y": 598,
                   "width": 56,
                   "height": 40
                 },
@@ -12208,18 +12307,18 @@ return {
               "pocket-front-left-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 381,
-                  "y": 535,
-                  "width": 56,
-                  "height": 45
+                  "x": 390,
+                  "y": 529,
+                  "width": 50,
+                  "height": 42
                 },
                 "visible": true
               },
               "pocket-front-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 580,
-                  "y": 590,
+                  "x": 575,
+                  "y": 591,
                   "width": 50,
                   "height": 44
                 },
@@ -12228,8 +12327,8 @@ return {
               "pocket-product-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 333.8,
-                  "y": 727.5,
+                  "x": 337.5,
+                  "y": 731.3,
                   "width": 70,
                   "height": 50
                 },
@@ -12238,18 +12337,18 @@ return {
               "pocket-product-left-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 346.3,
-                  "y": 652.5,
-                  "width": 70,
-                  "height": 56.3
+                  "x": 357.5,
+                  "y": 645,
+                  "width": 62.5,
+                  "height": 52.5
                 },
                 "visible": true
               },
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 595,
-                  "y": 721.3,
+                  "x": 588.8,
+                  "y": 722.5,
                   "width": 62.5,
                   "height": 55
                 },
@@ -12448,8 +12547,7 @@ return {
             "pants-front": {
               "type": "position",
               "geometry": {
-                "y": 615,
-                "height": 697
+                "x": 323
               }
             }
           },
@@ -12906,7 +13004,8 @@ return {
                   "y": 605,
                   "width": 51,
                   "height": 29
-                }
+                },
+                "visible": true
               },
               "pocket-front-left-2": {
                 "type": "position",
@@ -12915,7 +13014,8 @@ return {
                   "y": 539,
                   "width": 54,
                   "height": 26
-                }
+                },
+                "visible": true
               },
               "pocket-front-right-1": {
                 "type": "position",
@@ -12924,13 +13024,14 @@ return {
                   "y": 601,
                   "width": 59,
                   "height": 28
-                }
+                },
+                "visible": true
               },
               "pocket-product-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 336.3,
-                  "y": 728.8,
+                  "x": 340,
+                  "y": 740,
                   "width": 63.8,
                   "height": 36.3
                 },
@@ -12939,8 +13040,8 @@ return {
               "pocket-product-left-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 347.5,
-                  "y": 658.8,
+                  "x": 358.8,
+                  "y": 657.5,
                   "width": 67.5,
                   "height": 32.5
                 },
@@ -12949,8 +13050,8 @@ return {
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 588.8,
-                  "y": 723.8,
+                  "x": 582.5,
+                  "y": 735,
                   "width": 73.8,
                   "height": 35
                 },
@@ -13203,8 +13304,8 @@ return {
               "pocket-front-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 377,
-                  "y": 596,
+                  "x": 383,
+                  "y": 611,
                   "width": 51,
                   "height": 29
                 }
@@ -13212,18 +13313,17 @@ return {
               "pocket-front-left-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 384,
-                  "y": 541,
+                  "x": 389,
+                  "y": 534,
                   "width": 54,
                   "height": 26
-                },
-                "visible": true
+                }
               },
               "pocket-front-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 566,
-                  "y": 593,
+                  "x": 570,
+                  "y": 602,
                   "width": 59,
                   "height": 28
                 }
@@ -13231,7 +13331,7 @@ return {
               "pocket-product-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 337.5,
+                  "x": 341.3,
                   "y": 728.8,
                   "width": 63.8,
                   "height": 36.3
@@ -13251,8 +13351,8 @@ return {
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 585,
-                  "y": 723.8,
+                  "x": 577.5,
+                  "y": 725,
                   "width": 73.8,
                   "height": 35
                 },
@@ -13263,8 +13363,8 @@ return {
               "pocket-front-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 376,
-                  "y": 602,
+                  "x": 385,
+                  "y": 604,
                   "width": 53,
                   "height": 29
                 }
@@ -13272,8 +13372,8 @@ return {
               "pocket-front-left-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 388,
-                  "y": 537,
+                  "x": 399,
+                  "y": 535,
                   "width": 52,
                   "height": 25
                 }
@@ -13285,45 +13385,43 @@ return {
                   "y": 597,
                   "width": 59,
                   "height": 28
-                }
+                },
+                "visible": true
               },
               "pocket-product-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 337.5,
-                  "y": 728.8,
-                  "width": 63.8,
+                  "x": 347,
+                  "y": 742,
+                  "width": 66.3,
                   "height": 36.3
-                },
-                "visible": true
+                }
               },
               "pocket-product-left-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 351.3,
-                  "y": 655,
-                  "width": 62.5,
+                  "x": 365,
+                  "y": 648,
+                  "width": 65,
                   "height": 31.3
-                },
-                "visible": true
+                }
               },
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 585,
-                  "y": 723.8,
+                  "x": 578,
+                  "y": 738,
                   "width": 73.8,
                   "height": 35
-                },
-                "visible": true
+                }
               }
             },
             "lapel-notch:single-breasted-shawl-standard": {
               "pocket-front-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 374,
-                  "y": 596,
+                  "x": 378,
+                  "y": 598,
                   "width": 51,
                   "height": 29
                 },
@@ -13332,7 +13430,7 @@ return {
               "pocket-front-left-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 383,
+                  "x": 389,
                   "y": 541,
                   "width": 54,
                   "height": 26
@@ -13342,8 +13440,8 @@ return {
               "pocket-front-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 572,
-                  "y": 592,
+                  "x": 563,
+                  "y": 597,
                   "width": 59,
                   "height": 28
                 },
@@ -13352,8 +13450,8 @@ return {
               "pocket-product-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 337.5,
-                  "y": 728.8,
+                  "x": 342.5,
+                  "y": 731.3,
                   "width": 63.8,
                   "height": 36.3
                 },
@@ -13362,7 +13460,7 @@ return {
               "pocket-product-left-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 348.8,
+                  "x": 356.3,
                   "y": 660,
                   "width": 67.5,
                   "height": 32.5
@@ -13372,8 +13470,8 @@ return {
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 585,
-                  "y": 723.8,
+                  "x": 573.8,
+                  "y": 730,
                   "width": 73.8,
                   "height": 35
                 },
@@ -13384,8 +13482,8 @@ return {
               "pocket-front-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 374,
-                  "y": 596,
+                  "x": 375,
+                  "y": 597,
                   "width": 51,
                   "height": 29
                 },
@@ -13394,18 +13492,18 @@ return {
               "pocket-front-left-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 383,
-                  "y": 541,
-                  "width": 54,
-                  "height": 26
+                  "x": 392,
+                  "y": 531,
+                  "width": 49,
+                  "height": 24
                 },
                 "visible": true
               },
               "pocket-front-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 572,
-                  "y": 592,
+                  "x": 566,
+                  "y": 594,
                   "width": 59,
                   "height": 28
                 },
@@ -13414,8 +13512,8 @@ return {
               "pocket-product-left-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 337.5,
-                  "y": 728.8,
+                  "x": 338.8,
+                  "y": 730,
                   "width": 63.8,
                   "height": 36.3
                 },
@@ -13424,18 +13522,18 @@ return {
               "pocket-product-left-2": {
                 "type": "position",
                 "geometry": {
-                  "x": 348.8,
-                  "y": 660,
-                  "width": 67.5,
-                  "height": 32.5
+                  "x": 360,
+                  "y": 647.5,
+                  "width": 61.3,
+                  "height": 30
                 },
                 "visible": true
               },
               "pocket-product-right-1": {
                 "type": "position",
                 "geometry": {
-                  "x": 585,
-                  "y": 723.8,
+                  "x": 577.5,
+                  "y": 726.3,
                   "width": 73.8,
                   "height": 35
                 },
