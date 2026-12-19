@@ -17,6 +17,12 @@ const linkCls =
 const isExternal = (href) =>
   !href || href.startsWith("#") || /^https?:/.test(href);
 
+const resolveHeaderHref = ({ label, href }) => {
+  if (label === "Custom Clothing") return ROUTES.CUSTOMIZER;
+  if (label === "Fabric" || label === "Fabrics") return ROUTES.FABRIC;
+  return href;
+};
+
 const NavLink = ({ href, className, children }) =>
   isExternal(href) ? (
     <SmartLink href={href} className={className}>
@@ -91,7 +97,7 @@ export default function Header({ scroll }) {
             {NAV_LEFT.map((l) => (
               <NavLink
                 key={l.label}
-                href={l.href}
+                href={resolveHeaderHref(l)}
                 className={`${linkCls} ${
                   scrolled ? "text-black hover:text-gold" : "text-cream hover:text-gold"
                 }`}

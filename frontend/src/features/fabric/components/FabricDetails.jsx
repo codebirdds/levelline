@@ -1,121 +1,43 @@
-import { useSelector } from "react-redux";
-import { selectSelectedFabric } from "../fabricSlice";
-import { FABRIC_FEATURES } from "../constants";
+import { formatCurrency } from "../../../utils/formatCurrency";
 
-const FeatureIcon = ({ kind }) => {
-  const common = {
-    width: 22,
-    height: 22,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.4,
-    strokeLinecap: "round",
-    strokeLinejoin: "round",
-  };
-  if (kind === "premium")
-    return (
-      <svg {...common}>
-        <path d="M4 4h16l-2 8-6 8-6-8z" />
-        <path d="M4 4l8 8 8-8M12 12v8" />
-      </svg>
-    );
-  if (kind === "soft")
-    return (
-      <svg {...common}>
-        <path d="M3 8c2 0 2 2 4 2s2-2 4-2 2 2 4 2 2-2 4-2M3 14c2 0 2 2 4 2s2-2 4-2 2 2 4 2 2-2 4-2" />
-      </svg>
-    );
-  if (kind === "durable")
-    return (
-      <svg {...common}>
-        <path d="M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6z" />
-        <path d="M9 12l2 2 4-4" />
-      </svg>
-    );
-  return (
-    <svg {...common}>
-      <path d="M12 3l2.2 4.5 5 .7-3.6 3.5.8 5-4.4-2.3-4.4 2.3.8-5-3.6-3.5 5-.7z" />
-    </svg>
-  );
-};
-
-const PencilIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
-  </svg>
-);
-
-const HomeIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2h-4v-6h-6v6H5a2 2 0 0 1-2-2z" />
-  </svg>
-);
-
-const ArrowRight = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M5 12h14M13 5l7 7-7 7" />
-  </svg>
-);
-
-export default function FabricDetails() {
-  const fabric = useSelector(selectSelectedFabric);
+export default function FabricDetails({ fabric, category, canCustomize, onCustomize }) {
   if (!fabric) return null;
 
+  const categoryName = category?.name || fabric.categories?.find((item) => item?.name)?.name;
+  const description = fabric.description?.trim()
+    || fabric.desc?.trim()
+    || category?.description?.trim()
+    || (categoryName
+      ? `${fabric.name} is available for your ${categoryName.toLowerCase()} design. Choose it to see this fabric on the customizer.`
+      : "A premium custom fabric, selected to bring your made-to-measure design to life.");
+
   return (
-    <div className="border border-border bg-[#F5F1E9]">
-      {/* Fabric image */}
-      <div className="aspect-[5/4] overflow-hidden">
-        <img
-          src={fabric.image}
-          alt={fabric.name}
-          className="size-full object-cover"
-        />
+    <aside className="overflow-hidden border border-[#e7e3de] bg-[#f8f6f2]" aria-live="polite" aria-label="Selected fabric details">
+      <div className="aspect-[5/4] overflow-hidden bg-[#f1eee8]">
+        {fabric.image ? <img src={fabric.image} alt={fabric.name} className="size-full object-cover" /> : <div className="flex size-full items-center justify-center text-sm text-[#808080]">Fabric image unavailable</div>}
       </div>
-
       <div className="p-5 lg:p-6">
-        <h3 className="font-sans text-lg font-medium text-[#414141] lg:text-xl">
-          {fabric.name}
-        </h3>
-
-        <p className="mt-3 font-sans text-sm leading-relaxed text-[#808080]">
-          {fabric.desc}
-        </p>
-
-        {/* Feature row */}
-        <div className="mt-6 grid grid-cols-4 gap-2 border-y border-border py-4">
-          {fabric.features.slice(0, 4).map((k) => (
-            <div key={k} className="flex flex-col items-center text-center">
-              <span className="text-[#414141]">
-                <FeatureIcon kind={k} />
-              </span>
-              <span className="mt-2 font-sans text-[10px] leading-tight text-[#414141]">
-                {FABRIC_FEATURES[k].label}
-              </span>
-            </div>
-          ))}
+        <p className="font-sans text-[10px] font-medium uppercase tracking-[0.2em] text-[#8a8278]">Selected fabric</p>
+        <div className="mt-2 flex items-start justify-between gap-3">
+          <h3 className="font-serif text-xl text-[#292723] lg:text-2xl">{fabric.name}</h3>
+          <span className="shrink-0 pt-1 font-sans text-sm font-medium text-[#414141]">{formatCurrency(fabric.price)}</span>
         </div>
+        {categoryName && <p className="mt-2 font-sans text-xs text-[#77736e]">For {categoryName}</p>}
+        <p className="mt-4 font-sans text-sm leading-relaxed text-[#77736e]">{description}</p>
 
-        {/* Proceed label */}
-        <p className="mt-6 font-sans text-[10px] font-medium uppercase tracking-[0.2em] text-[#808080]">
-          Choose how you'd like to proceed
-        </p>
-
-        {/* Actions */}
-        <button className="mt-3 flex h-12 w-full items-center justify-between bg-ink px-4 font-sans text-sm font-medium text-cream transition hover:bg-[#663f29]">
-          <span className="inline-flex items-center gap-2">
-            <PencilIcon /> Customise This Fabric
-          </span>
-          <ArrowRight />
+        <button
+          type="button"
+          onClick={onCustomize}
+          disabled={!canCustomize}
+          className="mt-6 flex min-h-12 w-full items-center justify-between bg-[#292723] px-4 font-sans text-sm font-medium text-white transition hover:bg-[#663f29] disabled:cursor-not-allowed disabled:bg-[#9b9690]"
+        >
+          <span>{canCustomize ? "Customize with this fabric" : "Customizer unavailable"}</span>
+          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M5 12h14m-6-6 6 6-6 6" />
+          </svg>
         </button>
-
-        <button className="mt-2 flex h-12 w-full items-center justify-between border border-[#414141] bg-transparent px-4 font-sans text-sm font-medium text-[#414141] transition hover:bg-ink hover:text-cream">
-          <span className="inline-flex items-center gap-2">
-            <HomeIcon /> Get Home Consultation
-          </span>
-          <ArrowRight />
-        </button>
+        {!canCustomize && <p className="mt-2 text-xs leading-relaxed text-[#77736e]">This fabric is not linked to a supported custom garment category.</p>}
       </div>
-    </div>
+    </aside>
   );
 }

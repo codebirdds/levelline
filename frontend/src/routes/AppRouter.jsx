@@ -80,8 +80,8 @@ export default function AppRouter() {
 
         // Customer: these three share the new light nav
 <Route element={<CustomizerLayout />}>
-  <Route path="/customize" element={<CustomizerShop />} />
-  <Route path="/customize/:productId" element={<ProductCustomizer />} />
+  <Route path={ROUTES.CUSTOMIZER} element={<CustomizerShop />} />
+  <Route path={ROUTES.CUSTOMIZER_PRODUCT} element={<ProductCustomizer />} />
   <Route path="/cart" element={<CartPage />} />
 </Route>
 

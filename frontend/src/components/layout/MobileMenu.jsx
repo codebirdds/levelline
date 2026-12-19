@@ -23,7 +23,7 @@ const ANIM_CSS = `
 }
 `;
 
-export default function MobileMenu({ open, onClose, side = "left" }) {
+export default function MobileMenu({ open, onClose, side = "left", showOnDesktop = false }) {
   const user = useSelector(selectUser);
   const [bookingOpen, setBookingOpen] = useState(false);
   const isRightSide = side === "right";
@@ -85,7 +85,7 @@ export default function MobileMenu({ open, onClose, side = "left" }) {
     <>
       <style>{ANIM_CSS}</style>
 
-      <div className="fixed inset-0 z-50 lg:hidden" aria-hidden={!open}>
+      <div className={`fixed inset-0 z-50 ${showOnDesktop ? "" : "lg:hidden"}`} aria-hidden={!open}>
         {/* Overlay - Transparent with blur */}
         <div
           onClick={onClose}

@@ -6,6 +6,8 @@ export const ROUTES = {
   TRACK_ORDER: "/orders/track",
   ABOUT: "/about",
   FABRIC: "/fabric",
+  CUSTOMIZER: "/customize",
+  CUSTOMIZER_PRODUCT: "/customize/:productId",
   LOGIN:           "/login",
   SIGNUP:          "/signup",
   FORGOT_PASSWORD: "/forgot-password",

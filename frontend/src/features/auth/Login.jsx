@@ -33,7 +33,7 @@ export default function Login() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const user = await dispatch(loginThunk(form)).unwrap();
+      const user = await dispatch(loginThunk(form));
 
       if (user?.role === "admin") {
         navigate(ROUTES.ADMIN, { replace: true });

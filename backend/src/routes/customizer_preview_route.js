@@ -5,7 +5,7 @@ const { authenticate } = require("../middlewares/auth");
 const router = express.Router();
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 12 * 1024 * 1024, files: 2 },
+  limits: { fileSize: 12 * 1024 * 1024, files: 4 },
   fileFilter: (req, file, done) => {
     if (!["image/png", "image/jpeg", "image/webp"].includes(file.mimetype)) {
       return done(new Error("Images must be PNG, JPG, or WebP."));
@@ -17,18 +17,23 @@ const upload = multer({
 router.post("/enhance", authenticate, upload.fields([
   { name: "image", maxCount: 1 },
   { name: "userPhoto", maxCount: 1 },
+  { name: "fabricImage", maxCount: 1 },
+  { name: "trouserFabricImage", maxCount: 1 },
 ]), async (req, res, next) => {
   if (!process.env.OPENAI_API_KEY) {
     return res.status(503).json({ message: "Image enhancement is not configured." });
   }
   const previewImage = req.files?.image?.[0];
   const userPhoto = req.files?.userPhoto?.[0];
+  const fabricImage = req.files?.fabricImage?.[0];
+  const trouserFabricImage = req.files?.trouserFabricImage?.[0];
   const previewType = ["shirt", "trousers", "waistcoat"].includes(req.body?.previewType)
     ? req.body.previewType
     : "outfit";
   const waistcoatOnly = previewType === "waistcoat";
   const standaloneShirt = previewType === "shirt";
   const standaloneTrousers = previewType === "trousers";
+  const mainFabricLabel = standaloneShirt ? "shirt" : standaloneTrousers ? "trouser" : waistcoatOnly ? "waistcoat" : "coat";
   if (!previewImage) {
     return res.status(400).json({ message: "A configured garment preview image is required." });
   }
@@ -42,9 +47,25 @@ router.post("/enhance", authenticate, upload.fields([
     if (userPhoto) {
       form.append("image[]", new Blob([userPhoto.buffer], { type: userPhoto.mimetype }), userPhoto.originalname || "customer-photo.png");
     }
+    if (fabricImage) {
+      form.append("image[]", new Blob([fabricImage.buffer], { type: fabricImage.mimetype }), fabricImage.originalname || "fabric-reference.png");
+    }
+    if (trouserFabricImage) {
+      form.append("image[]", new Blob([trouserFabricImage.buffer], { type: trouserFabricImage.mimetype }), trouserFabricImage.originalname || "trouser-fabric-reference.png");
+    }
+    let nextReferenceImageNumber = userPhoto ? 3 : 2;
+    const fabricReferenceInstructions = [];
+    if (fabricImage) {
+      fabricReferenceInstructions.push(`Image ${nextReferenceImageNumber++} is the exact selected ${mainFabricLabel} fabric swatch. Match its color, weave, texture, and pattern on the configured ${mainFabricLabel}; do not copy the swatch as a tile, patch, or graphic.`);
+    }
+    if (trouserFabricImage) {
+      fabricReferenceInstructions.push(`Image ${nextReferenceImageNumber} is the exact separately selected trouser fabric swatch. Apply it only to the trousers and keep the configured coat fabric from its own reference.`);
+    }
     form.append(
       "prompt",
       [
+        "Image 1 is the configured front-view garment preview and is the design blueprint. Preserve its selected garment construction and front-facing details.",
+        ...fabricReferenceInstructions,
         standaloneShirt
           ? "Create a polished, photorealistic made-to-measure menswear ecommerce fashion photograph from this shirt configurator reference."
           : standaloneTrousers
@@ -52,8 +73,8 @@ router.post("/enhance", authenticate, upload.fields([
             : "Create a polished, photorealistic made-to-measure menswear ecommerce fashion photograph from this suit configurator reference.",
         userPhoto
           ? standaloneShirt || standaloneTrousers
-            ? `The first image specifies the exact configured ${standaloneShirt ? "shirt" : "trousers"}. The second image is the customer's own full-length photo and is the identity and body reference. Dress that same person in the specified standalone garment and pair it only with simple neutral supporting clothing. Preserve their recognizable face, hair, skin tone, and body proportions; do not replace them with a different person. Change the pose to the strict neutral standing stance specified below.`
-            : `The first image specifies the exact configured ${waistcoatOnly ? "waistcoat" : "outfit"}. The second image is the customer's own full-length photo and is the identity and body reference. Dress that same person in the configured clothing. Preserve their recognizable face, hair, skin tone, and body proportions; do not replace them with a different person. Change the pose to the strict neutral standing stance specified below.`
+            ? `The first image specifies the exact configured ${standaloneShirt ? "shirt" : "trousers"}. The second image is the customer's own full-length photo and is the identity and body reference. Dress that same person in the specified standalone garment and pair it only with simple neutral supporting clothing. Preserve their recognizable face, hair, skin tone, natural torso and abdomen shape, body proportions, both arms, and both hands; do not replace them with a different person, slim or reshape their body, or hide or alter their hands. Change the pose to the strict neutral standing stance specified below.`
+            : `The first image specifies the exact configured ${waistcoatOnly ? "waistcoat" : "outfit"}. The second image is the customer's own full-length photo and is the identity and body reference. Dress that same person in the configured clothing. Preserve their recognizable face, hair, skin tone, natural torso and abdomen shape, body proportions, both arms, and both hands; do not replace them with a different person, slim or reshape their body, or hide or alter their hands. Change the pose to the strict neutral standing stance specified below.`
           : waistcoatOnly
             ? "Show the selected waistcoat naturally worn by one adult male model over a formal shirt and trousers. The waistcoat must look tailored and physically worn, never like a flat image, pasted cutout, sticker, floating layer, or graphic overlay."
             : standaloneShirt

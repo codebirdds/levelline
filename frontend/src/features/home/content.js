@@ -25,8 +25,8 @@ import HeroVIdeo from "./Assets/HeroVideo.webm";
 import defineFit from "./Assets/defineFit.mp4";
 export const NAV_LEFT = [
   { label: "Home", href: "/" },
-  { label: "Custom Clothing", href: "#" },
-  { label: "Fabrics", href: "#" },
+  { label: "Custom Clothing", href: ROUTES.CUSTOMIZER },
+  { label: "Fabric", href: ROUTES.FABRIC },
 ];
 
 export const NAV_RIGHT = [

@@ -126,13 +126,19 @@ export default function ProductCustomizer() {
     return () => { active = false; };
   }, []);
 
-  const category = categories.find((item) => item.name === CATEGORY_BY_PRODUCT_ID[productId]);
+  const expectedCategoryName = CATEGORY_BY_PRODUCT_ID[productId];
+  const requestedCategoryId = Number(location.state?.customProductCategoryId);
+  const requestedCustomFabricId = Number(location.state?.selectedCustomFabricId);
+  const category = categories.find((item) =>
+    Number(item.id) === requestedCategoryId && item.name === expectedCategoryName
+  ) || categories.find((item) => item.name === expectedCategoryName);
   const categoryFabrics = category ? fabrics.filter((fabric) => belongsToCategory(fabric, category.id)) : [];
   const customTemplate = useMemo(() => {
     if (!version || !categoryFabrics.length) return version?.template;
     const backendFabrics = categoryFabrics.map(backendFabricOption);
     const localDefaultName = version.template.fabrics?.find((fabric) => fabric.id === version.template.defaultFabricId)?.name?.toLowerCase() || "";
-    const preferredFabric = categoryFabrics.find((fabric) => fabric.name.toLowerCase() === localDefaultName)
+    const preferredFabric = categoryFabrics.find((fabric) => Number(fabric.id) === requestedCustomFabricId)
+      || categoryFabrics.find((fabric) => fabric.name.toLowerCase() === localDefaultName)
       || categoryFabrics.find((fabric) => localDefaultName.split(/\s+/).some((word) => word.length > 3 && fabric.name.toLowerCase().includes(word)))
       || categoryFabrics[0];
     return {
@@ -140,7 +146,7 @@ export default function ProductCustomizer() {
       fabrics: backendFabrics,
       defaultFabricId: fabricIdFor(preferredFabric),
     };
-  }, [version, categoryFabrics]);
+  }, [version, categoryFabrics, requestedCustomFabricId]);
   const effectiveVersion = useMemo(() => version && customTemplate ? { ...version, template: customTemplate } : version, [version, customTemplate]);
   const productWithCategoryPrice = useMemo(() => category && product ? {
     ...product,
